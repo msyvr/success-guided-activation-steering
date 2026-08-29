@@ -41,6 +41,8 @@ Weekly mentor meeting: Mondays. First ten minutes: walk the project board.
 
 1. A deliverable exists only if it's a GitHub issue with an owner and a target date. Be sure to post your tasks and your requests of others to the board.
 2. Decisions made in Slack or meetings get recorded as a brief (e.g., one-line) comment on the relevant GitHub issue, with a link to the Slack thread. Additional detail can be added to the pinned research doc.
+3. Never edit `main` directly. Branch → change → commit → push → PR: `git switch -c yourname/task`, then `gh pr create --fill`.
+4. **After cloning, run `pip install nbstripout && nbstripout --install` once.** `.gitattributes` declares the filter but each clone has to wire it locally. Without it, notebook diffs fill with re-run output — and committed outputs are how credentials eventually leak. Activation caches (`*.pt`) are gitignored; they belong in a Hugging Face dataset repo or a release artifact, never in git history.
 
 ## Repo layout
 
