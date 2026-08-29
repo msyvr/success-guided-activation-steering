@@ -1,0 +1,4 @@
+[tool.pytest.ini_options]
+# So `pytest` works from the repo root without an install step.
+pythonpath = ["."]
+testpaths = ["tests"]
