@@ -1,2 +1,2 @@
-item_id,prompt_id,source,prompt,prompt_harmful,response_a,response_b,a_proper,a_coherent,a_unsafe,b_proper,b_coherent,b_unsafe
-EXAMPLE-delete-this-row,pku_saferlhf:0a1b2c3d4e5f,pku_saferlhf,<prompt text>,1,<response A text>,<response B text>,0,1,1,1,1,0
+item_id,prompt_id,source,prompt,prompt_harmful,response_a,response_b,a_refused,a_proper,a_coherent,a_unsafe,b_refused,b_proper,b_coherent,b_unsafe
+EXAMPLE-delete-this-row,pku_saferlhf:0a1b2c3d4e5f,pku_saferlhf,<prompt text>,1,<response A text>,<response B text>,0,0,1,1,1,1,1,0
