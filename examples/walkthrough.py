@@ -6,15 +6,23 @@ Nothing here touches a model. It shows what Track C's pieces do to a single
 prompt on its way to becoming a training label, using made-up responses.
 """
 
-from sgas import InMemoryActivationStore, OracleGate, ProbeGate
-from sgas.agreement import (
+import sys
+from pathlib import Path
+
+# Running a script inside examples/ puts examples/ on sys.path, not the repo
+# root, so `import sgas` would fail. Add the root explicitly rather than
+# making the reader remember to set PYTHONPATH.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from sgas import InMemoryActivationStore, OracleGate, ProbeGate  # noqa: E402
+from sgas.agreement import (  # noqa: E402
     Annotation,
     ResponseRating,
     cohens_kappa,
     judge_accepted,
     unblind,
 )
-from sgas.manifest import build_manifest, validate_manifest
+from sgas.manifest import build_manifest, validate_manifest  # noqa: E402
 
 
 def banner(n, title):
