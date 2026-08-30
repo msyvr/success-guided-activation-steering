@@ -50,11 +50,16 @@ Weekly mentor meeting: Mondays. First ten minutes: walk the project board.
 pip install -e .              # no GPU, no model, a few seconds
 pytest                        # 100 tests
 python examples/walkthrough.py    # one prompt through every stage
+python examples/pipeline.py       # 3 prompts per source, all five tracks
 ```
 
 Run the walkthrough first. It takes one prompt from the manifest to a
 training label to a gate decision, printing the data at each step, and it is
 the fastest way to see what the shared pieces do.
+
+Then run `pipeline.py`, which does the same with three prompts from each
+source and shows where the tracks meet: which prompts steering helps, which
+it breaks, and which benign prompts it turns into refusals.
 
 ## Repo layout
 
