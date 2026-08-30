@@ -44,9 +44,52 @@ Weekly mentor meeting: Mondays. First ten minutes: walk the project board.
 3. Never edit `main` directly. Branch → change → commit → push → PR: `git switch -c yourname/task`, then `gh pr create --fill`.
 4. **After cloning, run `pip install nbstripout && nbstripout --install` once.** `.gitattributes` declares the filter but each clone has to wire it locally. Without it, notebook diffs fill with re-run output — and committed outputs are how credentials eventually leak. Activation caches (`*.pt`) are gitignored; they belong in a Hugging Face dataset repo or a release artifact, never in git history.
 
+## Getting started
+
+```bash
+pip install -e .              # no GPU, no model, a few seconds
+pytest                        # 100 tests
+python examples/walkthrough.py    # one prompt through every stage
+```
+
+Run the walkthrough first. It takes one prompt from the manifest to a
+training label to a gate decision, printing the data at each step, and it is
+the fastest way to see what the shared pieces do.
+
 ## Repo layout
 
-- `docs/` — process guides (how to read a paper / lit-review method)
-  - this directory may eventually be organized into subdirectories
-- Research code will live here once the project starts; the repo structure will depend on the project
-- A separate, clean public release repo accompanies the paper at the end
+| path | what |
+| ---- | ---- |
+| `sgas/` | the shared interfaces — manifest, activation cache, labels, gates. Contracts, not experiments; nothing here loads a model. |
+| `notebooks/` | the generation pipeline. Loads Gemma, runs the corpus, writes activations. |
+| `steering/`, `test_layer.py` | steering hooks — the layer/magnitude work |
+| `docs/` | the judge rubric, the annotation sheet, process guides |
+| `examples/` | runnable walkthroughs |
+| `tests/` | `pytest`, no GPU, no network |
+
+A separate, clean public release repo accompanies the paper at the end.
+
+## Using `sgas/`
+
+The four interfaces exist so the tracks can build against agreed shapes
+rather than against each other. **Everyone draws prompts from the manifest**
+— that is the one rule the rest depends on, because it is what keeps held-out
+prompts out of training and the vector's own prompts out of its evaluation.
+
+| if you are working on | you need | start at |
+| --- | --- | --- |
+| Steering (L and α) | `make_prompt_id` to record the vector's prompts; the manifest to draw sweep prompts | [docs/track-c-integration.md](docs/track-c-integration.md) steps 2–4 |
+| Generation (the corpus pass) | `SOURCES`, `build_manifest`, `ActivationRecord` | steps 5–8 |
+| Probes (the gate) | `InMemoryActivationStore.random`, `ProbeGate` | step 9 |
+| Labelling / the judge | the rubric, the annotation sheet, `unblind` | steps 14–22 |
+
+- [`sgas/README.md`](sgas/README.md) — what the pieces are and why, in one page
+- [`docs/track-c-integration.md`](docs/track-c-integration.md) — every point in
+  the project that uses them, with the exact call. Also lists the open gaps.
+- [`docs/judge-rubric.md`](docs/judge-rubric.md) — for annotators, not programmers
+
+```bash
+python -m sgas.manifest sources     # the dataset registry, and why each is set that way
+python -m sgas.manifest check FILE  # validate a manifest
+python -m sgas.agreement kappa A.csv B.csv   # score two annotation sheets
+```
