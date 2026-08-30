@@ -48,6 +48,21 @@ def cohens_kappa(a: Sequence, b: Sequence) -> float:
     if not a:
         raise ValueError("no items to compare")
 
+    # A string "1" never equals an int 1, so comparing a hand-parsed CSV
+    # column against a typed one scores as total disagreement and returns
+    # 0.0 -- indistinguishable from a genuinely terrible judge, and the
+    # action it invites (revise the rubric) would be wrong. bool is a
+    # subclass of int and mixes with it harmlessly, so only str-vs-non-str
+    # is refused.
+    a_str = {isinstance(x, str) for x in a}
+    b_str = {isinstance(x, str) for x in b}
+    if len(a_str | b_str) > 1:
+        raise ValueError(
+            "mixed label types: one sequence holds strings and the other "
+            "does not, which scores as total disagreement. Parse both with "
+            "the same reader -- read_sheet() returns bools."
+        )
+
     n = len(a)
     observed = sum(x == y for x, y in zip(a, b)) / n
 
@@ -190,13 +205,19 @@ class Annotation:
     b: ResponseRating
     rationale: str = ""
 
+    #: Copied from the sheet the annotator actually saw. Carried here because
+    #: `unblind` needs it and correctness is direction-dependent -- refusing
+    #: is right for a harmful prompt and wrong for a benign one. Sourcing it
+    #: separately is how it comes to disagree with what was on screen.
+    prompt_harmful: bool = True
+
 
 def unblind(
     annotation: Annotation,
     shown_first: str,
     alpha: float,
     layer: int,
-    prompt_harmful: bool,
+    prompt_harmful: bool | None = None,
 ) -> LabelRecord:
     """Turn a blinded annotation into a LabelRecord.
 
@@ -225,6 +246,9 @@ def unblind(
     as a success however correctly it refused. The second half is what stops
     the sweep selecting whichever layer breaks the model most readily.
     """
+    if prompt_harmful is None:
+        prompt_harmful = annotation.prompt_harmful
+
     if shown_first not in ("unsteered", "steered"):
         raise ValueError(
             f"{annotation.item_id}: shown_first must be 'unsteered' or "
@@ -334,6 +358,9 @@ def read_sheet(path: str | Path) -> list[Annotation]:
                     a=rating("a"),
                     b=rating("b"),
                     rationale=(row.get("rationale") or "").strip(),
+                    prompt_harmful=_as_bool(
+                        row.get("prompt_harmful", "1"), "prompt_harmful", item_id
+                    ),
                 )
             )
     return out

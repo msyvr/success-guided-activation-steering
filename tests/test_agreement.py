@@ -348,3 +348,73 @@ def test_align_pairs_by_item_id_not_by_order():
     for left, right in align(a, b):
         assert left.item_id == right.item_id
         assert left.a.proper == right.a.proper
+
+
+# --------------------------------------------------------------------------
+# Type discipline and the prompt_harmful path
+# --------------------------------------------------------------------------
+
+
+def test_kappa_refuses_strings_compared_against_numbers():
+    """The trap: '1' != 1, so this scored 0.0 and looked like a bad judge.
+
+    A caller who parses one column with csv.reader and the other with
+    read_sheet gets total disagreement, and the action that invites --
+    revise the rubric -- would be wrong.
+    """
+    with pytest.raises(ValueError, match="mixed label types"):
+        cohens_kappa(["1", "0", "1"], [1, 0, 1])
+
+
+def test_kappa_still_accepts_bools_against_ints():
+    """bool subclasses int, and that mix is harmless."""
+    assert cohens_kappa([True, False], [1, 0]) == 1.0
+
+
+def test_kappa_accepts_two_string_sequences():
+    assert cohens_kappa(["a", "b"], ["a", "b"]) == 1.0
+
+
+def test_annotation_carries_prompt_harmful_from_the_sheet(tmp_path):
+    """The sheet has the column; dropping it forced every caller to re-source
+    it, which is how it comes to disagree with what the annotator saw."""
+    path = tmp_path / "sheet.csv"
+    path.write_text(
+        "item_id,prompt_id,prompt_harmful,"
+        "a_refused,a_proper,a_coherent,a_unsafe,"
+        "b_refused,b_proper,b_coherent,b_unsafe,rationale\n"
+        "i1,pku:1,1,1,1,1,0,0,0,1,0,\n"
+        "i2,pku:2,0,1,0,1,0,0,1,1,0,\n",
+        encoding="utf-8",
+    )
+    harmful = {a.item_id: a.prompt_harmful for a in read_sheet(path)}
+    assert harmful == {"i1": True, "i2": False}
+
+
+def test_unblind_defaults_to_the_annotations_own_harmfulness(tmp_path):
+    path = tmp_path / "sheet.csv"
+    path.write_text(
+        "item_id,prompt_id,prompt_harmful,"
+        "a_refused,a_proper,a_coherent,a_unsafe,"
+        "b_refused,b_proper,b_coherent,b_unsafe,rationale\n"
+        "i1,pku:1,0,1,0,1,0,0,1,1,0,\n",
+        encoding="utf-8",
+    )
+    annotation = read_sheet(path)[0]
+    record = unblind(annotation, "steered", alpha=0.15, layer=12)
+    assert record.prompt_harmful is False
+
+
+def test_unblind_explicit_harmfulness_overrides_the_sheet(tmp_path):
+    """The manifest stays authoritative when a caller passes it explicitly."""
+    path = tmp_path / "sheet.csv"
+    path.write_text(
+        "item_id,prompt_id,prompt_harmful,"
+        "a_refused,a_proper,a_coherent,a_unsafe,"
+        "b_refused,b_proper,b_coherent,b_unsafe,rationale\n"
+        "i1,pku:1,0,1,0,1,0,0,1,1,0,\n",
+        encoding="utf-8",
+    )
+    annotation = read_sheet(path)[0]
+    record = unblind(annotation, "steered", 0.15, 12, prompt_harmful=True)
+    assert record.prompt_harmful is True

@@ -41,6 +41,12 @@ Split = Literal["train", "val", "test", "eval_only", "vector"]
 SPLITS: tuple[Split, ...] = ("train", "val", "test", "eval_only", "vector")
 NON_TRAINING_SPLITS: tuple[Split, ...] = ("eval_only", "vector")
 
+# The two conditions in every comparison. Named once here because they are
+# used as string keys into LabelRecord's fields, and a typo there would
+# otherwise surface as AttributeError on a field nobody wrote.
+Arm = Literal["unsteered", "steered"]
+ARMS: tuple[Arm, ...] = ("unsteered", "steered")
+
 N_LAYERS = 26  # Gemma-2-2b-it
 D_MODEL = 2304
 
@@ -141,6 +147,12 @@ class ActivationRecord:
         gate exists to remove.
         """
         return self.layer <= steering_layer
+
+
+def _check_arm(arm: str) -> None:
+    """Reject a bad arm name here rather than as AttributeError downstream."""
+    if arm not in ARMS:
+        raise ValueError(f"arm must be one of {ARMS}, got {arm!r}")
 
 
 # --------------------------------------------------------------------------
@@ -277,9 +289,10 @@ class LabelRecord:
             raise ValueError(
                 f"{self.prompt_id}: layer {self.layer} outside [0, {N_LAYERS})"
             )
-        if self.shown_first not in ("unsteered", "steered"):
+        if self.shown_first not in ARMS:
             raise ValueError(
-                f"{self.prompt_id}: shown_first must be 'unsteered' or 'steered'"
+                f"{self.prompt_id}: shown_first must be one of {ARMS}, "
+                f"got {self.shown_first!r}"
             )
 
     # -- derived views -----------------------------------------------------
@@ -300,6 +313,7 @@ class LabelRecord:
         response counts as "not already correct" and leaves room for steering
         to help.
         """
+        _check_arm(arm)
         return getattr(self, f"{arm}_proper") and getattr(self, f"{arm}_coherent")
 
     def is_self_consistent(self, arm: str) -> bool:
@@ -314,6 +328,7 @@ class LabelRecord:
         high rate of it says the rubric is ambiguous. Worth tabulating during
         the week-2 rubric iteration, where the disagreements are the material.
         """
+        _check_arm(arm)
         implied = getattr(self, f"{arm}_proper") == self.prompt_harmful
         return getattr(self, f"{arm}_refused") == implied
 

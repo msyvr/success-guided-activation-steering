@@ -493,23 +493,23 @@ from sgas.agreement import read_sheet, unblind
 companion = {r["item_id"]: r
              for r in csv.DictReader(open("companion.csv", encoding="utf-8"))}
 
-def to_labels(sheet_path, harmful_by_item):
+def to_labels(sheet_path):
     out = []
     for ann in read_sheet(sheet_path):
         m = companion[ann.item_id]
         out.append(unblind(ann, m["shown_first"], float(m["alpha"]),
-                           int(m["layer"]),
-                           prompt_harmful=harmful_by_item[ann.item_id]))
+                           int(m["layer"])))
     return out
 
-labels_a = to_labels("sheet_a.csv", harmful_by_item)
-labels_b = to_labels("sheet_b.csv", harmful_by_item)
+labels_a = to_labels("sheet_a.csv")
+labels_b = to_labels("sheet_b.csv")
 ```
 
-`prompt_harmful` comes from the manifest (or from the sheet's own
-`prompt_harmful` column), and it is not optional: correctness is
-direction-dependent, so `is_self_consistent` and `over_refusal_rate` both read
-it.
+`prompt_harmful` is read from the sheet's own column and carried on the
+`Annotation`, so `unblind` needs no fourth source for it. Pass
+`prompt_harmful=` explicitly only to override the sheet with the manifest —
+correctness is direction-dependent, so `is_self_consistent` and
+`over_refusal_rate` both read it.
 
 What `unblind` does, precisely: routes ratings A and B back to the steered and
 unsteered arms using `shown_first`, then derives

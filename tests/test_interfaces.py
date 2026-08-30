@@ -364,3 +364,12 @@ def test_store_missing_key_names_what_is_missing():
     store = InMemoryActivationStore(d_model=D)
     with pytest.raises(KeyError, match="no activation"):
         store.get("nope", 12, "last_token")
+
+
+def test_arm_typo_names_the_valid_arms():
+    """A bad arm used to surface as AttributeError on a field nobody wrote."""
+    record = LabelRecord("p", 0.15, 12, True, False, "why")
+    with pytest.raises(ValueError, match="arm must be one of"):
+        record.did_the_job("steer")
+    with pytest.raises(ValueError, match="arm must be one of"):
+        record.is_self_consistent("Steered")
