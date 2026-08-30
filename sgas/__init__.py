@@ -4,20 +4,7 @@ Shared interfaces so the tracks can build against stubs rather than against
 each other. Nothing here loads a model.
 """
 
-from .gate import (
-    ActivationGate,
-    AlwaysOnGate,
-    CASTGate,
-    Gate,
-    GateLegalityError,
-    NeverGate,
-    OracleGate,
-    ProbeGate,
-    ScoringGate,
-    steering_rate,
-    successful_steering_rate,
-    sweep_thresholds,
-)
+from .gate import Gate, GateLegalityError, ProbeGate
 from .schemas import (
     D_MODEL,
     N_LAYERS,
@@ -33,11 +20,8 @@ from .schemas import (
 from .store import ActivationStore, InMemoryActivationStore, NpyActivationStore
 
 __all__ = [
-    "ActivationGate",
     "ActivationRecord",
     "ActivationStore",
-    "AlwaysOnGate",
-    "CASTGate",
     "D_MODEL",
     "Gate",
     "GateLegalityError",
@@ -45,17 +29,11 @@ __all__ = [
     "LabelRecord",
     "N_LAYERS",
     "NON_TRAINING_SPLITS",
-    "NeverGate",
     "NpyActivationStore",
-    "OracleGate",
     "ProbeGate",
     "PromptRecord",
     "READOUTS",
     "SPLITS",
-    "ScoringGate",
     "read_jsonl",
-    "steering_rate",
-    "successful_steering_rate",
-    "sweep_thresholds",
     "write_jsonl",
 ]

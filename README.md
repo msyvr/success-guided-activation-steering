@@ -48,7 +48,7 @@ Weekly mentor meeting: Mondays. First ten minutes: walk the project board.
 
 ```bash
 pip install -e .              # no GPU, no model, a few seconds
-pytest                        # 100 tests
+pytest                        # 94 tests
 python examples/pipeline.py   # 3 prompts per source, all five tracks
 ```
 
@@ -83,7 +83,7 @@ prompts out of training and the vector's own prompts out of its evaluation.
 | Steering (L and α) | the manifest, filtered `harmful and split != "vector"` | drawing the sweep's scoring prompts |
 | Generation (corpus pass) | `SOURCES`, `build_manifest`, `labelled_sources()` | replacing the notebook's dataset dict |
 | Generation (corpus pass) | `ActivationRecord`, `NpyActivationStore` | writing the cache |
-| Probes (the gate) | `InMemoryActivationStore.random`, `ProbeGate` | building arms before real data exists |
+| Probes (the gate) | `InMemoryActivationStore.random`, `ProbeGate` | building against stubs before real data exists |
 | Labelling / the judge | the rubric, the annotation sheet, `unblind` | week 2 |
 
 - [`sgas/README.md`](sgas/README.md) — what the pieces are, why, and the open gaps

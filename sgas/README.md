@@ -89,7 +89,7 @@ gate trained on them and evaluated on them cannot support that comparison.
 pipeline would catch it, and it would quietly destroy the comparison above.
 
 **A gate cannot read above L.**
-`ActivationGate.__init__` raises `GateLegalityError`. When the gate decides,
+`ProbeGate.__init__` raises `GateLegalityError`. When the gate decides,
 the model has computed layers 0..L and generated nothing, so state above L
 does not exist yet. Reading it would need a second forward pass — which is
 exactly the cost the gate exists to remove.
@@ -127,9 +127,8 @@ Terms that mean something specific here, in the proposal's sense:
 
 ## What to import, by notebook
 
-The package exports about forty public names, which is misleading — it is five
-different tools sharing a namespace, and **no notebook needs more than seven.**
-Find your notebook and paste its import block.
+The package exports sixteen public names across five modules, and **no notebook
+needs more than seven.** Find your notebook and paste its import block.
 
 **Building the steering vector** (Track A). Two names, run the moment the pairs
 are drawn:
@@ -175,11 +174,16 @@ from sgas.agreement import ResponseRating, Annotation   # only to build by hand
 **The final analysis**:
 
 ```python
-from sgas import (NeverGate, AlwaysOnGate, CASTGate, ProbeGate, OracleGate,
-                  sweep_thresholds, steering_rate, successful_steering_rate)
+from sgas import ProbeGate
 from sgas.agreement import (attenuation_correct, resolvable_gap,
                             gap_se_upper_bound, auroc_se)
 ```
+
+The other five arms of proposal 3.1 — unsteered, always-on, CAST,
+residual-harm, oracle — are **not** in this package. C3 asked for the gate
+*interface* so arms could be stubbed, not for the arms themselves; they belong
+with the analysis that uses them, built against real labels rather than ahead
+of them. They were here briefly; see git history.
 
 ### The rest of the surface
 
@@ -206,15 +210,15 @@ from sgas.agreement import (attenuation_correct, resolvable_gap,
 `has(...)`, `prompt_ids()`. `InMemoryActivationStore` adds `put()` and the
 `random()` constructor.
 
-**Every gate** has `steer(pid) -> bool`. The scoring ones add `score(pid)`,
-`scores(pids)` and `features(pid)`.
+**`ProbeGate`** has `steer(pid) -> bool`, plus `score(pid)`, `scores(pids)`
+and `features(pid)`. `Gate` is the protocol it satisfies — an arm is anything
+with a `steer` method, so the evaluation can hold a list of them without
+knowing what each one is underneath.
 
-**Names you can ignore.** Roughly a third of the surface is plumbing no
-notebook calls: `Gate` and `ActivationStore` (typing protocols), `ScoringGate`
-and `ActivationGate` (abstract — instantiating either raises `TypeError`;
-use `ProbeGate` or `CASTGate`), `SourceSpec`, `assign_split`, `text_hash`,
-`align`, `label_balance`, `summarise`, `benchmark_sources`, and both `main()`
-entry points.
+**Names you can ignore.** `Gate` and `ActivationStore` are typing protocols;
+`SourceSpec`, `assign_split`, `text_hash`, `align`, `label_balance`,
+`summarise`, `benchmark_sources` and both `main()` entry points are internals
+no notebook calls.
 
 ## Running things
 

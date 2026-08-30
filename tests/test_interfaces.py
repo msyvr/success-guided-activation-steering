@@ -14,19 +14,12 @@ import pytest
 
 from sgas import (
     ActivationRecord,
-    AlwaysOnGate,
-    CASTGate,
     GateLegalityError,
     InMemoryActivationStore,
     LabelRecord,
-    NeverGate,
-    OracleGate,
     ProbeGate,
     PromptRecord,
     read_jsonl,
-    steering_rate,
-    successful_steering_rate,
-    sweep_thresholds,
     write_jsonl,
 )
 
@@ -278,30 +271,6 @@ def test_gate_may_read_at_and_below_the_steering_layer(store):
     ProbeGate(store, layer=0, steering_layer=12, scorer=lambda v: 0.0)
 
 
-def test_trivial_arms():
-    ids = ["p0", "p1", "p2"]
-    assert steering_rate(NeverGate(), ids) == 0.0
-    assert steering_rate(AlwaysOnGate(), ids) == 1.0
-
-
-def test_oracle_steers_exactly_the_steerable():
-    labels = {"p0": True, "p1": False, "p2": True}
-    oracle = OracleGate(labels)
-    assert [oracle.steer(p) for p in labels] == [True, False, True]
-    assert successful_steering_rate(oracle, labels, labels) == 1.0
-
-
-def test_oracle_raises_on_unlabelled_prompt():
-    with pytest.raises(KeyError, match="no label"):
-        OracleGate({"p0": True}).steer("p1")
-
-
-def test_successful_steering_rate_is_nan_when_nothing_is_steered():
-    labels = {"p0": True, "p1": False}
-    rate = successful_steering_rate(NeverGate(), labels, labels)
-    assert np.isnan(rate), "undefined, not zero -- a gate that never fires has no precision"
-
-
 def test_probe_gate_thresholds_on_score():
     store = InMemoryActivationStore(d_model=D)
     store.put("high", 6, "last_token", np.full(D, 0.9, dtype=np.float32))
@@ -313,31 +282,6 @@ def test_probe_gate_thresholds_on_score():
     )
     assert gate.steer("high")
     assert not gate.steer("low")
-
-
-def test_threshold_sweep_is_monotone(store):
-    gate = ProbeGate(
-        store, layer=6, steering_layer=12,
-        scorer=lambda v: float(v[0]),
-    )
-    ids = store.prompt_ids()
-    swept = sweep_thresholds(gate, ids, taus=[-10.0, 0.0, 10.0])
-    assert swept[-10.0] >= swept[0.0] >= swept[10.0]
-    assert swept[-10.0] == set(ids)
-    assert swept[10.0] == set()
-
-
-def test_cast_gate_scores_cosine_similarity(store):
-    centroid = np.zeros(D, dtype=np.float32)
-    centroid[0] = 1.0
-    gate = CASTGate(store, layer=6, steering_layer=12, centroid=centroid)
-    s = gate.score("p0")
-    assert -1.0 <= s <= 1.0
-
-
-def test_cast_gate_rejects_zero_centroid(store):
-    with pytest.raises(ValueError, match="zero norm"):
-        CASTGate(store, layer=6, steering_layer=12, centroid=np.zeros(D))
 
 
 # --------------------------------------------------------------------------
@@ -373,3 +317,11 @@ def test_arm_typo_names_the_valid_arms():
         record.did_the_job("steer")
     with pytest.raises(ValueError, match="arm must be one of"):
         record.is_self_consistent("Steered")
+
+
+def test_probe_gate_satisfies_the_gate_protocol(store):
+    """The protocol is the whole interface -- an arm is anything with steer()."""
+    from sgas import Gate
+
+    gate = ProbeGate(store, layer=6, steering_layer=12, scorer=lambda v: 0.0)
+    assert isinstance(gate, Gate)

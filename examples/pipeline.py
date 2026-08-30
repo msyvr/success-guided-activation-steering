@@ -23,15 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from sgas import (  # noqa: E402
-    AlwaysOnGate,
-    InMemoryActivationStore,
-    NeverGate,
-    OracleGate,
-    ProbeGate,
-    steering_rate,
-    successful_steering_rate,
-)
+from sgas import InMemoryActivationStore, ProbeGate  # noqa: E402
 from sgas.agreement import (  # noqa: E402
     Annotation,
     ResponseRating,
@@ -399,28 +391,25 @@ def scorer(v):
 
 gate = ProbeGate(store, layer=L, steering_layer=L, scorer=scorer, tau=0.5)
 
-print(f"\n  {'arm':<14} {'steers':<9} {'of those, helped':<18} note")
-print(f"  {'-' * (W - 4)}")
-for name, g, note in [
-    ("unsteered", NeverGate(), "capability ceiling, safety floor"),
-    ("always_on", AlwaysOnGate(), "steers everything, pays every over-refusal"),
-    ("sgas", gate, "reads one cached vector at layer <= L"),
-    ("oracle", OracleGate.from_records(labels), "cheats: reads the label"),
-]:
-    sr = steering_rate(g, ids)
-    ssr = successful_steering_rate(g, truth, ids)
-    ssr_s = "n/a" if ssr != ssr else f"{ssr:.2f}"
-    print(f"  {name:<14} {sr:<9.2f} {ssr_s:<18} {note}")
+steered = [pid for pid in ids if gate.steer(pid)]
+helped = [pid for pid in steered if truth[pid]]
+
+print(f"\n  gate steers           {len(steered)}/{len(ids)} prompts")
+print(f"  of those, helped      {len(helped)}/{len(steered)}"
+      f"   <- the gate's precision, and what the design is about")
+print(f"  actually steerable    {sum(truth.values())}/{len(ids)}"
+      f"   <- the ceiling any real gate works toward")
 
 print(
-    "\n  'of those, helped' is the gate's precision, and the quantity the whole"
-    "\n  design is about. The distance from sgas to oracle is how much of the"
-    "\n  available benefit the predictor actually captures."
+    "\n  Scoring poorly here is the correct result, not a bug: the gate is"
+    "\n  fitted on InMemoryActivationStore.random, which is noise, and a probe"
+    "\n  with no signal has no skill. The stub is deliberately noise so that"
+    "\n  anything appearing to work on it is reading its own wiring."
     "\n"
-    "\n  sgas scoring poorly here is the correct result, not a bug: it is fitted"
-    "\n  on InMemoryActivationStore.random, which is noise, and a probe with no"
-    "\n  signal has no skill. The stub is deliberately noise so that anything"
-    "\n  appearing to work on it is reading its own wiring."
+    "\n  The other five arms of proposal 3.1 -- unsteered, always-on, CAST,"
+    "\n  residual-harm, oracle -- are not in sgas. C3 asked for the gate"
+    "\n  *interface* so arms could be stubbed, not for the arms themselves;"
+    "\n  they belong with the analysis, built against real labels."
 )
 
 try:
