@@ -36,3 +36,6 @@ htmlcov/
 # data/
 # outputs/
 # wandb/
+
+# Generated unsteered responses and activation caches
+notebooks/unsteered_outputs/
