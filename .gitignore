@@ -32,6 +32,15 @@ htmlcov/
 .idea/
 .DS_Store
 
+# Activation caches — never commit these.
+# 241 KB per prompt; at full scale that is >1 GB of history that cannot be
+# removed without rewriting it. These belong in a HF dataset repo or a
+# release artifact. See docs/technical-tips/steering-hooks-how-to.md.
+notebooks/unsteered_outputs/
+*.pt
+*.safetensors
+*.npy
+
 # Large research artifacts (uncomment or adjust as the project grows)
 # data/
 # outputs/
