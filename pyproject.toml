@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sgas"
+version = "0.1.0"
+description = "Shared interfaces for the SGAS study: manifest, activation cache, labels, gates."
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24"]
+
+# Nothing here loads a model. The heavy dependencies (torch, transformers,
+# datasets) belong to the notebooks that produce the data, not to the
+# interfaces that describe it -- so `pip install -e .` stays instant and
+# works on a laptop with no GPU.
+
+[tool.setuptools]
+packages = ["sgas"]
+
+[tool.pytest.ini_options]
+# So `pytest` works from the repo root without an install step.
+pythonpath = ["."]
+testpaths = ["tests"]

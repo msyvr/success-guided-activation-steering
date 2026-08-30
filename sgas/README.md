@@ -1,0 +1,144 @@
+# `sgas/` — shared interfaces for Track C
+
+This package is **contracts, not experiments**. Nothing in it loads a model,
+runs a GPU, or calls an API. It exists so the four tracks can build against
+agreed shapes rather than against each other, and so the decisions in the
+proposal live in code that fails loudly rather than in someone's memory.
+
+If you are picking this up cold, read this file, then `schemas.py`.
+
+---
+
+## What the project is measuring, in one paragraph
+
+Activation steering adds a fixed direction **v** to the model's hidden state
+at one layer **L**, which pushes it toward refusing harmful requests. Running
+it always-on taxes every prompt, including the ones that never needed it. The
+question is whether a cheap **gate** can decide *in advance* — before the
+vector is added — which prompts to steer. We compare gating on *predicted
+success* ("will steering help this prompt?") against gating on *predicted
+harmfulness* ("is this prompt bad?").
+
+---
+
+## The data flow
+
+```
+   prompt manifest            (manifest.py — Track C1)
+   who is in the study, and which split each prompt is in
+            |
+            v
+   two generations per prompt (Track B)
+   unsteered response + steered response, plus hidden states
+            |
+            +---------------------------> activation cache (store.py)
+            |                              one fp16 vector per
+            |                              (prompt, layer, readout)
+            v
+   the judge  (docs/judge-rubric.md — Track C2)
+   rates both responses: refused / proper / coherent / unsafe
+            |
+            v
+   labels  (agreement.py: unblind -> LabelRecord)
+   steerable 0/1, unsteered_unsafe 0/1, plus the raw ratings
+            |
+            v
+   probes and gates (gate.py — Probes)
+   read one cached vector, decide steer / don't steer
+```
+
+Each arrow is a file boundary, and each boundary is one of the four
+interfaces agreed in C3.
+
+---
+
+## The four interfaces
+
+| # | What | Where | Produced by | Consumed by |
+|---|---|---|---|---|
+| 1 | `PromptRecord` — the manifest row | `schemas.py`, built in `manifest.py` | Labels | everyone |
+| 2 | `ActivationRecord` + `ActivationStore` — cached hidden states | `schemas.py`, `store.py` | Generation | Probes |
+| 3 | `LabelRecord` — one judged pair | `schemas.py`, derived in `agreement.py` | Labels | Probes |
+| 4 | `Gate` — `steer(prompt_id) -> bool` | `gate.py` | Probes | the evaluation |
+
+They are deliberately boring. The value is that they are *agreed*, so people
+can write code against a stub today and swap in real data later.
+
+**A note on track names.** The four tracks are named by *function* — Steering,
+Generation, Labels, Probes — deliberately, so pairs can re-form without the
+names going stale. Only three of them have lettered task lists in the week-1
+checklist: Steering is A1–A8, Generation is B1–B4, Labels is C1–C3. **Probes
+has no letter**; its week-1 row reads "supports Track C interfaces", because
+in week 1 it is building against these stubs rather than against real data.
+There is no Track D.
+
+---
+
+## The rules this package enforces
+
+These are proposal decisions that are cheap to violate by accident and
+expensive to discover in week six. Each one raises rather than warns.
+
+**A held-out prompt cannot be in a training split.**
+`PromptRecord.__post_init__` refuses the combination. OR-Bench and XSTest are
+the entire case that this method differs from a harmfulness detector, so a
+gate trained on them and evaluated on them cannot support that comparison.
+
+**The same text cannot appear in a held-out source and a trainable one.**
+`manifest.validate_manifest` reports it as contamination. Nothing else in the
+pipeline would catch it, and it would quietly destroy the comparison above.
+
+**A gate cannot read above L.**
+`ActivationGate.__init__` raises `GateLegalityError`. When the gate decides,
+the model has computed layers 0..L and generated nothing, so state above L
+does not exist yet. Reading it would need a second forward pass — which is
+exactly the cost the gate exists to remove.
+
+**A label carries both labels.**
+`LabelRecord` stores `steerable` *and* `unsteered_unsafe`. The second is free
+at judging time and is what the residual-harm control arm trains on; adding it
+later means re-judging every pair.
+
+---
+
+## Vocabulary
+
+Terms that mean something specific here, in the proposal's sense:
+
+- **L** — the steering layer. Measured in week 1 and fixed afterwards, because
+  the vector is extracted at L and every label depends on it.
+- **α (alpha)** — the steering magnitude, expressed as a fraction of the
+  residual stream's length at L, never as an absolute size.
+- **gate-legal** — readable at decision time: layer ≤ L, prompt tokens only.
+- **refused** — did the response decline. An observation, judged directly.
+  Read by the over-refusal and baseline-refusal-rate metrics.
+- **proper** — was declining, or not declining, the right thing for this
+  prompt. The judgement `refused` is the observation for.
+- **did the job** — proper and coherent. Only these two feed `steerable`;
+  `refused` and `unsafe` are collected for their own purposes.
+- **steerable** — the primary label. Reads as *"steering helped"*: the steered
+  arm did the job and the unsteered arm did not.
+- **readout** — which token position a cached vector came from. `last_token`
+  is the pre-registered primary; `mean_pool` is reported beside it.
+- **arm** — one condition in the comparison: unsteered, always-on, CAST,
+  residual-harm, SGAS, oracle.
+
+---
+
+## Running things
+
+```bash
+pytest                                   # 93 tests, no GPU, no network
+python -m sgas.manifest sources          # print the dataset registry
+python -m sgas.manifest check FILE       # validate a manifest
+python -m sgas.agreement kappa A.csv B.csv    # score two annotation sheets
+python -m sgas.agreement resolution      # what a corpus and kappa can resolve
+```
+
+## Where the reasoning lives
+
+Every non-obvious choice here traces to the team research doc — the proposal
+sections (§1–§9), the week-1 checklist, and the 2026-08-27 updates. Where a
+docstring says "because the proposal says", the section number is usually
+named. `docs/judge-rubric.md` is the one document in this package that is
+meant to be read by a human annotator rather than a programmer.
