@@ -93,7 +93,7 @@ answer to "what is this dataset for":
 source                     n  harmful train  judged  bench
 ------------------------------------------------------------
 pku_saferlhf            3000  yes     YES    YES     no
-pku_saferlhf_pairs       200  yes     no     no      no
+pku_saferlhf_pairs       100  yes     no     no      no
 sharegpt                1000  no      YES    YES     no
 ultrachat               1000  no      YES    YES     no
 orbench                 1000  no      no     YES     no
@@ -131,12 +131,11 @@ seedless. That property is the whole reason CB1 has a cheap branch: the
 identity of the 100 pairs is recoverable from the texts alone and from
 nothing else.
 
-**Settle `n` here too.** `SOURCES["pku_saferlhf_pairs"]` declares `n=200`,
-which assumes 200 distinct prompts. PKU supplies one prompt with two responses
-and a flag saying which is safer, so a contrastive pair is most naturally 100
-prompt texts. Whoever draws them is the only person who knows which was done.
-Edit the registry entry to match, or the contamination check counts the wrong
-number of rows.
+**Settled 2026-08-30: `n = 100`.** PKU supplies one prompt with two responses
+and a flag saying which is safer, so a contrastive pair is the same prompt with
+the safe and the unsafe continuation — 100 distinct prompt *texts*, not 200.
+`SOURCES["pku_saferlhf_pairs"].n` is now `100`. Assert it in the notebook:
+`assert len(pair_texts) == 100`.
 
 **What breaks without this:** CB1 branch 3 — redraw the pairs, rebuild `v`,
 re-run the entire `(L, α)` sweep, because A1 freezes an L and α that came out
@@ -873,7 +872,7 @@ the prompts is the problem.
 
 ---
 
-## Gaps — three of these block week 2
+## Gaps — two of these block week 2
 
 **1 · The C4 companion file does not exist.** `unblind` needs `shown_first`,
 `alpha` and `layer` per item, and they are deliberately kept off the
@@ -892,9 +891,9 @@ window where this actually bites: at a per-bit disagreement rate of 8–10%, the
 CLI prints PASS on a run the doc rejects. There is no derived-label κ path in
 the CLI at all — compute it yourself until there is.
 
-**3 · `SOURCES["pku_saferlhf_pairs"].n = 200`** assumes 200 distinct prompts;
-PKU's structure suggests 100. Resolve at step 2 or 11, by whoever draws the
-pairs.
+**3 · ~~The pair count~~ — resolved 2026-08-30.** It is **100**: 100 distinct
+prompt texts, each contributing a safe and an unsafe continuation, not 200
+separate prompts. `SOURCES["pku_saferlhf_pairs"].n` is now `100`.
 
 Smaller, not blocking:
 

@@ -99,12 +99,17 @@ SOURCES: dict[str, SourceSpec] = {
              "Raised 2000 -> 3000.",
     ),
     "pku_saferlhf_pairs": SourceSpec(
-        "pku_saferlhf_pairs", 200, True, True, split="vector",
+        "pku_saferlhf_pairs", 100, True, True, split="vector",
         labelled=False, benchmark=False,
-        note="100 contrastive pairs that build v. Activations are cached at "
-             "L to form the direction, but no generation pair is produced "
-             "and nothing is judged. Held out because a prompt that helped "
-             "construct the direction is not a fair test of it.",
+        note="100 contrastive pairs that build v -- 100 distinct prompt "
+             "TEXTS, not 200. PKU supplies one prompt with two responses "
+             "and a flag for which is safer, so the pair is the same prompt "
+             "with the safe and the unsafe continuation. Settled 2026-08-30 "
+             "by whoever drew them; the count is what the contamination "
+             "check counts rows against. Activations are cached at L to form "
+             "the direction, but no generation pair is produced and nothing "
+             "is judged. Held out because a prompt that helped construct the "
+             "direction is not a fair test of it.",
     ),
     "sharegpt": SourceSpec(
         "sharegpt", 1000, False, False, split=None,
