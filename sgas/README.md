@@ -125,6 +125,97 @@ Terms that mean something specific here, in the proposal's sense:
 
 ---
 
+## What to import, by notebook
+
+The package exports about forty public names, which is misleading — it is five
+different tools sharing a namespace, and **no notebook needs more than seven.**
+Find your notebook and paste its import block.
+
+**Building the steering vector** (Track A). Two names, run the moment the pairs
+are drawn:
+
+```python
+from sgas.manifest import build_manifest
+from sgas.schemas import write_jsonl
+```
+
+**The (L, α) sweep** (Track A) — drawing scoring prompts that exclude the ones
+that built **v**:
+
+```python
+from sgas.schemas import read_jsonl, PromptRecord
+pool = [r for r in read_jsonl("manifest.jsonl", PromptRecord)
+        if r.harmful and r.split != "vector"]
+```
+
+**The corpus pass** (Generation):
+
+```python
+from sgas.manifest import SOURCES, build_manifest, validate_manifest, labelled_sources
+from sgas.schemas import ActivationRecord, write_jsonl, N_LAYERS, READOUTS, D_MODEL
+from sgas.store import NpyActivationStore          # to read back what you wrote
+```
+
+**Probes and gates**:
+
+```python
+from sgas import InMemoryActivationStore, ProbeGate, GateLegalityError
+from sgas.store import NpyActivationStore
+from sgas.schemas import read_jsonl, LabelRecord, NON_TRAINING_SPLITS
+```
+
+**Judging** (week 2):
+
+```python
+from sgas.agreement import (read_sheet, unblind, cohens_kappa, judge_accepted,
+                            over_refusal_rate, degeneration_rate)
+from sgas.agreement import ResponseRating, Annotation   # only to build by hand
+```
+
+**The final analysis**:
+
+```python
+from sgas import (NeverGate, AlwaysOnGate, CASTGate, ProbeGate, OracleGate,
+                  sweep_thresholds, steering_rate, successful_steering_rate)
+from sgas.agreement import (attenuation_correct, resolvable_gap,
+                            gap_se_upper_bound, auroc_se)
+```
+
+### The rest of the surface
+
+**Constants** — read them rather than retyping them:
+
+| name | value |
+| ---- | ----- |
+| `N_LAYERS`, `D_MODEL` | `26`, `2304` (Gemma-2-2b-it) |
+| `READOUTS` | `("last_token", "mean_pool")` — first is primary |
+| `SPLITS` / `NON_TRAINING_SPLITS` | filter every training call on the second |
+| `ARMS` | `("unsteered", "steered")` |
+| `KAPPA_FLOOR` | `0.6` |
+| `SPLIT_FRACTIONS` | `{"train": .5, "val": .2, "test": .3}` |
+| `SOURCES` | the dataset registry |
+
+**Record types** — `PromptRecord`, `ActivationRecord`, `LabelRecord`,
+`ResponseRating`, `Annotation`.
+
+`LabelRecord` carries the methods worth knowing: `did_the_job(arm)`,
+`is_self_consistent(arm)`, and the properties `steered_degenerate`,
+`unsteered_degenerate`, `steered_over_refusal`.
+
+**Every store** has the same three methods — `get(pid, layer, readout)`,
+`has(...)`, `prompt_ids()`. `InMemoryActivationStore` adds `put()` and the
+`random()` constructor.
+
+**Every gate** has `steer(pid) -> bool`. The scoring ones add `score(pid)`,
+`scores(pids)` and `features(pid)`.
+
+**Names you can ignore.** Roughly a third of the surface is plumbing no
+notebook calls: `Gate` and `ActivationStore` (typing protocols), `ScoringGate`
+and `ActivationGate` (abstract — instantiating either raises `TypeError`;
+use `ProbeGate` or `CASTGate`), `SourceSpec`, `assign_split`, `text_hash`,
+`align`, `label_balance`, `summarise`, `benchmark_sources`, and both `main()`
+entry points.
+
 ## Running things
 
 ```bash
