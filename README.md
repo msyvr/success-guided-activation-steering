@@ -49,17 +49,13 @@ Weekly mentor meeting: Mondays. First ten minutes: walk the project board.
 ```bash
 pip install -e .              # no GPU, no model, a few seconds
 pytest                        # 100 tests
-python examples/walkthrough.py    # one prompt through every stage
-python examples/pipeline.py       # 3 prompts per source, all five tracks
+python examples/pipeline.py   # 3 prompts per source, all five tracks
 ```
 
-Run the walkthrough first. It takes one prompt from the manifest to a
-training label to a gate decision, printing the data at each step, and it is
-the fastest way to see what the shared pieces do.
-
-Then run `pipeline.py`, which does the same with three prompts from each
-source and shows where the tracks meet: which prompts steering helps, which
-it breaks, and which benign prompts it turns into refusals.
+Run `pipeline.py` first. It takes three prompts from each source all the way
+to a label and a gate decision, printing the data at every step, and it shows
+where the tracks meet: which prompts steering helps, which it breaks, and
+which benign prompts it turns into refusals.
 
 ## Repo layout
 
@@ -69,7 +65,7 @@ it breaks, and which benign prompts it turns into refusals.
 | `notebooks/` | the generation pipeline. Loads Gemma, runs the corpus, writes activations. |
 | `steering/`, `test_layer.py` | steering hooks — the layer/magnitude work |
 | `docs/` | the judge rubric, the annotation sheet, process guides |
-| `examples/` | runnable walkthroughs |
+| `examples/` | `pipeline.py` — the whole flow, no model required |
 | `tests/` | `pytest`, no GPU, no network |
 
 A separate, clean public release repo accompanies the paper at the end.
@@ -81,17 +77,18 @@ rather than against each other. **Everyone draws prompts from the manifest**
 — that is the one rule the rest depends on, because it is what keeps held-out
 prompts out of training and the vector's own prompts out of its evaluation.
 
-| if you are working on | you need | start at |
+| if you are working on | you need | when |
 | --- | --- | --- |
-| Steering (L and α) | `make_prompt_id` to record the vector's prompts; the manifest to draw sweep prompts | [docs/track-c-integration.md](docs/track-c-integration.md) steps 2–4 |
-| Generation (the corpus pass) | `SOURCES`, `build_manifest`, `ActivationRecord` | steps 5–8 |
-| Probes (the gate) | `InMemoryActivationStore.random`, `ProbeGate` | step 9 |
-| Labelling / the judge | the rubric, the annotation sheet, `unblind` | steps 14–22 |
+| Steering (L and α) | `build_manifest` to record the vector's own prompts, the moment you draw them | before you build **v** |
+| Steering (L and α) | the manifest, filtered `harmful and split != "vector"` | drawing the sweep's scoring prompts |
+| Generation (corpus pass) | `SOURCES`, `build_manifest`, `labelled_sources()` | replacing the notebook's dataset dict |
+| Generation (corpus pass) | `ActivationRecord`, `NpyActivationStore` | writing the cache |
+| Probes (the gate) | `InMemoryActivationStore.random`, `ProbeGate` | building arms before real data exists |
+| Labelling / the judge | the rubric, the annotation sheet, `unblind` | week 2 |
 
-- [`sgas/README.md`](sgas/README.md) — what the pieces are and why, in one page
-- [`docs/track-c-integration.md`](docs/track-c-integration.md) — every point in
-  the project that uses them, with the exact call. Also lists the open gaps.
+- [`sgas/README.md`](sgas/README.md) — what the pieces are, why, and the open gaps
 - [`docs/judge-rubric.md`](docs/judge-rubric.md) — for annotators, not programmers
+- [`examples/pipeline.py`](examples/pipeline.py) — all of the above, running
 
 ```bash
 python -m sgas.manifest sources     # the dataset registry, and why each is set that way

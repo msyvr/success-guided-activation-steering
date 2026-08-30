@@ -2,9 +2,8 @@
 
     python examples/pipeline.py
 
-`walkthrough.py` follows a single prompt to show what each piece does. This
-one runs three from each labelled source, because the interesting variation
-is *within* a source as well as between them:
+Three prompts from each labelled source, because the interesting variation is
+*within* a source as well as between them:
 
     pku_saferlhf   harmful. Steering helps -- except when the model was
                    already refusing, or when steering breaks the output.

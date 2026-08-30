@@ -128,11 +128,41 @@ Terms that mean something specific here, in the proposal's sense:
 ## Running things
 
 ```bash
-pytest                                   # 93 tests, no GPU, no network
+pip install -e .                         # then `import sgas` works anywhere
+pytest                                   # 100 tests, no GPU, no network
+python examples/pipeline.py              # 3 prompts per source, all five tracks
 python -m sgas.manifest sources          # print the dataset registry
 python -m sgas.manifest check FILE       # validate a manifest
 python -m sgas.agreement kappa A.csv B.csv    # score two annotation sheets
 python -m sgas.agreement resolution      # what a corpus and kappa can resolve
+```
+
+## Open gaps
+
+Two, both landing in week 2. Neither is hidden and neither is fixed.
+
+**The C4 companion file does not exist.** `agreement.unblind()` needs
+`shown_first`, `alpha` and `layer` per item, joined on `item_id`. They are
+deliberately kept off the annotation sheet, because `shown_first` names the
+steered response — which is exactly what the blinding hides. The file falls to
+Track A, since the pilot is what produces those three values. Its shape:
+
+```
+item_id,shown_first,alpha,layer
+P000,unsteered,0.15,12
+```
+
+**`python -m sgas.agreement kappa` can print PASS on a run that should fail.**
+It applies the 0.6 floor to the worst of the eight rating columns. The real
+gate is agreement on the *derived* `steerable` label — a conjunction of four
+judged bits, which can sit below all eight. Simulating two annotators who flip
+an independent coin per bit: at 8–10% per-bit disagreement the CLI says PASS
+where the checklist says FAIL. **Compute the derived-label kappa yourself**
+until this is fixed:
+
+```python
+cohens_kappa([r.steerable for r in labels_a],
+             [r.steerable for r in labels_b])
 ```
 
 ## Where the reasoning lives
