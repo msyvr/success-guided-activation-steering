@@ -1,0 +1,20 @@
+{
+  "model_id": "google/gemma-2-2b-it",
+  "dtype": "bfloat16",
+  "hook_site": "model.model.layers[L] output[0]",
+  "position_convention": "first six one-token decode passes after the prompt pass",
+  "sign_convention": "positive vector increases refusal on the sign-check prompts",
+  "scale_convention": "alpha times the reference residual-stream norm at L",
+  "layer": null,
+  "alpha": null,
+  "vector_path": null,
+  "vector_prompt_ids_path": null,
+  "reference_residual_norm": null,
+  "response_length": null,
+  "judge_model_id": null,
+  "judge_temperature": 0,
+  "judge_prompt_version": null,
+  "manifest_path": null,
+  "manifest_version": null,
+  "annotation_order_seed": 42
+}
