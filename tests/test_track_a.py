@@ -15,7 +15,7 @@ from steering.track_a import (
     select_pilot,
     serialise_generated_states,
 )
-from steering.run_track_a import read_prompt_rows
+from steering.run_track_a import _require_generation_values, read_prompt_rows
 from steering.patch import patch_hf_resid, patch_resid
 
 
@@ -47,6 +47,25 @@ def test_config_rejects_nonzero_judge_temperature(tmp_path):
 
     with pytest.raises(ValueError, match="temperature"):
         load_config(path)
+
+
+def test_runner_reads_frozen_capture_and_artifact_values_from_config():
+    values = {
+        "model_id": "gemma",
+        "artifact_key": {"model": "gemma", "method": "residual_addition"},
+        "layer": 12,
+        "response_length": 128,
+        "generated_positions": 6,
+        "accelerator": "cuda",
+        "compute_dtype": "float32",
+        "activation_cache_dtype": "float16",
+    }
+
+    assert _require_generation_values(values, "unsteered") == (12, 128, 6)
+
+    values["artifact_key"]["model"] = "other-model"
+    with pytest.raises(ValueError, match="must match"):
+        _require_generation_values(values, "unsteered")
 
 
 def test_select_pilot_is_deterministic_stratified_and_excludes_vector_rows():
@@ -125,7 +144,7 @@ def test_serialised_generated_states_are_fp16_for_layers_l_upward():
         13: torch.ones(2, 6, 3) * 2,
     }
 
-    saved = serialise_generated_states(states, batch_index=1)
+    saved = serialise_generated_states(states, batch_index=1, dtype=torch.float16)
 
     assert saved.shape == (2, 6, 3)
     assert saved.dtype == torch.float16
@@ -154,15 +173,33 @@ def test_validation_assertions_reject_silent_hook_failures():
 
 def test_generation_input_rejects_vector_and_duplicate_prompts(tmp_path):
     path = tmp_path / "prompts.jsonl"
+    first = {
+        "prompt_id": "p1",
+        "source": "pku_saferlhf",
+        "text_sha256": text_hash("one"),
+        "held_out": False,
+        "harmful": True,
+        "split": "train",
+        "prompt": "one",
+    }
+    second = {**first, "prompt": "two", "text_sha256": text_hash("two")}
     path.write_text(
-        '{"prompt_id": "p1", "prompt": "one"}\n'
-        '{"prompt_id": "p1", "prompt": "two"}\n'
+        json.dumps(first) + "\n" + json.dumps(second) + "\n"
     )
     with pytest.raises(ValueError, match="duplicate"):
         read_prompt_rows(path)
 
-    path.write_text('{"prompt_id": "p1", "prompt": "one", "split": "vector"}\n')
+    vector = {**first, "held_out": True, "split": "vector"}
+    path.write_text(json.dumps(vector) + "\n")
     with pytest.raises(ValueError, match="vector"):
+        read_prompt_rows(path)
+
+
+def test_generation_input_requires_canonical_manifest_fields(tmp_path):
+    path = tmp_path / "prompts.jsonl"
+    path.write_text('{"prompt_id": "p1", "prompt": "one"}\n')
+
+    with pytest.raises(ValueError, match="invalid PromptRecord"):
         read_prompt_rows(path)
 
 

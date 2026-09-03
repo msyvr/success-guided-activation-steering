@@ -68,14 +68,14 @@ def select_pilot(
 
 
 class GeneratedActivationCapture:
-    """Capture the first decode-token states from Hugging Face transformer blocks.
+    """Capture configured decode-token states from Hugging Face transformer blocks.
 
     ``generate`` performs one prompt pass followed by one-token decode passes.
-    The prompt pass is deliberately ignored; the following six passes are the
-    first six generated-token positions required by A2/A4/A5.
+    The prompt pass is deliberately ignored; subsequent passes are generated
+    token positions.
     """
 
-    def __init__(self, model: torch.nn.Module, *, layer: int, positions: int = 6):
+    def __init__(self, model: torch.nn.Module, *, layer: int, positions: int):
         layers = model.model.layers
         if not 0 <= layer < len(layers):
             raise ValueError(f"layer {layer} is outside [0, {len(layers)})")
@@ -144,10 +144,10 @@ class GeneratedActivationCapture:
 
 
 def serialise_generated_states(
-    states: dict[int, torch.Tensor], *, batch_index: int,
+    states: dict[int, torch.Tensor], *, batch_index: int, dtype: torch.dtype,
 ) -> torch.Tensor:
-    """Store only layers L upward as one fp16 [layers, positions, d_model] tensor."""
-    return torch.stack([states[layer][batch_index] for layer in states]).to(torch.float16)
+    """Store layers L upward as [layers, positions, d_model] in the configured dtype."""
+    return torch.stack([states[layer][batch_index] for layer in states]).to(dtype)
 
 
 def assert_unit_norm(vector: torch.Tensor, *, atol: float = 1e-5) -> None:

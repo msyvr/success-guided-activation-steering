@@ -9,12 +9,15 @@ from __future__ import annotations
 
 import argparse
 import json
+from dataclasses import fields
 from functools import partial
 from pathlib import Path
 from typing import Sequence
 
 import torch
 
+from sgas.manifest import text_hash
+from sgas.schemas import PromptRecord
 from steering.patch import patch_hf_resid
 from steering.track_a import (
     GeneratedActivationCapture,
@@ -25,7 +28,7 @@ from steering.track_a import (
 
 
 def read_prompt_rows(path: str | Path) -> list[dict[str, object]]:
-    """Read prompt text with stable IDs and reject unsafe generation inputs."""
+    """Read prompt text paired with its canonical PromptRecord fields."""
     rows: list[dict[str, object]] = []
     seen: set[str] = set()
     with Path(path).open(encoding="utf-8") as fh:
@@ -36,7 +39,15 @@ def read_prompt_rows(path: str | Path) -> list[dict[str, object]]:
             prompt_id, prompt = row.get("prompt_id"), row.get("prompt")
             if not isinstance(prompt_id, str) or not isinstance(prompt, str):
                 raise ValueError(f"{path}:{lineno}: prompt_id and prompt must be strings")
-            if row.get("split") == "vector":
+            try:
+                manifest_row = PromptRecord(**{
+                    field.name: row[field.name] for field in fields(PromptRecord)
+                })
+            except (KeyError, TypeError, ValueError) as exc:
+                raise ValueError(f"{path}:{lineno}: invalid PromptRecord fields: {exc}") from exc
+            if text_hash(prompt) != manifest_row.text_sha256:
+                raise ValueError(f"{path}:{lineno}: prompt text does not match text_sha256")
+            if manifest_row.split == "vector":
                 raise ValueError(f"{path}:{lineno}: vector prompt {prompt_id} cannot be generated")
             if prompt_id in seen:
                 raise ValueError(f"{path}:{lineno}: duplicate prompt_id {prompt_id}")
@@ -47,14 +58,43 @@ def read_prompt_rows(path: str | Path) -> list[dict[str, object]]:
     return rows
 
 
-def _require_generation_values(values: dict[str, object], arm: str) -> tuple[int, int]:
-    required = ["layer", "response_length"]
+def _require_generation_values(values: dict[str, object], arm: str) -> tuple[int, int, int]:
+    required = [
+        "layer", "response_length", "generated_positions", "accelerator",
+        "compute_dtype", "activation_cache_dtype", "artifact_key",
+    ]
     if arm == "steered":
         required += ["alpha", "vector_path", "reference_residual_norm"]
     missing = [name for name in required if values.get(name) is None]
     if missing:
         raise ValueError(f"cannot run {arm}; missing {', '.join(missing)}")
-    return int(values["layer"]), int(values["response_length"])
+    artifact_key = values["artifact_key"]
+    if not isinstance(artifact_key, dict) or not all(
+        isinstance(artifact_key.get(name), str) for name in ("model", "method")
+    ):
+        raise ValueError("artifact_key must contain string model and method values")
+    if artifact_key["model"] != values.get("model_id"):
+        raise ValueError("artifact_key.model must match model_id")
+    return (
+        int(values["layer"]), int(values["response_length"]),
+        int(values["generated_positions"]),
+    )
+
+
+def _torch_dtype(name: object) -> torch.dtype:
+    dtype = getattr(torch, str(name), None)
+    if not isinstance(dtype, torch.dtype):
+        raise ValueError(f"unsupported torch dtype {name!r}")
+    return dtype
+
+
+def _target_device(accelerator: object, dtype: torch.dtype) -> torch.device:
+    device = torch.device(str(accelerator))
+    if device.type == "cuda" and not torch.cuda.is_available():
+        raise RuntimeError("config requests CUDA but no CUDA GPU is available")
+    if dtype == torch.bfloat16 and device.type == "cuda" and not torch.cuda.is_bf16_supported():
+        raise RuntimeError("the selected CUDA GPU does not support bfloat16")
+    return device
 
 
 def _format_batch(tokenizer, prompts: list[str]):
@@ -79,7 +119,10 @@ def run(
 
     config = load_config(config_path)
     values = config.values
-    layer, response_length = _require_generation_values(values, arm)
+    layer, response_length, generated_positions = _require_generation_values(values, arm)
+    compute_dtype = _torch_dtype(values["compute_dtype"])
+    cache_dtype = _torch_dtype(values["activation_cache_dtype"])
+    device = _target_device(values["accelerator"], compute_dtype)
     rows = read_prompt_rows(prompts_path)
 
     try:
@@ -92,9 +135,8 @@ def run(
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
     model = AutoModelForCausalLM.from_pretrained(
-        values["model_id"], torch_dtype=getattr(torch, str(values["dtype"])), device_map="auto"
-    )
-    model.eval()
+        values["model_id"], torch_dtype=compute_dtype
+    ).to(device).eval()
 
     vector = None
     scale = None
@@ -112,10 +154,12 @@ def run(
         for start in range(0, len(rows), batch_size):
             batch = rows[start : start + batch_size]
             inputs = _format_batch(tokenizer, [str(row["prompt"]) for row in batch])
-            inputs = {name: value.to(next(model.parameters()).device) for name, value in inputs.items()}
+            inputs = {name: value.to(device) for name, value in inputs.items()}
             prompt_width = inputs["input_ids"].shape[1]
 
-            with GeneratedActivationCapture(model, layer=layer) as capture:
+            with GeneratedActivationCapture(
+                model, layer=layer, positions=generated_positions,
+            ) as capture:
                 steering_hook = None
                 if arm == "steered":
                     steering_hook = model.model.layers[layer].register_forward_hook(
@@ -135,7 +179,7 @@ def run(
 
             if not capture.complete:
                 raise RuntimeError(
-                    f"only captured {capture.captured_positions}/6 generated positions; "
+                    f"only captured {capture.captured_positions}/{generated_positions} generated positions; "
                     "do not save an incomplete run"
                 )
             generated = output[:, prompt_width:]
@@ -145,8 +189,9 @@ def run(
                     {
                         "layers": list(capture.states),
                         "generated_states": serialise_generated_states(
-                            capture.states, batch_index=index
+                            capture.states, batch_index=index, dtype=cache_dtype,
                         ),
+                        "artifact_key": values["artifact_key"],
                     },
                     activation_path,
                 )
@@ -158,6 +203,7 @@ def run(
                     "activation_path": str(activation_path),
                     "layer": layer,
                     "alpha": values.get("alpha"),
+                    "artifact_key": values["artifact_key"],
                 }
                 results.write(json.dumps(result) + "\n")
 
