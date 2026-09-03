@@ -16,7 +16,12 @@ from typing import Sequence
 import torch
 
 from steering.patch import patch_hf_resid
-from steering.track_a import GeneratedActivationCapture, assert_unit_norm, load_config
+from steering.track_a import (
+    GeneratedActivationCapture,
+    assert_unit_norm,
+    load_config,
+    serialise_generated_states,
+)
 
 
 def read_prompt_rows(path: str | Path) -> list[dict[str, object]]:
@@ -139,9 +144,9 @@ def run(
                 torch.save(
                     {
                         "layers": list(capture.states),
-                        "generated_states": torch.stack(
-                            [capture.states[l][index] for l in capture.states]
-                        ).to(torch.float16),
+                        "generated_states": serialise_generated_states(
+                            capture.states, batch_index=index
+                        ),
                     },
                     activation_path,
                 )

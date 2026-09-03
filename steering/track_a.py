@@ -143,6 +143,13 @@ class GeneratedActivationCapture:
         }
 
 
+def serialise_generated_states(
+    states: dict[int, torch.Tensor], *, batch_index: int,
+) -> torch.Tensor:
+    """Store only layers L upward as one fp16 [layers, positions, d_model] tensor."""
+    return torch.stack([states[layer][batch_index] for layer in states]).to(torch.float16)
+
+
 def assert_unit_norm(vector: torch.Tensor, *, atol: float = 1e-5) -> None:
     assert abs(vector.norm().item() - 1.0) < atol, "steering vector does not have unit norm"
 

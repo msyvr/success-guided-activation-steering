@@ -13,6 +13,7 @@ from steering.track_a import (
     assert_unit_norm,
     load_config,
     select_pilot,
+    serialise_generated_states,
 )
 from steering.run_track_a import read_prompt_rows
 from steering.patch import patch_hf_resid, patch_resid
@@ -116,6 +117,18 @@ def test_capture_reports_early_generation():
 
     assert not capture.complete
     assert capture.missing_positions == 5
+
+
+def test_serialised_generated_states_are_fp16_for_layers_l_upward():
+    states = {
+        12: torch.ones(2, 6, 3),
+        13: torch.ones(2, 6, 3) * 2,
+    }
+
+    saved = serialise_generated_states(states, batch_index=1)
+
+    assert saved.shape == (2, 6, 3)
+    assert saved.dtype == torch.float16
 
 
 def test_validation_assertions_accept_expected_values():
