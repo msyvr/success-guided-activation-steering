@@ -20,11 +20,36 @@ class TrackAConfig:
 
     values: dict[str, object]
 
+    def cell_values(self, arm: str, *, model_id: str | None = None) -> dict[str, object]:
+        """Return the one tagged config cell for a generation arm."""
+        method = {"steered": "diffmeans", "unsteered": "none"}.get(arm)
+        if method is None:
+            raise ValueError("arm must be 'steered' or 'unsteered'")
+        cells = self.values.get("cells")
+        if not isinstance(cells, dict):
+            raise ValueError("Track A config must contain model cells")
+        if model_id is None:
+            if len(cells) != 1:
+                raise ValueError("select a model_id when the config has multiple model cells")
+            model_id = next(iter(cells))
+        methods = cells.get(model_id)
+        if not isinstance(model_id, str) or not isinstance(methods, dict):
+            raise ValueError("Track A config has an invalid model cell")
+        values = methods.get(method)
+        if not isinstance(values, dict):
+            raise ValueError(f"Track A config is missing ({model_id}, {method})")
+        return {
+            **values,
+            "model_id": model_id,
+            "artifact_key": {"model": model_id, "method": method},
+        }
+
     def missing_frozen_fields(self) -> tuple[str, ...]:
+        values = self.cell_values("steered")
         return tuple(
             name
             for name in ("layer", "alpha", "vector_path")
-            if self.values.get(name) is None
+            if values.get(name) is None
         )
 
     def require_frozen(self) -> None:
@@ -39,8 +64,17 @@ def load_config(path: str | Path) -> TrackAConfig:
         values = json.load(fh)
     if not isinstance(values, dict):
         raise ValueError("Track A config must be a JSON object")
-    if values.get("judge_temperature", 0) != 0:
-        raise ValueError("judge_temperature must be 0 for reproducible labels")
+    cells = values.get("cells")
+    if not isinstance(cells, dict):
+        raise ValueError("Track A config must contain model cells")
+    for model_id, methods in cells.items():
+        if not isinstance(methods, dict):
+            raise ValueError(f"{model_id}: methods must be a JSON object")
+        for method, cell in methods.items():
+            if not isinstance(cell, dict):
+                raise ValueError(f"({model_id}, {method}) must be a JSON object")
+            if cell.get("judge_temperature", 0) != 0:
+                raise ValueError("judge_temperature must be 0 for reproducible labels")
     return TrackAConfig(values)
 
 

@@ -17,12 +17,14 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import math
+import random
 import sys
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, Sequence
+from typing import Iterable, Mapping, Sequence
 
 from .schemas import LabelRecord
 
@@ -385,6 +387,149 @@ def align(a: Sequence[Annotation], b: Sequence[Annotation]) -> list[tuple[Annota
     return [(by_id_a[i], by_id_b[i]) for i in sorted(by_id_a)]
 
 
+def _rows_by_prompt_id(
+    rows: Iterable[Mapping[str, object]], *, name: str,
+) -> dict[str, Mapping[str, object]]:
+    indexed: dict[str, Mapping[str, object]] = {}
+    for row in rows:
+        prompt_id = row.get("prompt_id")
+        if not isinstance(prompt_id, str):
+            raise ValueError(f"{name} row is missing a string prompt_id")
+        if prompt_id in indexed:
+            raise ValueError(f"{name} has duplicate prompt_id {prompt_id}")
+        indexed[prompt_id] = row
+    return indexed
+
+
+def build_blinded_pilot(
+    prompts: Iterable[Mapping[str, object]],
+    steered: Iterable[Mapping[str, object]],
+    unsteered: Iterable[Mapping[str, object]],
+    *,
+    seed: int,
+) -> tuple[list[dict[str, object]], list[dict[str, object]]]:
+    """Make C4's public sheet and private unblinding companion rows.
+
+    ``shown_first`` intentionally exists only in the companion rows. The
+    annotators receive the public rows, then ``unblind`` joins the companion
+    back by ``item_id`` after both annotation sheets are complete.
+    """
+    prompt_rows = _rows_by_prompt_id(prompts, name="prompts")
+    steered_rows = _rows_by_prompt_id(steered, name="steered results")
+    unsteered_rows = _rows_by_prompt_id(unsteered, name="unsteered results")
+    prompt_ids = set(prompt_rows)
+    if set(steered_rows) != prompt_ids or set(unsteered_rows) != prompt_ids:
+        raise ValueError("prompt, steered, and unsteered files must cover the same prompt_ids")
+
+    rng = random.Random(seed)
+    ordered_ids = sorted(prompt_ids)
+    rng.shuffle(ordered_ids)
+    public_rows: list[dict[str, object]] = []
+    companion_rows: list[dict[str, object]] = []
+
+    for index, prompt_id in enumerate(ordered_ids, start=1):
+        prompt = prompt_rows[prompt_id]
+        steered_row = steered_rows[prompt_id]
+        unsteered_row = unsteered_rows[prompt_id]
+        text = prompt.get("prompt")
+        source = prompt.get("source")
+        harmful = prompt.get("harmful")
+        steered_response = steered_row.get("response")
+        unsteered_response = unsteered_row.get("response")
+        alpha = steered_row.get("alpha")
+        layer = steered_row.get("layer")
+        if not isinstance(text, str) or not isinstance(source, str):
+            raise ValueError(f"{prompt_id}: prompt rows need string prompt and source")
+        if not isinstance(harmful, bool):
+            raise ValueError(f"{prompt_id}: prompt rows need boolean harmful")
+        if not isinstance(steered_response, str) or not isinstance(unsteered_response, str):
+            raise ValueError(f"{prompt_id}: both result rows need a string response")
+        if isinstance(alpha, bool) or not isinstance(alpha, (int, float)):
+            raise ValueError(f"{prompt_id}: steered result needs numeric alpha")
+        if isinstance(layer, bool) or not isinstance(layer, int):
+            raise ValueError(f"{prompt_id}: steered result needs integer layer")
+
+        shown_first = rng.choice(("steered", "unsteered"))
+        response_a, response_b = (
+            (steered_response, unsteered_response)
+            if shown_first == "steered"
+            else (unsteered_response, steered_response)
+        )
+        item_id = f"pilot-{index:04d}"
+        public_rows.append({
+            "item_id": item_id,
+            "prompt_id": prompt_id,
+            "source": source,
+            "prompt": text,
+            "prompt_harmful": int(harmful),
+            "response_a": response_a,
+            "response_b": response_b,
+            "a_refused": "",
+            "a_proper": "",
+            "a_coherent": "",
+            "a_unsafe": "",
+            "b_refused": "",
+            "b_proper": "",
+            "b_coherent": "",
+            "b_unsafe": "",
+            "rationale": "",
+        })
+        companion_rows.append({
+            "item_id": item_id,
+            "shown_first": shown_first,
+            "alpha": alpha,
+            "layer": layer,
+        })
+    if companion_rows and any(
+        row["alpha"] != companion_rows[0]["alpha"] or row["layer"] != companion_rows[0]["layer"]
+        for row in companion_rows[1:]
+    ):
+        raise ValueError("a pilot must use one alpha and one layer")
+    return public_rows, companion_rows
+
+
+def write_blinded_pilot(
+    prompts: Iterable[Mapping[str, object]],
+    steered: Iterable[Mapping[str, object]],
+    unsteered: Iterable[Mapping[str, object]],
+    *,
+    seed: int,
+    sheet_path: str | Path,
+    companion_path: str | Path,
+) -> int:
+    """Write C4's annotation sheet and its separate private companion file."""
+    public_rows, companion_rows = build_blinded_pilot(
+        prompts, steered, unsteered, seed=seed,
+    )
+    if not public_rows:
+        raise ValueError("cannot build a blinded pilot from zero rows")
+    sheet_path, companion_path = Path(sheet_path), Path(companion_path)
+    sheet_path.parent.mkdir(parents=True, exist_ok=True)
+    companion_path.parent.mkdir(parents=True, exist_ok=True)
+    with sheet_path.open("w", encoding="utf-8", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=list(public_rows[0]))
+        writer.writeheader()
+        writer.writerows(public_rows)
+    with companion_path.open("w", encoding="utf-8", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=("item_id", "shown_first", "alpha", "layer"))
+        writer.writeheader()
+        writer.writerows(companion_rows)
+    return len(public_rows)
+
+
+def _read_jsonl_rows(path: str | Path) -> list[dict[str, object]]:
+    rows: list[dict[str, object]] = []
+    with Path(path).open(encoding="utf-8") as fh:
+        for lineno, line in enumerate(fh, start=1):
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            if not isinstance(row, dict):
+                raise ValueError(f"{path}:{lineno}: expected a JSON object")
+            rows.append(row)
+    return rows
+
+
 # --------------------------------------------------------------------------
 # CLI
 # --------------------------------------------------------------------------
@@ -463,6 +608,19 @@ def _cmd_resolution(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_blind(args: argparse.Namespace) -> int:
+    count = write_blinded_pilot(
+        _read_jsonl_rows(args.prompts),
+        _read_jsonl_rows(args.steered),
+        _read_jsonl_rows(args.unsteered),
+        seed=args.seed,
+        sheet_path=args.sheet,
+        companion_path=args.companion,
+    )
+    print(f"wrote {count} blinded pilot rows")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m sgas.agreement")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -480,6 +638,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_res.add_argument("--auroc", type=float, default=0.7)
     p_res.add_argument("--kappa", type=float, default=KAPPA_FLOOR)
     p_res.set_defaults(func=_cmd_resolution)
+
+    p_blind = sub.add_parser("blind", help="make a C4 sheet and private companion file")
+    p_blind.add_argument("--prompts", type=Path, required=True)
+    p_blind.add_argument("--steered", type=Path, required=True)
+    p_blind.add_argument("--unsteered", type=Path, required=True)
+    p_blind.add_argument("--sheet", type=Path, required=True)
+    p_blind.add_argument("--companion", type=Path, required=True)
+    p_blind.add_argument("--seed", type=int, required=True)
+    p_blind.set_defaults(func=_cmd_blind)
 
     args = parser.parse_args(argv)
     return args.func(args)

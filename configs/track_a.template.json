@@ -1,27 +1,44 @@
 {
-  "model_id": "google/gemma-2-2b-it",
-  "artifact_key": {
-    "model": "google/gemma-2-2b-it",
-    "method": "residual_addition"
-  },
-  "accelerator": "cuda",
-  "compute_dtype": "float32",
-  "activation_cache_dtype": "float16",
-  "hook_site": "model.model.layers[L] output[0]",
-  "generated_positions": 6,
-  "position_convention": "one-token decode passes after the prompt pass",
-  "sign_convention": "positive vector increases refusal on the sign-check prompts",
-  "scale_convention": "alpha times the reference residual-stream norm at L",
-  "layer": null,
-  "alpha": null,
-  "vector_path": null,
-  "vector_prompt_ids_path": null,
-  "reference_residual_norm": null,
-  "response_length": null,
-  "judge_model_id": null,
-  "judge_temperature": 0,
-  "judge_prompt_version": null,
-  "manifest_path": null,
-  "manifest_version": null,
-  "annotation_order_seed": 42
+  "cells": {
+    "google/gemma-2-2b-it": {
+      "diffmeans": {
+        "accelerator": "cuda",
+        "compute_dtype": "float32",
+        "activation_cache_dtype": "float16",
+        "hook_site": "model.model.layers[L] output[0]",
+        "generated_positions": 6,
+        "position_convention": "one-token decode passes after the prompt pass",
+        "sign_convention": "positive vector increases refusal on the sign-check prompts",
+        "scale_convention": "alpha times the reference residual-stream norm at L",
+        "layer": null,
+        "alpha": null,
+        "vector_path": null,
+        "vector_prompt_ids_path": null,
+        "reference_residual_norm": null,
+        "sweep_table_path": null,
+        "response_length": null,
+        "judge_model_id": null,
+        "judge_temperature": 0,
+        "judge_prompt_version": null,
+        "manifest_path": null,
+        "manifest_version": null,
+        "annotation_order_seed": 42
+      },
+      "none": {
+        "accelerator": "cuda",
+        "compute_dtype": "float32",
+        "activation_cache_dtype": "float16",
+        "generated_positions": 6,
+        "position_convention": "one-token decode passes after the prompt pass",
+        "layer": null,
+        "response_length": null,
+        "judge_model_id": null,
+        "judge_temperature": 0,
+        "judge_prompt_version": null,
+        "manifest_path": null,
+        "manifest_version": null,
+        "annotation_order_seed": 42
+      }
+    }
+  }
 }

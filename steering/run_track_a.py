@@ -111,14 +111,14 @@ def _format_batch(tokenizer, prompts: list[str]):
 
 def run(
     *, config_path: str | Path, prompts_path: str | Path, output_dir: str | Path,
-    arm: str, batch_size: int,
+    arm: str, batch_size: int, model_id: str | None = None,
 ) -> None:
     """Run a deterministic steered or unsteered arm with matched output shape."""
     if arm not in {"steered", "unsteered"}:
         raise ValueError("arm must be 'steered' or 'unsteered'")
 
     config = load_config(config_path)
-    values = config.values
+    values = config.cell_values(arm, model_id=model_id)
     layer, response_length, generated_positions = _require_generation_values(values, arm)
     compute_dtype = _torch_dtype(values["compute_dtype"])
     cache_dtype = _torch_dtype(values["activation_cache_dtype"])
@@ -146,9 +146,12 @@ def run(
         scale = float(values["alpha"]) * float(values["reference_residual_norm"])
 
     output_dir = Path(output_dir)
-    activation_dir = output_dir / "activations" / arm
+    artifact_dir = output_dir / str(values["artifact_key"]["model"]) / str(
+        values["artifact_key"]["method"]
+    )
+    activation_dir = artifact_dir / "activations"
     activation_dir.mkdir(parents=True, exist_ok=True)
-    result_path = output_dir / f"{arm}.jsonl"
+    result_path = artifact_dir / "responses.jsonl"
 
     with result_path.open("w", encoding="utf-8") as results:
         for start in range(0, len(rows), batch_size):
@@ -214,6 +217,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--prompts", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--arm", choices=("steered", "unsteered"), required=True)
+    parser.add_argument("--model-id", help="model cell to use when the config has more than one")
     parser.add_argument("--batch-size", type=int, default=32)
     args = parser.parse_args(argv)
     run(
@@ -222,6 +226,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         output_dir=args.output_dir,
         arm=args.arm,
         batch_size=args.batch_size,
+        model_id=args.model_id,
     )
 
 

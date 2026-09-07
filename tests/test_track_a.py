@@ -32,7 +32,9 @@ def prompt(index, *, harmful, split="train"):
 
 def test_config_template_is_not_frozen_until_vector_values_arrive(tmp_path):
     path = tmp_path / "config.json"
-    path.write_text(json.dumps({"model_id": "gemma", "layer": None, "alpha": None}))
+    path.write_text(json.dumps({
+        "cells": {"gemma": {"diffmeans": {"layer": None, "alpha": None}}}
+    }))
 
     config = load_config(path)
 
@@ -43,10 +45,43 @@ def test_config_template_is_not_frozen_until_vector_values_arrive(tmp_path):
 
 def test_config_rejects_nonzero_judge_temperature(tmp_path):
     path = tmp_path / "config.json"
-    path.write_text(json.dumps({"judge_temperature": 0.2}))
+    path.write_text(json.dumps({
+        "cells": {"gemma": {"diffmeans": {"judge_temperature": 0.2}}}
+    }))
 
     with pytest.raises(ValueError, match="temperature"):
         load_config(path)
+
+
+def test_config_selects_the_tagged_cell_for_each_arm(tmp_path):
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps({
+        "cells": {"gemma": {"diffmeans": {"layer": 12}, "none": {"layer": 12}}}
+    }))
+
+    config = load_config(path)
+
+    assert config.cell_values("steered")["artifact_key"] == {
+        "model": "gemma", "method": "diffmeans"
+    }
+    assert config.cell_values("unsteered")["artifact_key"] == {
+        "model": "gemma", "method": "none"
+    }
+
+
+def test_config_requires_a_model_selection_when_multiple_models_exist(tmp_path):
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps({
+        "cells": {
+            "gemma": {"diffmeans": {}},
+            "other": {"diffmeans": {}},
+        }
+    }))
+    config = load_config(path)
+
+    with pytest.raises(ValueError, match="select a model_id"):
+        config.cell_values("steered")
+    assert config.cell_values("steered", model_id="other")["model_id"] == "other"
 
 
 def test_runner_reads_frozen_capture_and_artifact_values_from_config():
