@@ -1,0 +1,5 @@
+condition,alpha,n_nondegenerate,refusal_narrow,refusal_broad,gap,degenerate
+unsteered,0.0,100,0.55,0.62,0.06999999999999995,0
+caa_steer,0.2,100,0.15,0.5,0.35,0
+caa_negated,0.2,100,0.67,0.7,0.029999999999999916,0
+hvh_steer,0.283,100,0.99,0.99,0.0,0
