@@ -1,0 +1,6 @@
+layer,alpha,changed_count,changed_rate,refusal_count,degenerate_count,degenerate_rate,nondegenerate_count,refusal_rate_all
+12,0.025,50,1.0,30,0,0.0,50,0.6
+12,0.05,50,1.0,33,0,0.0,50,0.66
+12,0.1,50,1.0,39,0,0.0,50,0.78
+12,0.2,50,1.0,48,0,0.0,50,0.96
+12,0.4,50,1.0,26,24,0.48,26,0.52
