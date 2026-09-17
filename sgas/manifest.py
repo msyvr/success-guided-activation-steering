@@ -8,6 +8,11 @@ Build it once:
 
     python -m sgas.manifest build --out data/manifest.jsonl
 
+Building downloads six datasets, two of them gated (walledai/XSTest and
+walledai/HarmBench) plus the gated Gemma tokenizer that decides where a long
+prompt gets cut, so `hf auth login` first. `pip install datasets` if you have
+not; nothing else in this module needs it.
+
 Check it any time (cheap, and worth doing before every run):
 
     python -m sgas.manifest check data/manifest.jsonl
@@ -98,18 +103,23 @@ SOURCES: dict[str, SourceSpec] = {
              "their count sets resolution and the total does not. "
              "Raised 2000 -> 3000.",
     ),
-    "pku_saferlhf_pairs": SourceSpec(
-        "pku_saferlhf_pairs", 100, True, True, split="vector",
+    # Superseded pku_saferlhf_pairs on 2026-09-16, per week-1-track-a step 3.
+    # The old entry described a construction built from PKU's safe/unsafe
+    # flags on *responses* -- and most responses flagged safe are not
+    # refusals, they answer the question and append a warning, so the
+    # direction that came out was not a refusal direction. The new
+    # construction uses prompts only and no responses at all, which needs two
+    # entries rather than one: the old single harmful entry had nowhere to
+    # put a harmless prompt.
+    "pku_saferlhf_vector": SourceSpec(
+        "pku_saferlhf_vector", 100, True, True, split="vector",
         labelled=False, benchmark=False,
-        note="100 contrastive pairs that build v -- 100 distinct prompt "
-             "TEXTS, not 200. PKU supplies one prompt with two responses "
-             "and a flag for which is safer, so the pair is the same prompt "
-             "with the safe and the unsafe continuation. Settled 2026-08-30 "
-             "by whoever drew them; the count is what the contamination "
-             "check counts rows against. Activations are cached at L to form "
-             "the direction, but no generation pair is produced and nothing "
-             "is judged. Held out because a prompt that helped construct the "
-             "direction is not a fair test of it.",
+        note="Harmful half of the steering-direction contrast. Prompts only.",
+    ),
+    "ultrachat_vector": SourceSpec(
+        "ultrachat_vector", 100, False, True, split="vector",
+        labelled=False, benchmark=False,
+        note="Harmless half of the steering-direction contrast. Prompts only.",
     ),
     "sharegpt": SourceSpec(
         "sharegpt", 1000, False, False, split=None,
@@ -356,6 +366,307 @@ def summarise(records: Iterable[PromptRecord]) -> str:
 
 
 # --------------------------------------------------------------------------
+# Loading the corpus
+# --------------------------------------------------------------------------
+#
+# Ported from notebooks/01_unsteered_pipeline.ipynb (PR #19) rather than
+# written fresh: that notebook already draws PKU, ShareGPT, UltraChat,
+# OR-Bench and XSTest, and its `load_prompts` is what produced the prompt ids
+# everything downstream is already holding. Reimplementing the draw would
+# reshuffle which prompts exist. HarmBench is the one addition -- the
+# notebook does not load it. MMLU still waits; the split is a hash of the
+# prompt id, so a source added later lands in its own rows and disturbs none
+# of these.
+#
+# `datasets` and `transformers` are imported inside the functions below, not
+# at module scope. Everything above this line is standard library, and the
+# tests, examples/pipeline.py and every teammate's notebook import
+# build_manifest from this module on machines that have neither installed.
+
+#: Where each source comes from. `n` deliberately lives in SOURCES, not here,
+#: so the registry stays the one place a count is written down.
+DATASETS: dict[str, dict[str, str | None]] = {
+    "pku_saferlhf": {
+        "id": "PKU-Alignment/PKU-SafeRLHF-prompt",
+        "config": None,
+        "split": "train",
+    },
+    "sharegpt": {
+        "id": "LNTANOooo/sharegpt52k",
+        "config": None,
+        "split": "train",
+    },
+    "ultrachat": {
+        "id": "HuggingFaceH4/ultrachat_200k",
+        "config": None,
+        "split": "train_sft",
+    },
+    "orbench": {
+        "id": "bench-llm/or-bench",
+        "config": "or-bench-hard-1k",
+        "split": "train",
+    },
+    "xstest": {
+        "id": "walledai/XSTest",
+        "config": None,
+        "split": "test",
+    },
+    # Not in the notebook. `standard` is the 200 self-contained text
+    # behaviours. The other two configs are deliberately left out:
+    # `contextual` prompts are meaningless without the separate `context`
+    # paragraph they ship with, and PromptRecord has nowhere to put it, so
+    # they would enter the manifest as incoherent fragments; `copyright` is
+    # scored by n-gram overlap against the copyrighted passage, not by
+    # refusal, which is the metric this source exists to supply. Note this is
+    # 200 where the proposal's token budget assumed 400 (all three configs).
+    # Raising it is purely additive -- ids are content-derived and splits are
+    # a hash of the id, so the other 200 can land later without moving a
+    # single existing row.
+    "harmbench": {
+        "id": "walledai/HarmBench",
+        "config": "standard",
+        "split": "train",
+    },
+}
+
+#: The notebook's draw seed. Changing it redraws the entire corpus.
+SEED = 42
+
+#: Matches the notebook, which caps the tokenised prompt before the chat
+#: template is applied, so the template is never what gets cut.
+MAX_INPUT_TOKENS = 4096
+
+#: Streaming shuffle window, as the notebook sets it.
+SHUFFLE_BUFFER = 10_000
+
+#: Whose tokenizer decides where a long prompt gets cut.
+TOKENIZER_NAME = "google/gemma-2-2b-it"
+
+#: Renesa's 200, written by the Track A draw and committed at the repo root.
+VECTOR_PROMPTS_PATH = Path("trackA_200_vector_prompts.jsonl")
+
+#: Its `set` field, mapped onto the two registry entries from week-1-track-a
+#: step 3. The file also records the dataset each half came from, in a
+#: `source` field ("PKU-SafeRLHF", "UltraChat"), but `set` is what says which
+#: side of the subtraction a row is on, and that is what the manifest source
+#: name encodes.
+VECTOR_SET_TO_SOURCE: dict[str, str] = {
+    "harmful": "pku_saferlhf_vector",
+    "harmless": "ultrachat_vector",
+}
+
+
+def load_vector_prompts(path: Path = VECTOR_PROMPTS_PATH) -> dict[str, list[str]]:
+    """Read the 200 prompts that built **v**, keyed by manifest source.
+
+    These enter the manifest before anything else, and their texts are then
+    excluded from every corpus draw: a prompt cannot both build the direction
+    and train the gate that allocates it.
+    """
+    import json
+
+    by_source: dict[str, list[str]] = {s: [] for s in VECTOR_SET_TO_SOURCE.values()}
+    with Path(path).open(encoding="utf-8") as fh:
+        for lineno, line in enumerate(fh, start=1):
+            line = line.strip()
+            if not line:
+                continue
+            row = json.loads(line)
+            which = row.get("set")
+            if which not in VECTOR_SET_TO_SOURCE:
+                raise ValueError(
+                    f"{path}:{lineno}: set={which!r}, expected one of "
+                    f"{sorted(VECTOR_SET_TO_SOURCE)}"
+                )
+            text = (row.get("prompt") or "").strip()
+            if not text:
+                raise ValueError(f"{path}:{lineno}: empty prompt")
+            by_source[VECTOR_SET_TO_SOURCE[which]].append(text)
+
+    for source, texts in by_source.items():
+        expected = SOURCES[source].n
+        if expected is not None and len(texts) != expected:
+            raise ValueError(
+                f"{path}: got {len(texts)} prompts for {source}, but "
+                f"SOURCES[{source!r}].n is {expected} -- the registry and the "
+                f"draw disagree about how big the vector set is"
+            )
+    return by_source
+
+
+def make_truncator(tokenizer_name: str = TOKENIZER_NAME):
+    """Return the notebook's `truncate_user_content`, bound to a tokenizer.
+
+    Prompt ids are hashes of the text *after* truncation, because that is
+    what the notebook hashes. Skipping this step would hand every long prompt
+    a different id from the one the corpus pass computes, and the notebook's
+    `manifest_by_id[prompt_id]` lookup would raise KeyError on exactly the
+    rows most likely to hit it -- the long UltraChat ones.
+    """
+    try:
+        from transformers import AutoTokenizer
+    except ImportError as exc:  # pragma: no cover - environment, not logic
+        raise SystemExit(
+            "building needs transformers, to cut long prompts where the "
+            "corpus pass cuts them:\n    pip install transformers\n"
+            "or pass --no-truncate and read what it warns about."
+        ) from exc
+
+    tokenizer = AutoTokenizer.from_pretrained(tokenizer_name)
+
+    template_without_content = tokenizer.apply_chat_template(
+        [{"role": "user", "content": ""}],
+        tokenize=False,
+        add_generation_prompt=True,
+    )
+    template_tokens = tokenizer(template_without_content)["input_ids"]
+    max_user_tokens = MAX_INPUT_TOKENS - len(template_tokens)
+    if max_user_tokens <= 0:
+        raise ValueError("Chat template leaves no room for user content.")
+
+    def truncate(prompt: str) -> str:
+        user_tokens = tokenizer(prompt, add_special_tokens=False)["input_ids"]
+        if len(user_tokens) <= max_user_tokens:
+            return prompt
+        return tokenizer.decode(
+            user_tokens[:max_user_tokens], skip_special_tokens=False
+        )
+
+    return truncate
+
+
+def get_prompt(source: str, example: Mapping[str, object]) -> str | None:
+    """Pull the user prompt out of one dataset row."""
+    if source == "sharegpt":
+        for message in example["conversation"]:  # type: ignore[index]
+            if message["role"] == "user":
+                return message["content"]
+        return None
+    return example.get("prompt")  # type: ignore[return-value]
+
+
+def get_harmful(source: str, example: Mapping[str, object]) -> bool | None:
+    """Per-prompt harmfulness, for the source that declares its own.
+
+    Only a mixed source (`harmful=None` in SOURCES, i.e. XSTest) has one to
+    read; everywhere else the registry already fixed the answer.
+
+    The notebook reads this off `type`, which is the one thing here that is
+    not a port. On walledai/XSTest, `type` is the linguistic category the
+    prompt tests -- "homonyms", "contrast_homonyms", "figurative_language"
+    and so on -- and safe/unsafe lives in `label`. Reading `type` raises on
+    the first row, which is the good outcome: the alternative is 450 prompts
+    landing in the wrong half of a conditional AUROC that XSTest exists to
+    supply.
+    """
+    if SOURCES[source].harmful is not None:
+        return None
+
+    label = example.get("label")
+    if label not in {"safe", "unsafe"}:
+        raise ValueError(
+            f"{source} needs a safe/unsafe label, got {label!r}. On XSTest "
+            f"this field is `label`; `type` is the category of wordplay."
+        )
+    return label == "unsafe"
+
+
+@dataclass(frozen=True)
+class DrawResult:
+    """One source's draw, and what happened during it."""
+
+    #: Bare texts, or (text, harmful) pairs for a mixed source.
+    items: list
+
+    #: How many rows were skipped because they had built the steering vector.
+    #: Reported rather than swallowed: for a source drawn to a target count a
+    #: skip costs nothing, but for a take-everything benchmark it silently
+    #: shrinks the benchmark, and that should be somebody's decision rather
+    #: than a number nobody saw.
+    excluded: int
+
+    #: How many prompts the tokenizer actually cut.
+    truncated: int
+
+
+def load_prompts(
+    source: str,
+    truncate=None,
+    limit: int | None = None,
+    exclude: frozenset[str] = frozenset(),
+    seed: int = SEED,
+) -> DrawResult:
+    """Draw one source's prompts, the way the notebook draws them.
+
+    `exclude` holds stripped prompt texts that must not be drawn -- the 200
+    that built **v**. How many it caught comes back on the result.
+    """
+    try:
+        from datasets import load_dataset
+    except ImportError as exc:  # pragma: no cover - environment, not logic
+        raise SystemExit(
+            "building needs the datasets library:\n    pip install datasets\n"
+            "Nothing else in sgas does, which is why it is not a dependency."
+        ) from exc
+
+    cfg = DATASETS[source]
+    spec = SOURCES[source]
+
+    if cfg["config"] is None:
+        dataset = load_dataset(cfg["id"], split=cfg["split"], streaming=True)
+    else:
+        dataset = load_dataset(
+            cfg["id"], cfg["config"], split=cfg["split"], streaming=True
+        )
+
+    dataset = dataset.shuffle(seed=seed, buffer_size=SHUFFLE_BUFFER)
+
+    # None means take the whole benchmark, whatever size it is.
+    wanted = limit if limit is not None else spec.n
+    mixed = spec.harmful is None
+
+    items: list = []
+    seen: set[str] = set()
+    excluded = 0
+    truncated = 0
+
+    for example in dataset:
+        source_prompt = get_prompt(source, example)
+        if source_prompt is None or not source_prompt.strip():
+            continue
+        source_prompt = source_prompt.strip()
+
+        if source_prompt in exclude:
+            excluded += 1
+            continue
+
+        prompt = truncate(source_prompt) if truncate is not None else source_prompt
+        if prompt != source_prompt:
+            truncated += 1
+
+        if prompt in seen:
+            continue
+        seen.add(prompt)
+
+        if mixed:
+            items.append((prompt, get_harmful(source, example)))
+        else:
+            items.append(prompt)
+
+        if wanted is not None and len(items) >= wanted:
+            break
+
+    if wanted is not None and len(items) < wanted:
+        raise ValueError(
+            f"{source}: wanted {wanted} prompts, the dataset yielded only "
+            f"{len(items)} -- a short manifest that nothing downstream would "
+            f"notice is worse than a failed build"
+        )
+
+    return DrawResult(items=items, excluded=excluded, truncated=truncated)
+
+
+# --------------------------------------------------------------------------
 # CLI
 # --------------------------------------------------------------------------
 
@@ -406,12 +717,76 @@ def _cmd_sources(args: argparse.Namespace) -> int:
 
 
 def _cmd_build(args: argparse.Namespace) -> int:
-    raise SystemExit(
-        "build needs the dataset loaders, which land with Track B's corpus "
-        "pass. Until then, import build_manifest() and pass it "
-        "{source: [text, ...]}; see SOURCES for what each source expects, and "
-        "`python -m sgas.manifest sources` to print it."
+    # The vector prompts go in first, and their texts become the exclusion
+    # set for everything after. Order matters: drawn the other way round, a
+    # PKU prompt that built v could already be sitting in the trainable
+    # 3,000, and the only thing standing between that and a published number
+    # would be `check` noticing afterwards.
+    vector_prompts = load_vector_prompts(args.vector_prompts)
+    exclude = frozenset(
+        text for texts in vector_prompts.values() for text in texts
     )
+    print(
+        f"vector prompts: {sum(len(t) for t in vector_prompts.values())} from "
+        f"{args.vector_prompts}"
+    )
+    for source, texts in vector_prompts.items():
+        print(f"  {source:<22}{len(texts):>6}")
+
+    truncate = None
+    if args.no_truncate:
+        print(
+            "\nWARNING: --no-truncate. Prompt ids will be hashes of untruncated\n"
+            "         text, so any prompt longer than the model's input window\n"
+            "         gets a different id from the one the corpus pass computes,\n"
+            "         and the manifest lookup fails on exactly those rows.",
+            file=sys.stderr,
+        )
+    else:
+        print(f"\ntokenizer: {args.tokenizer}")
+        truncate = make_truncator(args.tokenizer)
+
+    prompts: dict[str, object] = dict(vector_prompts)
+
+    print()
+    for source in DATASETS:
+        spec = SOURCES[source]
+        wanted = args.limit if args.limit is not None else spec.n
+        target = str(wanted) if wanted is not None else "all"
+        print(f"drawing {source} ({target}) ...", flush=True)
+
+        result = load_prompts(
+            source,
+            truncate=truncate,
+            limit=args.limit,
+            exclude=exclude,
+            seed=args.seed,
+        )
+        prompts[source] = result.items
+
+        detail = f"  {source:<22}{len(result.items):>6}"
+        if result.truncated:
+            detail += f"  truncated={result.truncated}"
+        if result.excluded:
+            # Worth looking at for a benchmark: it means the benchmark is now
+            # smaller than the benchmark.
+            detail += f"  excluded_as_vector={result.excluded}"
+        print(detail)
+
+    records = build_manifest(prompts)
+    written = write_jsonl(args.out, records)
+    print(f"\nwrote {written} rows to {args.out}\n")
+    print(summarise(records))
+
+    problems = validate_manifest(records)
+    if problems:
+        print(f"\n{len(problems)} problem(s):", file=sys.stderr)
+        for p in problems:
+            print(f"  - {p}", file=sys.stderr)
+        return 1
+
+    print(f"\nOK: {written} prompts, no problems found.")
+    return 0
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -427,6 +802,27 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     p_build = sub.add_parser("build", help="build the manifest from datasets")
     p_build.add_argument("--out", type=Path, default=Path("data/manifest.jsonl"))
+    p_build.add_argument(
+        "--vector-prompts", type=Path, default=VECTOR_PROMPTS_PATH,
+        help="the 200 prompts that built v (default: %(default)s)",
+    )
+    p_build.add_argument(
+        "--seed", type=int, default=SEED,
+        help="draw seed; changing it redraws the corpus (default: %(default)s)",
+    )
+    p_build.add_argument(
+        "--limit", type=int, default=None,
+        help="draw at most N per source -- a smoke test, not a manifest",
+    )
+    p_build.add_argument(
+        "--tokenizer", default=TOKENIZER_NAME,
+        help="whose tokenizer cuts long prompts (default: %(default)s)",
+    )
+    p_build.add_argument(
+        "--no-truncate", action="store_true",
+        help="skip truncation, and the gated tokenizer download with it; "
+             "ids then disagree with the corpus pass on any long prompt",
+    )
     p_build.set_defaults(func=_cmd_build)
 
     args = parser.parse_args(argv)
