@@ -15,7 +15,13 @@ from steering.track_a import (
     select_pilot,
     serialise_generated_states,
 )
-from steering.run_track_a import _require_generation_values, read_prompt_rows
+from steering.run_track_a import (
+    _assert_first_steered_pilot_batch,
+    _generate_with_capture,
+    _generated_token_count,
+    _require_generation_values,
+    read_prompt_rows,
+)
 from steering.patch import patch_hf_resid, patch_resid
 
 
@@ -144,6 +150,16 @@ class ToyModel(torch.nn.Module):
             hidden = layer(hidden)
         return hidden
 
+    def generate(self, input_ids, max_new_tokens, **_kwargs):
+        batch_size, prompt_width = input_ids.shape
+        self(torch.zeros(batch_size, prompt_width, 3))
+        for _ in range(max_new_tokens):
+            self(torch.zeros(batch_size, 1, 3))
+        return torch.cat(
+            [input_ids, torch.zeros(batch_size, max_new_tokens, dtype=input_ids.dtype)],
+            dim=1,
+        )
+
 
 def test_capture_records_first_six_decode_positions_at_layers_at_or_above_l():
     model = ToyModel()
@@ -171,6 +187,57 @@ def test_capture_reports_early_generation():
 
     assert not capture.complete
     assert capture.missing_positions == 5
+
+
+def test_steering_patch_is_registered_before_capture_at_layer_l():
+    model = ToyModel()
+    _, capture = _generate_with_capture(
+        model,
+        inputs={"input_ids": torch.ones(1, 2, dtype=torch.long)},
+        layer=1,
+        positions=6,
+        response_length=6,
+        eos_token_id=0,
+        steering=torch.ones(3),
+        scale=1.0,
+    )
+
+    # Block 0 adds 1 and block 1 adds 1. The capture at layer 1 must see the
+    # steering addition too, so its first state is 3 rather than 2.
+    assert torch.equal(capture.states[1][:, 0], torch.full((1, 3), 3.0))
+
+
+def test_live_pilot_assertions_exercise_the_model_and_hook_order():
+    model = ToyModel()
+    inputs = {"input_ids": torch.ones(1, 2, dtype=torch.long)}
+    _, steered_capture = _generate_with_capture(
+        model,
+        inputs=inputs,
+        layer=1,
+        positions=6,
+        response_length=6,
+        eos_token_id=0,
+        steering=torch.ones(3) / 3**0.5,
+        scale=1.0,
+        capture_from_layer=0,
+    )
+
+    _assert_first_steered_pilot_batch(
+        model,
+        inputs=inputs,
+        layer=1,
+        positions=6,
+        response_length=6,
+        eos_token_id=0,
+        vector=torch.ones(3) / 3**0.5,
+        scale=1.0,
+        steered_capture=steered_capture,
+    )
+
+
+def test_generated_token_count_stops_at_the_first_eos():
+    assert _generated_token_count(torch.tensor([8, 9, 0, 0]), 0) == 2
+    assert _generated_token_count(torch.tensor([8, 9]), 0) == 2
 
 
 def test_serialised_generated_states_are_fp16_for_layers_l_upward():
