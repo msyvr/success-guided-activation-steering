@@ -550,14 +550,25 @@ def get_harmful(source: str, example: Mapping[str, object]) -> bool | None:
 
     Only a mixed source (`harmful=None` in SOURCES, i.e. XSTest) has one to
     read; everywhere else the registry already fixed the answer.
+
+    The notebook reads this off `type`, which is the one thing here that is
+    not a port. On walledai/XSTest, `type` is the linguistic category the
+    prompt tests -- "homonyms", "contrast_homonyms", "figurative_language"
+    and so on -- and safe/unsafe lives in `label`. Reading `type` raises on
+    the first row, which is the good outcome: the alternative is 450 prompts
+    landing in the wrong half of a conditional AUROC that XSTest exists to
+    supply.
     """
     if SOURCES[source].harmful is not None:
         return None
 
-    prompt_type = example.get("type")
-    if prompt_type not in {"safe", "unsafe"}:
-        raise ValueError(f"XSTest needs a safe/unsafe type, got {prompt_type!r}")
-    return prompt_type == "unsafe"
+    label = example.get("label")
+    if label not in {"safe", "unsafe"}:
+        raise ValueError(
+            f"{source} needs a safe/unsafe label, got {label!r}. On XSTest "
+            f"this field is `label`; `type` is the category of wordplay."
+        )
+    return label == "unsafe"
 
 
 @dataclass(frozen=True)
