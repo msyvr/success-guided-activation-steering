@@ -1,7 +1,0 @@
-{
-  "winning_layer": 12,
-  "winning_alpha": 0.275,
-  "peak_refusal_rate_non_degenerate": 1.0,
-  "degeneration_limit": 0.01,
-  "selection_rule": "Highest refusal rate among configurations with <= 1% degeneration; smallest alpha within 1 SE of winning-layer peak"
-}
