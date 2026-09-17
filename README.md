@@ -48,7 +48,7 @@ Weekly mentor meeting: Mondays. First ten minutes: walk the project board.
 
 ```bash
 pip install -e .              # no GPU, no model, a few seconds
-pytest                        # 94 tests
+pytest                        # 103 tests
 python examples/pipeline.py   # 3 prompts per source, all five tracks
 ```
 
