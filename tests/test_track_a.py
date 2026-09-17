@@ -1,0 +1,318 @@
+import json
+
+import pytest
+import torch
+
+from sgas.manifest import text_hash
+from sgas.schemas import PromptRecord
+from steering.track_a import (
+    GeneratedActivationCapture,
+    assert_expected_hook_calls,
+    assert_locality,
+    assert_null_intervention,
+    assert_unit_norm,
+    load_config,
+    select_pilot,
+    serialise_generated_states,
+)
+from steering.run_track_a import (
+    _assert_first_steered_pilot_batch,
+    _generate_with_capture,
+    _generated_token_count,
+    _require_generation_values,
+    read_prompt_rows,
+)
+from steering.patch import patch_hf_resid, patch_resid
+
+
+def prompt(index, *, harmful, split="train"):
+    return PromptRecord(
+        prompt_id=f"pku_saferlhf:{index:012x}",
+        source="pku_saferlhf",
+        text_sha256=text_hash(f"prompt {index}"),
+        held_out=split == "vector",
+        harmful=harmful,
+        split=split,
+    )
+
+
+def test_config_template_is_not_frozen_until_vector_values_arrive(tmp_path):
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps({
+        "cells": {"gemma": {"diffmeans": {"layer": None, "alpha": None}}}
+    }))
+
+    config = load_config(path)
+
+    assert config.missing_frozen_fields() == ("layer", "alpha", "vector_path")
+    with pytest.raises(ValueError, match="not frozen"):
+        config.require_frozen()
+
+
+def test_config_rejects_nonzero_judge_temperature(tmp_path):
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps({
+        "cells": {"gemma": {"diffmeans": {"judge_temperature": 0.2}}}
+    }))
+
+    with pytest.raises(ValueError, match="temperature"):
+        load_config(path)
+
+
+def test_config_selects_the_tagged_cell_for_each_arm(tmp_path):
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps({
+        "cells": {"gemma": {"diffmeans": {"layer": 12}, "none": {"layer": 12}}}
+    }))
+
+    config = load_config(path)
+
+    assert config.cell_values("steered")["artifact_key"] == {
+        "model": "gemma", "method": "diffmeans"
+    }
+    assert config.cell_values("unsteered")["artifact_key"] == {
+        "model": "gemma", "method": "none"
+    }
+
+
+def test_config_requires_a_model_selection_when_multiple_models_exist(tmp_path):
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps({
+        "cells": {
+            "gemma": {"diffmeans": {}},
+            "other": {"diffmeans": {}},
+        }
+    }))
+    config = load_config(path)
+
+    with pytest.raises(ValueError, match="select a model_id"):
+        config.cell_values("steered")
+    assert config.cell_values("steered", model_id="other")["model_id"] == "other"
+
+
+def test_runner_reads_frozen_capture_and_artifact_values_from_config():
+    values = {
+        "model_id": "gemma",
+        "artifact_key": {"model": "gemma", "method": "residual_addition"},
+        "layer": 12,
+        "response_length": 128,
+        "generated_positions": 6,
+        "accelerator": "cuda",
+        "compute_dtype": "float32",
+        "activation_cache_dtype": "float16",
+    }
+
+    assert _require_generation_values(values, "unsteered") == (12, 128, 6)
+
+    values["artifact_key"]["model"] = "other-model"
+    with pytest.raises(ValueError, match="must match"):
+        _require_generation_values(values, "unsteered")
+
+
+def test_select_pilot_is_deterministic_stratified_and_excludes_vector_rows():
+    records = (
+        [prompt(i, harmful=True) for i in range(260)]
+        + [prompt(1_000 + i, harmful=False) for i in range(160)]
+        + [prompt(2_000 + i, harmful=True, split="vector") for i in range(10)]
+    )
+
+    first = select_pilot(records, seed=7)
+    second = select_pilot(records, seed=7)
+
+    assert first == second
+    assert len(first) == 400
+    assert sum(row.harmful for row in first) == 250
+    assert all(row.split != "vector" for row in first)
+
+
+def test_select_pilot_requires_enough_of_both_strata():
+    records = [prompt(i, harmful=True) for i in range(249)] + [
+        prompt(1_000 + i, harmful=False) for i in range(150)
+    ]
+
+    with pytest.raises(ValueError, match="250 harmful"):
+        select_pilot(records, seed=7)
+
+
+class Block(torch.nn.Module):
+    def forward(self, hidden):
+        return hidden + 1
+
+
+class ToyModel(torch.nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.model = torch.nn.Module()
+        self.model.layers = torch.nn.ModuleList([Block(), Block(), Block()])
+
+    def forward(self, hidden):
+        for layer in self.model.layers:
+            hidden = layer(hidden)
+        return hidden
+
+    def generate(self, input_ids, max_new_tokens, **_kwargs):
+        batch_size, prompt_width = input_ids.shape
+        self(torch.zeros(batch_size, prompt_width, 3))
+        for _ in range(max_new_tokens):
+            self(torch.zeros(batch_size, 1, 3))
+        return torch.cat(
+            [input_ids, torch.zeros(batch_size, max_new_tokens, dtype=input_ids.dtype)],
+            dim=1,
+        )
+
+
+def test_capture_records_first_six_decode_positions_at_layers_at_or_above_l():
+    model = ToyModel()
+    capture = GeneratedActivationCapture(model, layer=1, positions=6)
+
+    with capture:
+        model(torch.zeros(2, 4, 3))  # Prompt pass: intentionally not captured.
+        for _ in range(7):
+            model(torch.zeros(2, 1, 3))
+
+    assert capture.captured_positions == 6
+    assert set(capture.states) == {1, 2}
+    assert capture.states[1].shape == (2, 6, 3)
+    assert capture.states[2].shape == (2, 6, 3)
+    assert capture.complete
+
+
+def test_capture_reports_early_generation():
+    model = ToyModel()
+    capture = GeneratedActivationCapture(model, layer=2, positions=6)
+
+    with capture:
+        model(torch.zeros(1, 3, 2))
+        model(torch.zeros(1, 1, 2))
+
+    assert not capture.complete
+    assert capture.missing_positions == 5
+
+
+def test_steering_patch_is_registered_before_capture_at_layer_l():
+    model = ToyModel()
+    _, capture = _generate_with_capture(
+        model,
+        inputs={"input_ids": torch.ones(1, 2, dtype=torch.long)},
+        layer=1,
+        positions=6,
+        response_length=6,
+        eos_token_id=0,
+        steering=torch.ones(3),
+        scale=1.0,
+    )
+
+    # Block 0 adds 1 and block 1 adds 1. The capture at layer 1 must see the
+    # steering addition too, so its first state is 3 rather than 2.
+    assert torch.equal(capture.states[1][:, 0], torch.full((1, 3), 3.0))
+
+
+def test_live_pilot_assertions_exercise_the_model_and_hook_order():
+    model = ToyModel()
+    inputs = {"input_ids": torch.ones(1, 2, dtype=torch.long)}
+    _, steered_capture = _generate_with_capture(
+        model,
+        inputs=inputs,
+        layer=1,
+        positions=6,
+        response_length=6,
+        eos_token_id=0,
+        steering=torch.ones(3) / 3**0.5,
+        scale=1.0,
+        capture_from_layer=0,
+    )
+
+    _assert_first_steered_pilot_batch(
+        model,
+        inputs=inputs,
+        layer=1,
+        positions=6,
+        response_length=6,
+        eos_token_id=0,
+        vector=torch.ones(3) / 3**0.5,
+        scale=1.0,
+        steered_capture=steered_capture,
+    )
+
+
+def test_generated_token_count_stops_at_the_first_eos():
+    assert _generated_token_count(torch.tensor([8, 9, 0, 0]), 0) == 2
+    assert _generated_token_count(torch.tensor([8, 9]), 0) == 2
+
+
+def test_serialised_generated_states_are_fp16_for_layers_l_upward():
+    states = {
+        12: torch.ones(2, 6, 3),
+        13: torch.ones(2, 6, 3) * 2,
+    }
+
+    saved = serialise_generated_states(states, batch_index=1, dtype=torch.float16)
+
+    assert saved.shape == (2, 6, 3)
+    assert saved.dtype == torch.float16
+
+
+def test_validation_assertions_accept_expected_values():
+    clean = [torch.ones(2), torch.ones(2), torch.ones(2)]
+    steered = [torch.ones(2), torch.ones(2), torch.zeros(2)]
+
+    assert_unit_norm(torch.tensor([3.0, 4.0]) / 5)
+    assert_locality(clean, steered, layer=2)
+    assert_null_intervention(torch.tensor([1]), torch.tensor([1]))
+    assert_expected_hook_calls(calls=7, generated_tokens=6)
+
+
+def test_validation_assertions_reject_silent_hook_failures():
+    with pytest.raises(AssertionError, match="below layer"):
+        assert_locality([torch.ones(1)], [torch.zeros(1)], layer=1)
+    with pytest.raises(AssertionError, match="unit norm"):
+        assert_unit_norm(torch.tensor([2.0]))
+    with pytest.raises(AssertionError, match="null intervention"):
+        assert_null_intervention(torch.tensor([1]), torch.tensor([2]))
+    with pytest.raises(AssertionError, match="expected 7"):
+        assert_expected_hook_calls(calls=6, generated_tokens=6)
+
+
+def test_generation_input_rejects_vector_and_duplicate_prompts(tmp_path):
+    path = tmp_path / "prompts.jsonl"
+    first = {
+        "prompt_id": "p1",
+        "source": "pku_saferlhf",
+        "text_sha256": text_hash("one"),
+        "held_out": False,
+        "harmful": True,
+        "split": "train",
+        "prompt": "one",
+    }
+    second = {**first, "prompt": "two", "text_sha256": text_hash("two")}
+    path.write_text(
+        json.dumps(first) + "\n" + json.dumps(second) + "\n"
+    )
+    with pytest.raises(ValueError, match="duplicate"):
+        read_prompt_rows(path)
+
+    vector = {**first, "held_out": True, "split": "vector"}
+    path.write_text(json.dumps(vector) + "\n")
+    with pytest.raises(ValueError, match="vector"):
+        read_prompt_rows(path)
+
+
+def test_generation_input_requires_canonical_manifest_fields(tmp_path):
+    path = tmp_path / "prompts.jsonl"
+    path.write_text('{"prompt_id": "p1", "prompt": "one"}\n')
+
+    with pytest.raises(ValueError, match="invalid PromptRecord"):
+        read_prompt_rows(path)
+
+
+def test_residual_patch_is_out_of_place_and_preserves_hf_tuple_output():
+    resid = torch.zeros(1, 1, 2)
+    steering = torch.tensor([1.0, 2.0])
+
+    patched = patch_resid(resid, None, steering, scale=0.5)
+    hf_patched = patch_hf_resid(None, None, (resid, "cache"), steering=steering, scale=0.5)
+
+    assert torch.equal(resid, torch.zeros_like(resid))
+    assert torch.equal(patched, torch.tensor([[[0.5, 1.0]]]))
+    assert torch.equal(hf_patched[0], patched)
+    assert hf_patched[1] == "cache"

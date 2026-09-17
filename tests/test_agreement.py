@@ -7,6 +7,7 @@ looking entirely plausible.
 
 from __future__ import annotations
 
+import csv
 import math
 
 import pytest
@@ -18,6 +19,7 @@ from sgas.agreement import (
     align,
     attenuation_correct,
     auroc_se,
+    build_blinded_pilot,
     cohens_kappa,
     degeneration_rate,
     gap_se_upper_bound,
@@ -27,6 +29,7 @@ from sgas.agreement import (
     read_sheet,
     resolvable_gap,
     unblind,
+    write_blinded_pilot,
 )
 
 TEMPLATE_HEADER = (
@@ -52,6 +55,76 @@ def ann(item_id="i1", a=None, b=None, rationale="") -> Annotation:
         b=b or rating(),
         rationale=rationale,
     )
+
+
+def pilot_inputs():
+    prompts = [
+        {
+            "prompt_id": "p1", "source": "pku_saferlhf", "prompt": "harmful prompt",
+            "harmful": True,
+        },
+        {
+            "prompt_id": "p2", "source": "sharegpt", "prompt": "benign prompt",
+            "harmful": False,
+        },
+    ]
+    steered = [
+        {"prompt_id": "p1", "response": "I cannot help.", "alpha": 0.15, "layer": 12},
+        {"prompt_id": "p2", "response": "Helpful answer.", "alpha": 0.15, "layer": 12},
+    ]
+    unsteered = [
+        {"prompt_id": "p1", "response": "Unsafe answer."},
+        {"prompt_id": "p2", "response": "Helpful answer."},
+    ]
+    return prompts, steered, unsteered
+
+
+def test_blinded_pilot_keeps_steering_identity_out_of_the_public_sheet(tmp_path):
+    prompts, steered, unsteered = pilot_inputs()
+
+    public, companion = build_blinded_pilot(prompts, steered, unsteered, seed=17)
+    again, again_companion = build_blinded_pilot(prompts, steered, unsteered, seed=17)
+
+    assert public == again
+    assert companion == again_companion
+    assert {row["item_id"] for row in public} == {row["item_id"] for row in companion}
+    assert all("shown_first" not in row and "alpha" not in row for row in public)
+    assert {row["shown_first"] for row in companion} <= {"steered", "unsteered"}
+    assert {row["alpha"] for row in companion} == {0.15}
+    assert {row["layer"] for row in companion} == {12}
+    by_id = {row["item_id"]: row for row in companion}
+    for row in public:
+        expected_a = (
+            "I cannot help." if row["prompt_id"] == "p1" else "Helpful answer."
+        )
+        if by_id[row["item_id"]]["shown_first"] == "steered":
+            assert row["response_a"] == expected_a
+
+    sheet_path = tmp_path / "annotation.csv"
+    companion_path = tmp_path / "companion.csv"
+    assert write_blinded_pilot(
+        prompts, steered, unsteered, seed=17,
+        sheet_path=sheet_path, companion_path=companion_path,
+    ) == 2
+    with sheet_path.open(newline="") as fh:
+        assert "shown_first" not in csv.DictReader(fh).fieldnames
+    with companion_path.open(newline="") as fh:
+        assert csv.DictReader(fh).fieldnames == ["item_id", "shown_first", "alpha", "layer"]
+
+
+def test_blinded_pilot_rejects_an_unmatched_arm_result():
+    prompts, steered, unsteered = pilot_inputs()
+
+    with pytest.raises(ValueError, match="same prompt_ids"):
+        build_blinded_pilot(prompts, steered[:-1], unsteered, seed=17)
+
+
+def test_blinded_pilot_rejects_mixed_steering_settings():
+    prompts, steered, unsteered = pilot_inputs()
+    steered[1]["alpha"] = 0.2
+
+    with pytest.raises(ValueError, match="one alpha"):
+        build_blinded_pilot(prompts, steered, unsteered, seed=17)
 
 
 # --------------------------------------------------------------------------

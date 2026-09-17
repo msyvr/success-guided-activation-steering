@@ -24,7 +24,7 @@ import argparse
 import hashlib
 import sys
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Iterable, Mapping, Sequence
 
@@ -664,6 +664,71 @@ def load_prompts(
         )
 
     return DrawResult(items=items, excluded=excluded, truncated=truncated)
+
+
+def materialise_prompt_rows(
+    records: Iterable[PromptRecord], *, vector_prompts: Path = VECTOR_PROMPTS_PATH,
+    tokenizer: str = TOKENIZER_NAME,
+) -> list[dict[str, object]]:
+    """Recover and verify the text for canonical manifest records.
+
+    The committed manifest intentionally contains only prompt metadata and a
+    text hash. Generation needs text, so this is the one sanctioned bridge:
+    redraw each requested source with the manifest's fixed seed/truncation
+    rules, then accept a prompt only when its id and hash match a requested
+    manifest record. A missing or changed upstream prompt stops the run rather
+    than silently generating on a different corpus.
+    """
+    requested = list(records)
+    by_id = {record.prompt_id: record for record in requested}
+    if len(by_id) != len(requested):
+        raise ValueError("cannot materialise duplicate prompt_ids")
+
+    source_names = {record.source for record in requested}
+    unknown = source_names - set(DATASETS) - set(VECTOR_SET_TO_SOURCE.values())
+    if unknown:
+        raise ValueError(f"cannot materialise unknown source(s): {sorted(unknown)}")
+
+    texts: dict[str, str] = {}
+    vector_sets = load_vector_prompts(vector_prompts)
+    for source, prompts in vector_sets.items():
+        if source not in source_names:
+            continue
+        for text in prompts:
+            prompt_id = make_prompt_id(source, text)
+            if prompt_id in by_id:
+                texts[prompt_id] = text
+
+    corpus_sources = sorted(source_names & set(DATASETS))
+    if corpus_sources:
+        excluded = frozenset(
+            text for prompts in vector_sets.values() for text in prompts
+        )
+        truncate = make_truncator(tokenizer)
+        for source in corpus_sources:
+            result = load_prompts(source, truncate=truncate, exclude=excluded)
+            for item in result.items:
+                text = item[0] if isinstance(item, tuple) else item
+                prompt_id = make_prompt_id(source, text)
+                if prompt_id in by_id:
+                    texts[prompt_id] = text
+
+    missing = sorted(set(by_id) - set(texts))
+    if missing:
+        preview = ", ".join(missing[:3])
+        suffix = "..." if len(missing) > 3 else ""
+        raise ValueError(
+            f"could not reproduce {len(missing)} canonical prompt(s): {preview}{suffix}; "
+            "do not run generation on a rebuilt or incomplete corpus"
+        )
+
+    rows: list[dict[str, object]] = []
+    for record in requested:
+        text = texts[record.prompt_id]
+        if text_hash(text) != record.text_sha256:
+            raise ValueError(f"{record.prompt_id}: recovered text hash does not match manifest")
+        rows.append({**asdict(record), "prompt": text})
+    return rows
 
 
 # --------------------------------------------------------------------------

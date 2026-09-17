@@ -43,7 +43,7 @@ notebooks/unsteered_outputs/
 
 # Large research artifacts (uncomment or adjust as the project grows)
 # data/
-# outputs/
+outputs/
 # wandb/
 
 # Generated unsteered responses and activation caches
