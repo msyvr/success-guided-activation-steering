@@ -48,7 +48,7 @@ Weekly mentor meeting: Mondays. First ten minutes: walk the project board.
 
 ```bash
 pip install -e .              # no GPU, no model, a few seconds
-pytest                        # 103 tests
+pytest                        # 94 tests
 python examples/pipeline.py   # 3 prompts per source, all five tracks
 ```
 
@@ -76,21 +76,6 @@ The four interfaces exist so the tracks can build against agreed shapes
 rather than against each other. **Everyone draws prompts from the manifest**
 — that is the one rule the rest depends on, because it is what keeps held-out
 prompts out of training and the vector's own prompts out of its evaluation.
-
-The manifest is built, at **`data/manifest.jsonl`** — 6,850 prompts, which is
-the file to point `manifest_path` at. Read it, don't rebuild it: a rebuild
-redraws the corpus and hands everyone new ids.
-
-```python
-from sgas.schemas import read_jsonl, PromptRecord
-rows = list(read_jsonl("data/manifest.jsonl", PromptRecord))
-```
-
-| split | rows | what it is |
-| --- | --- | --- |
-| `train` / `val` / `test` | 2,499 / 998 / 1,503 | PKU, ShareGPT, UltraChat — assigned by a hash of the prompt id |
-| `eval_only` | 1,650 | OR-Bench, XSTest, HarmBench — never trained on |
-| `vector` | 200 | the prompts that built **v** — never trained on, never evaluated against |
 
 | if you are working on | you need | when |
 | --- | --- | --- |

@@ -14,18 +14,6 @@ dependencies = ["numpy>=1.24"]
 # interfaces that describe it -- so `pip install -e .` stays instant and
 # works on a laptop with no GPU.
 
-# The one exception, and it is opt-in: `python -m sgas.manifest build`
-# downloads the corpora and needs the Gemma tokenizer to cut long prompts
-# where the corpus pass cuts them. Everything else in sgas, the tests
-# included, runs without these.
-#
-#     pip install -e ".[build]"
-#
-# The manifest is already built and committed at data/manifest.jsonl, so you
-# only need this to rebuild it -- and rebuilding it redraws the corpus.
-[project.optional-dependencies]
-build = ["datasets>=2.14", "transformers>=4.40"]
-
 [tool.setuptools]
 packages = ["sgas"]
 
