@@ -79,13 +79,16 @@ the properties `steered_degenerate`, `unsteered_degenerate`,
 
 ## What to import, by step
 
-**Building the steering vector** — the moment the pairs are drawn:
+**Building the steering vector** — the moment the 200 are drawn, before the first forward pass:
 
 ```python
 from sgas.manifest import build_manifest
 from sgas.schemas import write_jsonl
 
-records = build_manifest({"pku_saferlhf_pairs": pair_texts})
+records = build_manifest({
+    "pku_saferlhf_vector": harmful_texts,
+    "ultrachat_vector": harmless_texts,
+})
 write_jsonl("manifest/vector.jsonl", records)
 ```
 
