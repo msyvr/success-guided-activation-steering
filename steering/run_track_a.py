@@ -130,7 +130,7 @@ def _generate_with_capture(
     model: torch.nn.Module, *, inputs: dict[str, torch.Tensor], layer: int,
     positions: int, response_length: int, eos_token_id: int | None,
     steering: torch.Tensor | None = None, scale: float | None = None,
-    capture_from_layer: int | None = None,
+    capture_from_layer: int | None = None, capture_prompt_position: bool = False,
 ) -> tuple[torch.Tensor, GeneratedActivationCapture]:
     """Generate once, registering the steering patch before the capture hooks.
 
@@ -140,6 +140,7 @@ def _generate_with_capture(
     """
     capture = GeneratedActivationCapture(
         model, layer=layer, positions=positions, capture_from_layer=capture_from_layer,
+        capture_prompt_position=capture_prompt_position,
     )
     steering_hook = None
     if steering is not None:
@@ -172,7 +173,7 @@ def _assert_first_steered_pilot_batch(
     clean_output, clean_capture = _generate_with_capture(
         model, inputs=inputs, layer=layer, positions=positions,
         response_length=response_length, eos_token_id=eos_token_id,
-        capture_from_layer=0,
+        capture_from_layer=0, capture_prompt_position=True,
     )
     null_output, _ = _generate_with_capture(
         model, inputs=inputs, layer=layer, positions=positions,
@@ -181,12 +182,18 @@ def _assert_first_steered_pilot_batch(
     )
 
     assert_null_intervention(clean_output, null_output)
-    # Only the first decode position has identical lower-layer inputs in both
-    # arms. Later positions can legitimately diverge after steering changes a
-    # previously generated token.
-    clean_first = [clean_capture.states[index][:, 0] for index in range(len(model.model.layers))]
-    steered_first = [steered_capture.states[index][:, 0] for index in range(len(model.model.layers))]
-    assert_locality(clean_first, steered_first, layer=layer)
+    # Compare the prompt pass, before steering can change the first sampled
+    # token. Decode states after that token may rightly differ below L.
+    try:
+        clean_prompt = [
+            clean_capture.prompt_states[index] for index in range(len(model.model.layers))
+        ]
+        steered_prompt = [
+            steered_capture.prompt_states[index] for index in range(len(model.model.layers))
+        ]
+    except KeyError as exc:
+        raise RuntimeError("A3 prompt-pass states were not captured at every layer") from exc
+    assert_locality(clean_prompt, steered_prompt, layer=layer)
     assert_expected_hook_calls(
         calls=steered_capture.hook_calls,
         generated_tokens=steered_capture.decode_steps,
@@ -222,7 +229,7 @@ def run(
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
     model = AutoModelForCausalLM.from_pretrained(
-        values["model_id"], torch_dtype=compute_dtype
+        values["model_id"], dtype=compute_dtype
     ).to(device).eval()
 
     vector = None
@@ -247,11 +254,13 @@ def run(
             inputs = {name: value.to(device) for name, value in inputs.items()}
             prompt_width = inputs["input_ids"].shape[1]
 
-            capture_from_layer = 0 if assert_first_batch and start == 0 and arm == "steered" else None
+            assert_this_batch = assert_first_batch and start == 0 and arm == "steered"
+            capture_from_layer = 0 if assert_this_batch else None
             output, capture = _generate_with_capture(
                 model, inputs=inputs, layer=layer, positions=generated_positions,
                 response_length=response_length, eos_token_id=tokenizer.eos_token_id,
                 steering=vector, scale=scale, capture_from_layer=capture_from_layer,
+                capture_prompt_position=assert_this_batch,
             )
 
             if not capture.complete:
@@ -260,7 +269,7 @@ def run(
                     "do not save an incomplete run"
                 )
             generated = output[:, prompt_width:]
-            if assert_first_batch and start == 0 and arm == "steered":
+            if assert_this_batch:
                 _assert_first_steered_pilot_batch(
                     model, inputs=inputs, layer=layer, positions=generated_positions,
                     response_length=response_length, eos_token_id=tokenizer.eos_token_id,
