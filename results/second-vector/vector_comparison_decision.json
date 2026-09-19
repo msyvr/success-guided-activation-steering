@@ -1,0 +1,37 @@
+{
+  "check_layer": 12,
+  "n_prompts": 300,
+  "unsteered_harmful_refusal": 0.5866666666666667,
+  "unsteered_harmless_refusal": 0.023333333333333334,
+  "winning_vector": null,
+  "P2_thresholds": {
+    "se_multiplier": 2.0,
+    "max_degeneration": 0.02
+  },
+  "summary": {
+    "hvh": {
+      "label": "harmful_vs_harmless",
+      "alpha": 0.283,
+      "P1_refusals_up_on_harmless": true,
+      "P1_delta": 0.9732882882882883,
+      "P2_harmless_stable_under_ablation": false,
+      "P2_delta": 0.023333333333333334,
+      "P2_tolerance": 0.01743134681692301,
+      "P2_degen": 0.0033333333333333335,
+      "R1_refusal_lift_on_harmful": 0.40998885172798216,
+      "R2_refusal_drop_under_ablation": 0.57
+    },
+    "caa": {
+      "label": "caa_refusal",
+      "alpha": 0.2,
+      "P1_refusals_up_on_harmless": false,
+      "P1_delta": -0.013333333333333334,
+      "P2_harmless_stable_under_ablation": true,
+      "P2_delta": 0.0067670011148272015,
+      "P2_tolerance": 0.026351681291565544,
+      "P2_degen": 0.0033333333333333335,
+      "R1_refusal_lift_on_harmful": -0.42333333333333334,
+      "R2_refusal_drop_under_ablation": 0.10666666666666669
+    }
+  }
+}
