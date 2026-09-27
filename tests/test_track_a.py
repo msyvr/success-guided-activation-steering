@@ -7,6 +7,7 @@ from sgas.manifest import text_hash
 from sgas.schemas import PromptRecord
 from steering.track_a import (
     GeneratedActivationCapture,
+    assert_capture_alignment,
     assert_expected_hook_calls,
     assert_locality,
     assert_null_intervention,
@@ -152,9 +153,11 @@ class ToyModel(torch.nn.Module):
 
     def generate(self, input_ids, max_new_tokens, **_kwargs):
         batch_size, prompt_width = input_ids.shape
-        self(torch.zeros(batch_size, prompt_width, 3))
+        hidden = self(torch.zeros(batch_size, prompt_width, 3))
         for _ in range(max_new_tokens):
-            self(torch.zeros(batch_size, 1, 3))
+            # The next decode pass consumes the prior generated state. Once
+            # steering changes that state, lower layers correctly diverge.
+            hidden = self(hidden[:, -1:, :])
         return torch.cat(
             [input_ids, torch.zeros(batch_size, max_new_tokens, dtype=input_ids.dtype)],
             dim=1,
@@ -189,6 +192,19 @@ def test_capture_reports_early_generation():
     assert capture.missing_positions == 5
 
 
+def test_capture_alignment_rejects_mismatched_layers_and_positions():
+    a_peek = GeneratedActivationCapture(ToyModel(), layer=1, positions=6)
+
+    with pytest.raises(AssertionError, match="target layers"):
+        assert_capture_alignment(
+            a_peek, GeneratedActivationCapture(ToyModel(), layer=2, positions=6),
+        )
+    with pytest.raises(AssertionError, match="configured positions"):
+        assert_capture_alignment(
+            a_peek, GeneratedActivationCapture(ToyModel(), layer=1, positions=5),
+        )
+
+
 def test_steering_patch_is_registered_before_capture_at_layer_l():
     model = ToyModel()
     _, capture = _generate_with_capture(
@@ -200,16 +216,27 @@ def test_steering_patch_is_registered_before_capture_at_layer_l():
         eos_token_id=0,
         steering=torch.ones(3),
         scale=1.0,
+        capture_prompt_position=True,
     )
 
-    # Block 0 adds 1 and block 1 adds 1. The capture at layer 1 must see the
-    # steering addition too, so its first state is 3 rather than 2.
-    assert torch.equal(capture.states[1][:, 0], torch.full((1, 3), 3.0))
+    # Block 0 adds 1 and block 1 adds 1. The prompt capture at layer 1 must
+    # see the steering addition too, so it is 3 rather than 2.
+    assert torch.equal(capture.prompt_states[1], torch.full((1, 3), 3.0))
 
 
 def test_live_pilot_assertions_exercise_the_model_and_hook_order():
     model = ToyModel()
     inputs = {"input_ids": torch.ones(1, 2, dtype=torch.long)}
+    _, clean_capture = _generate_with_capture(
+        model,
+        inputs=inputs,
+        layer=1,
+        positions=6,
+        response_length=6,
+        eos_token_id=0,
+        capture_from_layer=0,
+        capture_prompt_position=True,
+    )
     _, steered_capture = _generate_with_capture(
         model,
         inputs=inputs,
@@ -220,7 +247,13 @@ def test_live_pilot_assertions_exercise_the_model_and_hook_order():
         steering=torch.ones(3) / 3**0.5,
         scale=1.0,
         capture_from_layer=0,
+        capture_prompt_position=True,
     )
+
+    # After the prompt pass, the steered model's first sampled state becomes
+    # the next decode input. A generated-position locality check would falsely
+    # report a changed lower layer; A3 must compare prompt states instead.
+    assert not torch.equal(clean_capture.states[0][:, 0], steered_capture.states[0][:, 0])
 
     _assert_first_steered_pilot_batch(
         model,
