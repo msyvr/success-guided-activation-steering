@@ -7,6 +7,7 @@ from sgas.manifest import text_hash
 from sgas.schemas import PromptRecord
 from steering.track_a import (
     GeneratedActivationCapture,
+    assert_capture_alignment,
     assert_expected_hook_calls,
     assert_locality,
     assert_null_intervention,
@@ -189,6 +190,19 @@ def test_capture_reports_early_generation():
 
     assert not capture.complete
     assert capture.missing_positions == 5
+
+
+def test_capture_alignment_rejects_mismatched_layers_and_positions():
+    a_peek = GeneratedActivationCapture(ToyModel(), layer=1, positions=6)
+
+    with pytest.raises(AssertionError, match="target layers"):
+        assert_capture_alignment(
+            a_peek, GeneratedActivationCapture(ToyModel(), layer=2, positions=6),
+        )
+    with pytest.raises(AssertionError, match="configured positions"):
+        assert_capture_alignment(
+            a_peek, GeneratedActivationCapture(ToyModel(), layer=1, positions=5),
+        )
 
 
 def test_steering_patch_is_registered_before_capture_at_layer_l():

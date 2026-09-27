@@ -21,6 +21,7 @@ from sgas.schemas import PromptRecord
 from steering.patch import patch_hf_resid
 from steering.track_a import (
     GeneratedActivationCapture,
+    assert_capture_alignment,
     assert_expected_hook_calls,
     assert_locality,
     assert_null_intervention,
@@ -182,6 +183,7 @@ def _assert_first_steered_pilot_batch(
     )
 
     assert_null_intervention(clean_output, null_output)
+    assert_capture_alignment(clean_capture, steered_capture)
     # Compare the prompt pass, before steering can change the first sampled
     # token. Decode states after that token may rightly differ below L.
     try:
