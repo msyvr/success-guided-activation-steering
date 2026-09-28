@@ -331,6 +331,7 @@ def run(
                     "activation_path": str(activation_path),
                     "layer": layer,
                     "alpha": values.get("alpha"),
+                    "compute_dtype": values["compute_dtype"],
                     "artifact_key": values["artifact_key"],
                 }
                 results.write(json.dumps(result) + "\n")
