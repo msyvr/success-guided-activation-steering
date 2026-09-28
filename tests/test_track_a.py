@@ -21,6 +21,7 @@ from steering.run_track_a import (
     _generate_with_capture,
     _generated_token_count,
     _require_generation_values,
+    assert_winner_selection,
     read_prompt_rows,
 )
 from steering.patch import patch_hf_resid, patch_resid
@@ -108,6 +109,22 @@ def test_runner_reads_frozen_capture_and_artifact_values_from_config():
     values["artifact_key"]["model"] = "other-model"
     with pytest.raises(ValueError, match="must match"):
         _require_generation_values(values, "unsteered")
+
+
+def test_winner_selection_rejects_stale_layer_or_alpha(tmp_path):
+    winner_path = tmp_path / "winner.json"
+    winner_path.write_text(json.dumps({"winning_layer": 10, "winning_alpha": 0.1}))
+    values = {"layer": 10, "alpha": 0.1}
+
+    assert_winner_selection(values, winner_config_path=winner_path)
+
+    values["layer"] = 9
+    with pytest.raises(AssertionError, match="winning_layer"):
+        assert_winner_selection(values, winner_config_path=winner_path)
+    values["layer"] = 10
+    values["alpha"] = 0.2
+    with pytest.raises(AssertionError, match="winning_alpha"):
+        assert_winner_selection(values, winner_config_path=winner_path)
 
 
 def test_select_pilot_is_deterministic_stratified_and_excludes_vector_rows():

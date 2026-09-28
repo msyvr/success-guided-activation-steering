@@ -35,6 +35,7 @@ SHORT_RESPONSE_RULE = (
     "positions at or after the first EOS token are invalid and must be "
     "excluded from any peek-state analysis"
 )
+WINNER_CONFIG_PATH = Path(__file__).resolve().parents[1] / "notebooks" / "trackA_winner_config.json"
 
 
 def read_prompt_rows(path: str | Path) -> list[dict[str, object]]:
@@ -88,6 +89,22 @@ def _require_generation_values(values: dict[str, object], arm: str) -> tuple[int
     return (
         int(values["layer"]), int(values["response_length"]),
         int(values["generated_positions"]),
+    )
+
+
+def assert_winner_selection(
+    values: dict[str, object], *, winner_config_path: str | Path = WINNER_CONFIG_PATH,
+) -> None:
+    """Reject a steered run whose layer or alpha differs from the saved winner."""
+    with Path(winner_config_path).open(encoding="utf-8") as fh:
+        winner = json.load(fh)
+    assert values["layer"] == winner["winning_layer"], (
+        f"config layer {values['layer']} does not match winning_layer "
+        f"{winner['winning_layer']}"
+    )
+    assert values["alpha"] == winner["winning_alpha"], (
+        f"config alpha {values['alpha']} does not match winning_alpha "
+        f"{winner['winning_alpha']}"
     )
 
 
@@ -216,6 +233,8 @@ def run(
     config = load_config(config_path)
     values = config.cell_values(arm, model_id=model_id)
     layer, response_length, generated_positions = _require_generation_values(values, arm)
+    if arm == "steered":
+        assert_winner_selection(values)
     compute_dtype = _torch_dtype(values["compute_dtype"])
     cache_dtype = _torch_dtype(values["activation_cache_dtype"])
     device = _target_device(values["accelerator"], compute_dtype)
