@@ -111,7 +111,7 @@ class GeneratedActivationCapture:
 
     def __init__(
         self, model: torch.nn.Module, *, layer: int, positions: int,
-        capture_from_layer: int | None = None,
+        capture_from_layer: int | None = None, capture_prompt_position: bool = False,
     ):
         layers = model.model.layers
         if not 0 <= layer < len(layers):
@@ -128,6 +128,7 @@ class GeneratedActivationCapture:
         self.layers = layers
         self.layer = layer
         self.capture_from_layer = capture_from_layer
+        self.capture_prompt_position = capture_prompt_position
         self.positions = positions
         self._chunks: dict[int, list[torch.Tensor]] = {
             index: [] for index in range(capture_from_layer, len(layers))
@@ -136,6 +137,7 @@ class GeneratedActivationCapture:
         self._decode_step = 0
         self._active_step: int | None = None
         self._hook_calls = 0
+        self._prompt_states: dict[int, torch.Tensor] = {}
 
     def _hook(self, index: int):
         def capture(_module, _inputs, output):
@@ -145,6 +147,12 @@ class GeneratedActivationCapture:
             if index == self.capture_from_layer:
                 self._hook_calls += 1
             if hidden.shape[1] != 1:
+                if self.capture_prompt_position and index not in self._prompt_states:
+                    # This is the shared-input prompt pass. It is the only
+                    # valid locality comparison: steering may change the
+                    # first sampled token, so later decode inputs can differ
+                    # below L without a misplaced hook.
+                    self._prompt_states[index] = hidden[:, -1].detach().cpu().clone()
                 if index == self.capture_from_layer:
                     self._active_step = None
                 return
@@ -193,12 +201,38 @@ class GeneratedActivationCapture:
         return self._hook_calls
 
     @property
+    def prompt_states(self) -> dict[int, torch.Tensor]:
+        """Prompt-pass final-token states, retained only for A3 assertions."""
+        return dict(self._prompt_states)
+
+    @property
     def states(self) -> dict[int, torch.Tensor]:
         return {
             index: torch.stack(chunks, dim=1)
             for index, chunks in self._chunks.items()
             if chunks
         }
+
+
+def assert_capture_alignment(
+    a_peek: GeneratedActivationCapture, a_steer: GeneratedActivationCapture,
+) -> None:
+    """Ensure paired captures read the same transformer layers and token positions."""
+    assert a_peek.layer == a_steer.layer, "A_peek and A_steer use different target layers"
+    assert a_peek.capture_from_layer == a_steer.capture_from_layer, (
+        "A_peek and A_steer start capturing at different layers"
+    )
+    assert a_peek.positions == a_steer.positions, (
+        "A_peek and A_steer use different configured positions"
+    )
+    peek_states, steer_states = a_peek.states, a_steer.states
+    assert tuple(peek_states) == tuple(steer_states), (
+        "A_peek and A_steer captured different layers"
+    )
+    for index in peek_states:
+        assert peek_states[index].shape[1] == steer_states[index].shape[1], (
+            f"A_peek and A_steer captured different positions at layer {index}"
+        )
 
 
 def serialise_generated_states(

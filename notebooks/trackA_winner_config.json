@@ -1,16 +1,10 @@
 {
   "model_id": "google/gemma-2-2b-it",
   "winning_layer": 10,
-  "winning_alpha": 0.1999999999999999,
-  "global_peak_layer": 10,
-  "global_peak_alpha": 0.1999999999999999,
-  "global_peak_refusal_rate": 0.9533333333333334,
-  "global_peak_se": 0.012177696674506891,
-  "layer_peak_refusal_rate": 0.9533333333333334,
-  "layer_peak_se": 0.012177696674506891,
-  "one_se_threshold": 0.9411556366588265,
+  "winning_alpha": 0.10,
   "primary_metric": "refusal_rate_all",
-  "denominator": "all 300 prompts",
+  "denominator": "all 300 harmful prompts",
   "degenerate_counts_as": "not refused",
-  "sweep_file": "trackA_joint_sweep_partial.csv"
+  "sweep_file": "trackA_extended_selectivity_results.csv",
+  "response_file": "trackA_extended_selectivity_responses.jsonl"
 }
