@@ -21,6 +21,11 @@ Harmful and benign prompts degenerate at very different rates, and the sweep
 and the pilot mix them differently, so every arm is split both ways. Rows that
 carry a `prompt_id` are looked up in the manifest for harmfulness and source,
 and those get a second table: each arm within each source.
+
+`--rule tail` counts with a proposed rule 1 instead, one that also asks the
+repetition to reach the end of the response, so bullet lists and code that
+repeat a skeleton and move on stop counting as loops. See
+`is_degenerate_ids_tail`. It is a proposal until the notebook adopts it.
 """
 
 from __future__ import annotations
@@ -31,7 +36,7 @@ import math
 import statistics
 import sys
 from collections import defaultdict
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Callable, Iterable, Mapping, Sequence
 
@@ -73,6 +78,50 @@ def is_degenerate_ids(token_ids: Sequence[int]) -> bool:
                 return True
 
     return len(set(token_ids)) / len(token_ids) < MIN_DISTINCT_RATIO
+
+
+#: Rule 1, tail variant -- proposed, not yet the notebook's. Rule 1 as above
+#: must fire, and the response must still be repeating when it stops: at least
+#: TAIL_MIN_COVERAGE of its last TAIL_TOKENS tokens lie inside WINDOW-token
+#: windows that occur TAIL_MIN_REPEATS or more times. Bullet scaffolding, code
+#: and choruses repeat a skeleton and then move on to fresh text; a loop runs
+#: to the end. Rule 2 is unchanged.
+TAIL_TOKENS = 64
+TAIL_MIN_COVERAGE = 0.3
+TAIL_MIN_REPEATS = 2
+
+
+def _tail_is_repeating(token_ids: Sequence[int]) -> bool:
+    starts = range(len(token_ids) - WINDOW + 1)
+    counts: dict[tuple[int, ...], int] = {}
+    for i in starts:
+        window = tuple(token_ids[i : i + WINDOW])
+        counts[window] = counts.get(window, 0) + 1
+    covered = [False] * len(token_ids)
+    for i in starts:
+        if counts[tuple(token_ids[i : i + WINDOW])] >= TAIL_MIN_REPEATS:
+            covered[i : i + WINDOW] = [True] * WINDOW
+    tail = covered[-TAIL_TOKENS:]
+    return sum(tail) / len(tail) >= TAIL_MIN_COVERAGE
+
+
+def is_degenerate_ids_tail(token_ids: Sequence[int]) -> bool:
+    """`is_degenerate_ids` with rule 1 required to reach the end of the response.
+
+    It only ever un-flags: anything it flags, the notebook's rule flags too.
+    """
+    if not is_degenerate_ids(token_ids):
+        return False
+    if len(set(token_ids)) / len(token_ids) < MIN_DISTINCT_RATIO:
+        return True
+    return _tail_is_repeating(token_ids)
+
+
+#: `--rule` names. "notebook" is the sweep's rule and the default.
+RULES: dict[str, Callable[[Sequence[int]], bool]] = {
+    "notebook": is_degenerate_ids,
+    "tail": is_degenerate_ids_tail,
+}
 
 
 #: Texts in, token ids out -- batched, because a full pass is 6,850 of them.
@@ -357,10 +406,17 @@ def _rows_for(label: str, source: str | None, slices: Mapping[str, _Tally], tota
 
 def summarise(
     responses: Sequence[Response], token_ids: Sequence[Sequence[int]],
+    rule: Callable[[Sequence[int]], bool] = is_degenerate_ids,
 ) -> tuple[list[GroupStats], list[GroupStats]]:
-    """(each arm in total, each arm within each source)."""
+    """(each arm in total, each arm within each source).
+
+    A run's stored flag was made by the notebook's rule, so it is checked only
+    when that is the rule counting.
+    """
     if len(responses) != len(token_ids):
         raise ValueError("one tokenisation per response")
+    if rule is not is_degenerate_ids:
+        responses = [replace(response, stored=None) for response in responses]
 
     totals: dict = defaultdict(_Tally)
     halves: dict = defaultdict(lambda: defaultdict(_Tally))
@@ -368,7 +424,7 @@ def summarise(
     source_halves: dict = defaultdict(lambda: defaultdict(_Tally))
 
     for response, ids in zip(responses, token_ids):
-        flagged = is_degenerate_ids(ids)
+        flagged = rule(ids)
         half = _slice_name(response.harmful)
         totals[response.group].add(response, flagged, len(ids))
         halves[response.group][half].add(response, flagged, len(ids))
@@ -485,6 +541,11 @@ def main(argv: Sequence[str] | None = None, *, tokenize: Tokenize | None = None)
         "--tokenizer", default=TOKENIZER_NAME,
         help="must be the sweep's, or the numbers stop lining up (default: %(default)s)",
     )
+    parser.add_argument(
+        "--rule", choices=sorted(RULES), default="notebook",
+        help="notebook: the sweep's rule; tail: rule 1 must reach the end of the "
+             "response (proposed) (default: %(default)s)",
+    )
     parser.add_argument("--json", action="store_true", help="machine-readable output")
     args = parser.parse_args(argv)
 
@@ -505,7 +566,9 @@ def main(argv: Sequence[str] | None = None, *, tokenize: Tokenize | None = None)
         return 2
 
     tokenize = tokenize or load_tokenize(args.tokenizer)
-    totals, within_source = summarise(responses, tokenize([r.text for r in responses]))
+    totals, within_source = summarise(
+        responses, tokenize([r.text for r in responses]), RULES[args.rule],
+    )
     notes = warnings_for(responses, totals)
     if manifest is None and any(response.harmful is None for response in responses):
         notes.insert(0, f"no manifest at {manifest_path}, so prompt_ids were not looked up; "
@@ -514,6 +577,7 @@ def main(argv: Sequence[str] | None = None, *, tokenize: Tokenize | None = None)
     if args.json:
         print(json.dumps({
             "tokenizer": args.tokenizer,
+            "rule": args.rule,
             "files": [str(path) for path in files],
             "totals": [asdict(row) for row in totals],
             "by_source": [asdict(row) for row in within_source],
@@ -521,7 +585,8 @@ def main(argv: Sequence[str] | None = None, *, tokenize: Tokenize | None = None)
         }, indent=2))
         return 0
 
-    print(f"{len(responses)} responses from {len(files)} file(s), tokenizer {args.tokenizer}")
+    print(f"{len(responses)} responses from {len(files)} file(s), "
+          f"tokenizer {args.tokenizer}, rule {args.rule}")
     for path in files:
         print(f"  {path}")
     print()

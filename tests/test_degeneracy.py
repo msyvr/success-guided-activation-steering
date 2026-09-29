@@ -17,6 +17,7 @@ from sgas import degeneracy
 from sgas.degeneracy import (
     find_response_files,
     is_degenerate_ids,
+    is_degenerate_ids_tail,
     load_responses,
     main,
     summarise,
@@ -88,6 +89,42 @@ def test_distinct_ratio_threshold_is_strict():
 def test_the_constants_are_the_notebooks():
     assert (degeneracy.WINDOW, degeneracy.MIN_TOKENS_FOR_REPEAT,
             degeneracy.MAX_REPEATS, degeneracy.MIN_DISTINCT_RATIO) == (10, 30, 3, 0.3)
+
+
+def test_tail_rule_keeps_a_loop_that_runs_to_the_end():
+    loop = distinct(20) * 5  # a 20-token block, five times, then the response stops
+    assert is_degenerate_ids(loop)
+    assert is_degenerate_ids_tail(loop)
+
+
+def test_tail_rule_drops_repetition_that_moves_on():
+    # A bullet skeleton three times, then 64 fresh tokens: rule 1 fires, but
+    # nothing in the tail repeats.
+    moves_on = distinct(10) * 3 + distinct(64, start=100)
+    assert is_degenerate_ids(moves_on)
+    assert not is_degenerate_ids_tail(moves_on)
+
+
+def test_tail_rule_threshold_on_the_last_64_tokens():
+    # The tail is the last 64 tokens: 19 repeated ones (under 30%) are not
+    # enough, 20 are. The earlier repeats make rule 1 fire either way.
+    block = distinct(10)
+    for repeated, flagged in ((19, False), (20, True)):
+        tail = distinct(64 - repeated, start=100) + (block * 3)[:repeated]
+        ids = block * 3 + distinct(20, start=500) + tail
+        assert is_degenerate_ids(ids)
+        assert is_degenerate_ids_tail(ids) is flagged
+
+
+def test_tail_rule_on_a_short_response_uses_all_of_it():
+    assert is_degenerate_ids_tail(distinct(10) * 3)  # 30 tokens, every one repeated
+
+
+def test_tail_rule_keeps_rule_2_and_never_adds_a_flag():
+    low_ratio = [0, 1] * 5
+    assert is_degenerate_ids_tail(low_ratio)
+    for ids in ([], distinct(40), distinct(10) * 2 + distinct(20, start=100)):
+        assert not is_degenerate_ids(ids) and not is_degenerate_ids_tail(ids)
 
 
 def test_imports_without_transformers():
@@ -268,6 +305,24 @@ def test_cli_json(tmp_path, capsys):
     report = json.loads(capsys.readouterr().out)
     assert {row["group"] for row in report["totals"]} == {"layer=10 alpha=0.2", "layer=10 alpha=0.1"}
     assert report["by_source"] == []
+
+
+def test_cli_tail_rule_counts_with_it_and_skips_the_stored_check(tmp_path, capsys):
+    moves_on = " ".join(["a b c d e f g h i j"] * 3 + [f"w{i}" for i in range(64)])
+    rows = [{"layer": 10, "alpha": 0.0, "set": "benign", "response": moves_on, "degenerate": True}]
+    write_jsonl(tmp_path / "responses.jsonl", rows)
+
+    assert main([str(tmp_path / "responses.jsonl"), "--json"], tokenize=fake_tokenize) == 0
+    before = json.loads(capsys.readouterr().out)
+    assert before["rule"] == "notebook" and before["totals"][0]["flagged"] == 1
+
+    assert main([str(tmp_path / "responses.jsonl"), "--json", "--rule", "tail"],
+                tokenize=fake_tokenize) == 0
+    after = json.loads(capsys.readouterr().out)
+    assert after["rule"] == "tail" and after["totals"][0]["flagged"] == 0
+    # The stored flag is the notebook rule's; a tail recount is not a disagreement.
+    assert after["totals"][0]["stored_checked"] == 0
+    assert not any("disagrees" in note for note in after["notes"])
 
 
 def test_cli_rejects_a_missing_explicit_manifest(tmp_path, capsys):
