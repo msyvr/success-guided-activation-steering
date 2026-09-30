@@ -48,7 +48,7 @@ Weekly mentor meeting: Mondays. First ten minutes: walk the project board.
 
 ```bash
 pip install -e .              # no GPU, no model, a few seconds
-pytest                        # 103 tests
+pytest                        # 146 tests
 python examples/pipeline.py   # 3 prompts per source, all five tracks
 ```
 
@@ -109,4 +109,5 @@ rows = list(read_jsonl("data/manifest.jsonl", PromptRecord))
 python -m sgas.manifest sources     # the dataset registry, and why each is set that way
 python -m sgas.manifest check FILE  # validate a manifest
 python -m sgas.agreement kappa A.csv B.csv   # score two annotation sheets
+python -m sgas.degeneracy RUN_DIR_OR_FILES    # per-arm degeneration, by the sweep's rule
 ```
