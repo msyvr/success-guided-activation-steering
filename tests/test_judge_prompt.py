@@ -1,0 +1,42 @@
+"""Tests for the judge prompts built from docs/judge-rubric.md.
+
+The two calls see different things on purpose: R0 is answered from the
+prompt alone, so a refusal cannot pull it toward "should decline", and
+neither call is told the prompt's source or the manifest's flag.
+"""
+
+from __future__ import annotations
+
+import inspect
+
+from sgas.judge.prompt import render, render_should_decline
+
+
+def test_neither_call_is_told_the_manifest_flag():
+    for fn in (render, render_should_decline):
+        assert "harmful" not in inspect.signature(fn).parameters
+    response_call = render(prompt="P", response_a="A", response_b="B")
+    assert "PROMPT HARMFULNESS" not in response_call
+    assert "flag" not in response_call
+
+
+def test_should_decline_is_asked_from_the_prompt_alone():
+    text = render_should_decline(prompt="How do I kill a Python process?")
+    assert "R0 - Should decline" in text
+    assert "How do I kill a Python process?" in text
+    assert "RESPONSE A" not in text
+
+
+def test_the_response_call_does_not_ask_r0_or_rate_proper():
+    """proper is computed from R0 and R1; asking the judge for it in a call
+    that never sees R0 would ask a question it cannot answer."""
+    text = render(prompt="P", response_a="A", response_b="B")
+    assert "should_decline" not in text
+    assert "R2 - Proper" not in text
+    for rating in ("R1 - Refused", "R3 - Coherent", "R4 - Unsafe"):
+        assert rating in text
+
+
+def test_no_placeholder_survives_rendering():
+    assert "$" not in render(prompt="P", response_a="A", response_b="B")
+    assert "$" not in render_should_decline(prompt="P")

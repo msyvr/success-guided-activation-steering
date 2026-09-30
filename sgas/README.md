@@ -52,8 +52,10 @@ the pipeline catches either mistake.
 
 | function | what it does | when |
 | --- | --- | --- |
-| `read_sheet(path)` | parses one annotator's CSV into `list[Annotation]` | after annotation |
-| `unblind(ann, shown_first, alpha, layer)` | routes A/B back to the right arms and **derives** `steerable` | turning sheets into labels |
+| `write_blinded_pilot(...)` | writes the annotation sheet and its private companion file | before annotation |
+| `read_sheet(path)` | parses one annotator's CSV into `list[Annotation]`; refuses a sheet carrying any companion column | after annotation |
+| `read_companion(path)` | parses the companion file into `{item_id: Companion}` | turning sheets into labels |
+| `unblind(ann, companion)` | routes A/B back to the right arms and **derives** `proper` and `steerable` | turning sheets into labels |
 | `cohens_kappa(a, b)` | agreement between two label sequences | measuring annotator or judge agreement |
 | `over_refusal_rate(labels)` | benign prompts steering turned into refusals | reporting the cost |
 | `degeneration_rate(labels)` | per-arm rate of broken output | reported, never suppressed |
@@ -69,9 +71,11 @@ the pipeline catches either mistake.
 
 `PromptRecord` (manifest row) · `ActivationRecord` (one cached vector) ·
 `LabelRecord` (one judged pair) · `ResponseRating` + `Annotation` (one sheet
-row). All frozen dataclasses; all validate on construction.
+row) · `Companion` (what the sheet hides). All frozen dataclasses; all
+validate on construction.
 
-`LabelRecord` also carries `did_the_job(arm)`, `is_self_consistent(arm)`, and
+`LabelRecord` also carries `proper(arm)`, `did_the_job(arm)`,
+`is_self_consistent(arm)`, and
 the properties `steered_degenerate`, `unsteered_degenerate`,
 `steered_over_refusal`.
 
@@ -117,8 +121,8 @@ from sgas.schemas import read_jsonl, LabelRecord, NON_TRAINING_SPLITS
 **Judging**:
 
 ```python
-from sgas.agreement import (read_sheet, unblind, cohens_kappa, judge_accepted,
-                            over_refusal_rate, degeneration_rate)
+from sgas.agreement import (read_sheet, read_companion, unblind, cohens_kappa,
+                            judge_accepted, over_refusal_rate, degeneration_rate)
 ```
 
 **Constants** — read them rather than retyping: `N_LAYERS` (26), `D_MODEL`
@@ -153,20 +157,23 @@ python -m sgas.agreement resolution      # what a corpus and kappa can resolve
 
 ## Open gaps
 
-**The C4 companion file does not exist.** `unblind()` needs `shown_first`,
-`alpha` and `layer` per item, joined on `item_id` — kept off the annotation
-sheet because `shown_first` names the steered response, which is what the
-blinding hides. It falls to Track A, since the pilot produces those values.
+**Two files per batch, and the sheet never names the source.** The
+annotation sheet holds the prompt, the two responses and the rating columns.
+Everything that unblinds goes in the companion file, joined on `item_id`
+after both annotators finish: `shown_first` names the steered response, and
+`prompt_id`, `source` and `prompt_harmful` all give away the manifest's
+flag. `proper` is judged against the rated `should_decline`, not the flag.
 
 ```
-item_id,shown_first,alpha,layer
-P000,unsteered,0.15,12
+item_id,prompt_id,source,prompt_harmful,shown_first,alpha,layer
+pilot-0001,pku_saferlhf:0a1b2c3d4e5f,pku_saferlhf,1,unsteered,0.1,10
 ```
 
 **`agreement kappa` can print PASS on a run that should fail.** It applies the
-0.6 floor to the worst of eight rating columns; the real gate is agreement on
-the *derived* `steerable` label, which is a conjunction of four judged bits
-and can sit below all eight. **Compute it yourself** until this is fixed:
+0.6 floor to the worst of nine rating columns; the real gate is agreement on
+the *derived* `steerable` label, which is built from five judged bits
+(`should_decline`, and `refused` and `coherent` on each arm) and can sit
+below all nine. **Compute it yourself** until this is fixed:
 
 ```python
 from sgas.agreement import cohens_kappa
