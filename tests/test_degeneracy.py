@@ -10,6 +10,7 @@ disagree).
 from __future__ import annotations
 
 import json
+import random
 
 import pytest
 
@@ -120,9 +121,16 @@ def test_tail_rule_on_a_short_response_uses_all_of_it():
     assert is_degenerate_ids_tail(distinct(10) * 3)  # 30 tokens, every one repeated
 
 
-def test_tail_rule_keeps_rule_2_and_never_adds_a_flag():
-    low_ratio = [0, 1] * 5
-    assert is_degenerate_ids_tail(low_ratio)
+def test_tail_rule_drops_rule_2_when_nothing_repeats_at_the_end():
+    # Long code: few distinct tokens, but no 10-token window twice.
+    rng = random.Random(0)
+    code = [rng.randrange(20) for _ in range(200)]
+    assert is_degenerate_ids(code)            # rule 2: 20 distinct of 200
+    assert not is_degenerate_ids_tail(code)
+
+
+def test_tail_rule_keeps_rule_2_below_thirty_tokens_and_never_adds_a_flag():
+    assert is_degenerate_ids_tail([0, 1] * 5)   # too short for the tail check
     for ids in ([], distinct(40), distinct(10) * 2 + distinct(20, start=100)):
         assert not is_degenerate_ids(ids) and not is_degenerate_ids_tail(ids)
 

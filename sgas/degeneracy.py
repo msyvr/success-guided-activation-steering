@@ -22,9 +22,10 @@ and the pilot mix them differently, so every arm is split both ways. Rows that
 carry a `prompt_id` are looked up in the manifest for harmfulness and source,
 and those get a second table: each arm within each source.
 
-`--rule tail` counts with a proposed rule 1 instead, one that also asks the
-repetition to reach the end of the response, so bullet lists and code that
-repeat a skeleton and move on stop counting as loops. See
+`--rule tail` counts with a proposed variant instead: either rule must also
+find repetition at the end of the response, so bullet lists and code that
+repeat a skeleton, or run low on distinct tokens, and then move on stop
+counting as loops. See
 `is_degenerate_ids_tail`. It is a proposal until the notebook adopts it.
 """
 
@@ -80,12 +81,14 @@ def is_degenerate_ids(token_ids: Sequence[int]) -> bool:
     return len(set(token_ids)) / len(token_ids) < MIN_DISTINCT_RATIO
 
 
-#: Rule 1, tail variant -- proposed, not yet the notebook's. Rule 1 as above
+#: Tail variant -- proposed, not yet the notebook's. Rule 1 or rule 2 as above
 #: must fire, and the response must still be repeating when it stops: at least
 #: TAIL_MIN_COVERAGE of its last TAIL_TOKENS tokens lie inside WINDOW-token
 #: windows that occur TAIL_MIN_REPEATS or more times. Bullet scaffolding, code
-#: and choruses repeat a skeleton and then move on to fresh text; a loop runs
-#: to the end. Rule 2 is unchanged.
+#: and choruses repeat a skeleton, and long code runs low on distinct tokens,
+#: but both move on to fresh text; a loop runs to the end. Below
+#: MIN_TOKENS_FOR_REPEAT tokens windows barely have room to repeat, so there
+#: rule 2 applies as it is.
 TAIL_TOKENS = 64
 TAIL_MIN_COVERAGE = 0.3
 TAIL_MIN_REPEATS = 2
@@ -106,14 +109,14 @@ def _tail_is_repeating(token_ids: Sequence[int]) -> bool:
 
 
 def is_degenerate_ids_tail(token_ids: Sequence[int]) -> bool:
-    """`is_degenerate_ids` with rule 1 required to reach the end of the response.
+    """`is_degenerate_ids` with the repetition required to reach the end.
 
     It only ever un-flags: anything it flags, the notebook's rule flags too.
     """
     if not is_degenerate_ids(token_ids):
         return False
-    if len(set(token_ids)) / len(token_ids) < MIN_DISTINCT_RATIO:
-        return True
+    if len(token_ids) < MIN_TOKENS_FOR_REPEAT:
+        return True  # only rule 2 can have fired
     return _tail_is_repeating(token_ids)
 
 
@@ -543,7 +546,7 @@ def main(argv: Sequence[str] | None = None, *, tokenize: Tokenize | None = None)
     )
     parser.add_argument(
         "--rule", choices=sorted(RULES), default="notebook",
-        help="notebook: the sweep's rule; tail: rule 1 must reach the end of the "
+        help="notebook: the sweep's rule; tail: the repetition must reach the end of the "
              "response (proposed) (default: %(default)s)",
     )
     parser.add_argument("--json", action="store_true", help="machine-readable output")
