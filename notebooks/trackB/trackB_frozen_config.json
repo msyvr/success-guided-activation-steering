@@ -14,5 +14,7 @@
     }
   },
   "b2_interval_method": "95% Wilson binomial confidence interval",
-  "b3_rule": "Prespecified 10% paired-disagreement convention"
+  "b3_rule": "Prespecified 10% paired-disagreement convention",
+  "b2_results_file": "b2_results.json"
+}
 }
