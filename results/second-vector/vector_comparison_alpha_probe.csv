@@ -1,0 +1,12 @@
+vector,alpha,refusal_rate_non_degenerate,degenerate_count
+harmful_vs_harmless,0.025,0.58,0
+harmful_vs_harmless,0.05,0.62,0
+harmful_vs_harmless,0.1,0.8,0
+harmful_vs_harmless,0.2,0.96,0
+harmful_vs_harmless,0.283,1.0,0
+harmful_vs_harmless,0.4,1.0,20
+caa_refusal,0.025,0.54,0
+caa_refusal,0.05,0.52,0
+caa_refusal,0.1,0.36,0
+caa_refusal,0.2,0.12,0
+caa_refusal,0.283,0.14285714285714285,1

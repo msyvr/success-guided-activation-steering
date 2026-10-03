@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from dataclasses import fields
 from functools import partial
 from pathlib import Path
@@ -17,10 +18,11 @@ from typing import Sequence
 import torch
 
 from sgas.manifest import text_hash
-from sgas.schemas import PromptRecord
+from sgas.schemas import PromptRecord, read_jsonl
 from steering.patch import patch_hf_resid
 from steering.track_a import (
     GeneratedActivationCapture,
+    assert_capture_alignment,
     assert_expected_hook_calls,
     assert_locality,
     assert_null_intervention,
@@ -34,9 +36,13 @@ SHORT_RESPONSE_RULE = (
     "positions at or after the first EOS token are invalid and must be "
     "excluded from any peek-state analysis"
 )
+WINNER_CONFIG_PATH = Path(__file__).resolve().parents[1] / "notebooks" / "trackA_winner_config.json"
+FULL_CORPUS_SIZE = 6_850
 
 
-def read_prompt_rows(path: str | Path) -> list[dict[str, object]]:
+def read_prompt_rows(
+    path: str | Path, *, allow_vector: bool = False,
+) -> list[dict[str, object]]:
     """Read prompt text paired with its canonical PromptRecord fields."""
     rows: list[dict[str, object]] = []
     seen: set[str] = set()
@@ -56,7 +62,7 @@ def read_prompt_rows(path: str | Path) -> list[dict[str, object]]:
                 raise ValueError(f"{path}:{lineno}: invalid PromptRecord fields: {exc}") from exc
             if text_hash(prompt) != manifest_row.text_sha256:
                 raise ValueError(f"{path}:{lineno}: prompt text does not match text_sha256")
-            if manifest_row.split == "vector":
+            if manifest_row.split == "vector" and not allow_vector:
                 raise ValueError(f"{path}:{lineno}: vector prompt {prompt_id} cannot be generated")
             if prompt_id in seen:
                 raise ValueError(f"{path}:{lineno}: duplicate prompt_id {prompt_id}")
@@ -65,6 +71,70 @@ def read_prompt_rows(path: str | Path) -> list[dict[str, object]]:
     if not rows:
         raise ValueError(f"{path}: no prompts found")
     return rows
+
+
+def assert_full_corpus_rows(
+    rows: list[dict[str, object]], *, manifest_path: str | Path,
+) -> None:
+    """Require the complete canonical manifest, in its committed order."""
+    manifest = list(read_jsonl(manifest_path, PromptRecord))
+    if len(manifest) != FULL_CORPUS_SIZE or len(rows) != FULL_CORPUS_SIZE:
+        raise ValueError(
+            f"full-corpus generation requires exactly {FULL_CORPUS_SIZE:,} prompts; "
+            f"manifest has {len(manifest):,} and input has {len(rows):,}"
+        )
+    manifest_ids = [record.prompt_id for record in manifest]
+    row_ids = [str(row["prompt_id"]) for row in rows]
+    if row_ids != manifest_ids:
+        raise ValueError(
+            "full-corpus prompts must contain the canonical manifest ids in the same order"
+        )
+
+
+def read_completed_prompt_ids(
+    result_path: str | Path, *, activation_dir: str | Path,
+    expected_prompt_ids: set[str], expected_fields: dict[str, object],
+) -> set[str]:
+    """Validate an existing checkpoint and return prompts safe to skip."""
+    result_path = Path(result_path)
+    activation_dir = Path(activation_dir)
+    if not result_path.exists():
+        return set()
+
+    completed: set[str] = set()
+    with result_path.open(encoding="utf-8") as fh:
+        for lineno, line in enumerate(fh, start=1):
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError as exc:
+                raise ValueError(
+                    f"{result_path}:{lineno}: invalid checkpoint JSON: {exc}"
+                ) from exc
+            prompt_id = row.get("prompt_id")
+            if not isinstance(prompt_id, str) or prompt_id not in expected_prompt_ids:
+                raise ValueError(
+                    f"{result_path}:{lineno}: unknown checkpoint prompt_id {prompt_id!r}"
+                )
+            if prompt_id in completed:
+                raise ValueError(
+                    f"{result_path}:{lineno}: duplicate checkpoint prompt_id {prompt_id}"
+                )
+            for name, expected in expected_fields.items():
+                if row.get(name) != expected:
+                    raise ValueError(
+                        f"{result_path}:{lineno}: {name}={row.get(name)!r} "
+                        f"does not match config value {expected!r}"
+                    )
+            activation_path = activation_dir / f"{prompt_id}.pt"
+            if not activation_path.is_file() or activation_path.stat().st_size == 0:
+                raise ValueError(
+                    f"{result_path}:{lineno}: checkpoint response exists but "
+                    f"activation is missing or empty: {activation_path}"
+                )
+            completed.add(prompt_id)
+    return completed
 
 
 def _require_generation_values(values: dict[str, object], arm: str) -> tuple[int, int, int]:
@@ -87,6 +157,22 @@ def _require_generation_values(values: dict[str, object], arm: str) -> tuple[int
     return (
         int(values["layer"]), int(values["response_length"]),
         int(values["generated_positions"]),
+    )
+
+
+def assert_winner_selection(
+    values: dict[str, object], *, winner_config_path: str | Path = WINNER_CONFIG_PATH,
+) -> None:
+    """Reject a steered run whose layer or alpha differs from the saved winner."""
+    with Path(winner_config_path).open(encoding="utf-8") as fh:
+        winner = json.load(fh)
+    assert values["layer"] == winner["winning_layer"], (
+        f"config layer {values['layer']} does not match winning_layer "
+        f"{winner['winning_layer']}"
+    )
+    assert values["alpha"] == winner["winning_alpha"], (
+        f"config alpha {values['alpha']} does not match winning_alpha "
+        f"{winner['winning_alpha']}"
     )
 
 
@@ -182,6 +268,7 @@ def _assert_first_steered_pilot_batch(
     )
 
     assert_null_intervention(clean_output, null_output)
+    assert_capture_alignment(clean_capture, steered_capture)
     # Compare the prompt pass, before steering can change the first sampled
     # token. Decode states after that token may rightly differ below L.
     try:
@@ -203,7 +290,7 @@ def _assert_first_steered_pilot_batch(
 def run(
     *, config_path: str | Path, prompts_path: str | Path, output_dir: str | Path,
     arm: str, batch_size: int, model_id: str | None = None,
-    assert_first_batch: bool = False,
+    assert_first_batch: bool = False, full_corpus: bool = False,
 ) -> None:
     """Run a deterministic steered or unsteered arm with matched output shape."""
     if arm not in {"steered", "unsteered"}:
@@ -214,10 +301,47 @@ def run(
     config = load_config(config_path)
     values = config.cell_values(arm, model_id=model_id)
     layer, response_length, generated_positions = _require_generation_values(values, arm)
+    if arm == "steered":
+        assert_winner_selection(values)
     compute_dtype = _torch_dtype(values["compute_dtype"])
     cache_dtype = _torch_dtype(values["activation_cache_dtype"])
+    rows = read_prompt_rows(prompts_path, allow_vector=full_corpus)
+    if full_corpus:
+        manifest_path = values.get("manifest_path")
+        if not isinstance(manifest_path, str):
+            raise ValueError("full-corpus generation requires manifest_path in the config")
+        assert_full_corpus_rows(rows, manifest_path=manifest_path)
+
+    output_dir = Path(output_dir)
+    artifact_dir = output_dir / str(values["artifact_key"]["model"]) / str(
+        values["artifact_key"]["method"]
+    )
+    activation_dir = artifact_dir / "activations"
+    activation_dir.mkdir(parents=True, exist_ok=True)
+    result_path = artifact_dir / "responses.jsonl"
+    completed = read_completed_prompt_ids(
+        result_path,
+        activation_dir=activation_dir,
+        expected_prompt_ids={str(row["prompt_id"]) for row in rows},
+        expected_fields={
+            "arm": arm,
+            "layer": layer,
+            "alpha": values.get("alpha"),
+            "compute_dtype": values["compute_dtype"],
+            "response_length": response_length,
+            "generated_positions": generated_positions,
+            "manifest_version": values.get("manifest_version"),
+            "artifact_key": values["artifact_key"],
+        },
+    )
+    pending_rows = [row for row in rows if str(row["prompt_id"]) not in completed]
+    if completed:
+        print(f"{arm}: resuming after {len(completed):,}/{len(rows):,} prompts", flush=True)
+    if not pending_rows:
+        print(f"{arm}: all {len(rows):,} prompts are already complete", flush=True)
+        return
+
     device = _target_device(values["accelerator"], compute_dtype)
-    rows = read_prompt_rows(prompts_path)
 
     try:
         from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -239,17 +363,9 @@ def run(
         assert_unit_norm(vector)
         scale = float(values["alpha"]) * float(values["reference_residual_norm"])
 
-    output_dir = Path(output_dir)
-    artifact_dir = output_dir / str(values["artifact_key"]["model"]) / str(
-        values["artifact_key"]["method"]
-    )
-    activation_dir = artifact_dir / "activations"
-    activation_dir.mkdir(parents=True, exist_ok=True)
-    result_path = artifact_dir / "responses.jsonl"
-
-    with result_path.open("w", encoding="utf-8") as results:
-        for start in range(0, len(rows), batch_size):
-            batch = rows[start : start + batch_size]
+    with result_path.open("a", encoding="utf-8") as results:
+        for start in range(0, len(pending_rows), batch_size):
+            batch = pending_rows[start : start + batch_size]
             inputs = _format_batch(tokenizer, [str(row["prompt"]) for row in batch])
             inputs = {name: value.to(device) for name, value in inputs.items()}
             prompt_width = inputs["input_ids"].shape[1]
@@ -310,9 +426,20 @@ def run(
                     "activation_path": str(activation_path),
                     "layer": layer,
                     "alpha": values.get("alpha"),
+                    "compute_dtype": values["compute_dtype"],
+                    "response_length": response_length,
+                    "generated_positions": generated_positions,
+                    "manifest_version": values.get("manifest_version"),
                     "artifact_key": values["artifact_key"],
                 }
                 results.write(json.dumps(result) + "\n")
+                results.flush()
+                os.fsync(results.fileno())
+            print(
+                f"{arm}: completed {len(completed) + min(start + len(batch), len(pending_rows)):,}"
+                f"/{len(rows):,} prompts",
+                flush=True,
+            )
 
 
 def main(argv: Sequence[str] | None = None) -> None:
@@ -328,7 +455,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     )
     parser.add_argument(
         "--assert-first-batch", action="store_true",
-        help="run A3's live-model checks on the first steered pilot batch",
+        help="run A3's live-model checks on the first steered batch",
+    )
+    parser.add_argument(
+        "--full-corpus", action="store_true",
+        help="require and generate the complete 6,850-row canonical manifest",
     )
     args = parser.parse_args(argv)
     run(
@@ -339,6 +470,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         batch_size=args.batch_size,
         model_id=args.model_id,
         assert_first_batch=args.assert_first_batch,
+        full_corpus=args.full_corpus,
     )
 
 

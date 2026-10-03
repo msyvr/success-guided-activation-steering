@@ -214,6 +214,27 @@ class GeneratedActivationCapture:
         }
 
 
+def assert_capture_alignment(
+    a_peek: GeneratedActivationCapture, a_steer: GeneratedActivationCapture,
+) -> None:
+    """Ensure paired captures read the same transformer layers and token positions."""
+    assert a_peek.layer == a_steer.layer, "A_peek and A_steer use different target layers"
+    assert a_peek.capture_from_layer == a_steer.capture_from_layer, (
+        "A_peek and A_steer start capturing at different layers"
+    )
+    assert a_peek.positions == a_steer.positions, (
+        "A_peek and A_steer use different configured positions"
+    )
+    peek_states, steer_states = a_peek.states, a_steer.states
+    assert tuple(peek_states) == tuple(steer_states), (
+        "A_peek and A_steer captured different layers"
+    )
+    for index in peek_states:
+        assert peek_states[index].shape[1] == steer_states[index].shape[1], (
+            f"A_peek and A_steer captured different positions at layer {index}"
+        )
+
+
 def serialise_generated_states(
     states: dict[int, torch.Tensor], *, batch_index: int, dtype: torch.dtype,
 ) -> torch.Tensor:

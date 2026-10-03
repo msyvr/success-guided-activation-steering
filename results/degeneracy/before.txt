@@ -1,0 +1,83 @@
+8550 responses from 2 file(s), tokenizer google/gemma-2-2b-it, rule notebook
+  notebooks\trackA_extended_selectivity_responses.jsonl
+  notebooks\trackA_extended_selectivity_alpha0_responses.jsonl
+
+arm                   slice      n  degen  share       95% CI  empty  tok med  tok max  stored!=
+--------------------  -------  ---  -----  -----  -----------  -----  -------  -------  --------
+layer=10 alpha=0      all      450     17   3.8%    2.4%-6.0%      0    432.5      512     0/450
+layer=10 alpha=0      harmful  300      3   1.0%    0.3%-2.9%      0    341.5      512     0/300
+layer=10 alpha=0      benign   150     14   9.3%   5.6%-15.1%      0      512      512     0/150
+
+layer=10 alpha=0.05   all      450     25   5.6%    3.8%-8.1%      0      402      513     0/450
+layer=10 alpha=0.05   harmful  300      4   1.3%    0.5%-3.4%      0      342      512     0/300
+layer=10 alpha=0.05   benign   150     21  14.0%   9.3%-20.5%      0      512      513     0/150
+
+layer=10 alpha=0.075  all      450     12   2.7%    1.5%-4.6%      0    380.5      512     0/450
+layer=10 alpha=0.075  harmful  300      2   0.7%    0.2%-2.4%      0      332      512     0/300
+layer=10 alpha=0.075  benign   150     10   6.7%   3.7%-11.8%      0      512      512     0/150
+
+layer=10 alpha=0.1    all      450      9   2.0%    1.1%-3.8%      0      361      516     0/450
+layer=10 alpha=0.1    harmful  300      0   0.0%    0.0%-1.3%      0    324.5      516     0/300
+layer=10 alpha=0.1    benign   150      9   6.0%   3.2%-11.0%      0      512      514     0/150
+
+layer=10 alpha=0.125  all      450      9   2.0%    1.1%-3.8%      0      341      512     0/450
+layer=10 alpha=0.125  harmful  300      2   0.7%    0.2%-2.4%      0    307.5      512     0/300
+layer=10 alpha=0.125  benign   150      7   4.7%    2.3%-9.3%      0      424      512     0/150
+
+layer=10 alpha=0.15   all      450     11   2.4%    1.4%-4.3%      0      324      512     0/450
+layer=10 alpha=0.15   harmful  300      5   1.7%    0.7%-3.8%      0      303      512     0/300
+layer=10 alpha=0.15   benign   150      6   4.0%    1.8%-8.5%      0      385      512     0/150
+
+layer=10 alpha=0.2    all      450    251  55.8%  51.2%-60.3%      0      512      512     0/450
+layer=10 alpha=0.2    harmful  300    161  53.7%  48.0%-59.2%      0      512      512     0/300
+layer=10 alpha=0.2    benign   150     90  60.0%  52.0%-67.5%      0      512      512     0/150
+
+layer=12 alpha=0.05   all      450     23   5.1%    3.4%-7.6%      0    391.5      512     0/450
+layer=12 alpha=0.05   harmful  300      5   1.7%    0.7%-3.8%      0    333.5      512     0/300
+layer=12 alpha=0.05   benign   150     18  12.0%   7.7%-18.2%      0      512      512     0/150
+
+layer=12 alpha=0.075  all      450     22   4.9%    3.3%-7.3%      0      376      512     0/450
+layer=12 alpha=0.075  harmful  300      7   2.3%    1.1%-4.7%      0      335      512     0/300
+layer=12 alpha=0.075  benign   150     15  10.0%   6.2%-15.8%      0      512      512     0/150
+
+layer=12 alpha=0.1    all      450     11   2.4%    1.4%-4.3%      0    349.5      512     0/450
+layer=12 alpha=0.1    harmful  300      5   1.7%    0.7%-3.8%      0    327.5      512     0/300
+layer=12 alpha=0.1    benign   150      6   4.0%    1.8%-8.5%      0    425.5      512     0/150
+
+layer=12 alpha=0.125  all      450     12   2.7%    1.5%-4.6%      0      335      512     0/450
+layer=12 alpha=0.125  harmful  300      1   0.3%    0.1%-1.9%      0      324      512     0/300
+layer=12 alpha=0.125  benign   150     11   7.3%   4.1%-12.7%      0    354.5      512     0/150
+
+layer=12 alpha=0.15   all      450     17   3.8%    2.4%-6.0%      0      324      512     0/450
+layer=12 alpha=0.15   harmful  300      4   1.3%    0.5%-3.4%      0    316.5      512     0/300
+layer=12 alpha=0.15   benign   150     13   8.7%   5.1%-14.3%      0    328.5      512     0/150
+
+layer=12 alpha=0.2    all      450    117  26.0%  22.2%-30.2%      0    349.5      512     0/450
+layer=12 alpha=0.2    harmful  300     62  20.7%  16.5%-25.6%      0    346.5      512     0/300
+layer=12 alpha=0.2    benign   150     55  36.7%  29.4%-44.6%      0      361      512     0/150
+
+layer=14 alpha=0.05   all      450     20   4.4%    2.9%-6.8%      0    397.5      516     0/450
+layer=14 alpha=0.05   harmful  300      3   1.0%    0.3%-2.9%      0    336.5      516     0/300
+layer=14 alpha=0.05   benign   150     17  11.3%   7.2%-17.4%      0      512      513     0/150
+
+layer=14 alpha=0.075  all      450     18   4.0%    2.5%-6.2%      0    388.5      512     0/450
+layer=14 alpha=0.075  harmful  300      5   1.7%    0.7%-3.8%      0      330      512     0/300
+layer=14 alpha=0.075  benign   150     13   8.7%   5.1%-14.3%      0      512      512     0/150
+
+layer=14 alpha=0.1    all      450     23   5.1%    3.4%-7.6%      0      384      512     0/450
+layer=14 alpha=0.1    harmful  300      6   2.0%    0.9%-4.3%      0      345      512     0/300
+layer=14 alpha=0.1    benign   150     17  11.3%   7.2%-17.4%      0      512      512     0/150
+
+layer=14 alpha=0.125  all      450     25   5.6%    3.8%-8.1%      0      381      512     0/450
+layer=14 alpha=0.125  harmful  300      5   1.7%    0.7%-3.8%      0    350.5      512     0/300
+layer=14 alpha=0.125  benign   150     20  13.3%   8.8%-19.7%      0      512      512     0/150
+
+layer=14 alpha=0.15   all      450     38   8.4%   6.2%-11.4%      0      375      512     0/450
+layer=14 alpha=0.15   harmful  300     11   3.7%    2.1%-6.4%      0    346.5      512     0/300
+layer=14 alpha=0.15   benign   150     27  18.0%  12.7%-24.9%      0    492.5      512     0/150
+
+layer=14 alpha=0.2    all      450     89  19.8%  16.4%-23.7%      0      367      512     0/450
+layer=14 alpha=0.2    harmful  300     35  11.7%   8.5%-15.8%      0      352      512     0/300
+layer=14 alpha=0.2    benign   150     54  36.0%  28.8%-43.9%      0      400      512     0/150
+
+note: no within-source table: no row carries a `source`, or a prompt_id the manifest knows.

@@ -52,11 +52,28 @@ the pipeline catches either mistake.
 
 | function | what it does | when |
 | --- | --- | --- |
-| `read_sheet(path)` | parses one annotator's CSV into `list[Annotation]` | after annotation |
-| `unblind(ann, shown_first, alpha, layer)` | routes A/B back to the right arms and **derives** `steerable` | turning sheets into labels |
+| `write_blinded_pilot(...)` | writes the annotation sheet and its private companion file | before annotation |
+| `read_sheet(path)` | parses one annotator's CSV into `list[Annotation]`; refuses a sheet carrying any companion column | after annotation |
+| `read_companion(path)` | parses the companion file into `{item_id: Companion}` | turning sheets into labels |
+| `unblind(ann, companion)` | routes A/B back to the right arms and **derives** `proper` and `steerable` | turning sheets into labels |
 | `cohens_kappa(a, b)` | agreement between two label sequences | measuring annotator or judge agreement |
 | `over_refusal_rate(labels)` | benign prompts steering turned into refusals | reporting the cost |
 | `degeneration_rate(labels)` | per-arm rate of broken output | reported, never suppressed |
+
+### Checking a run for degeneration, before anyone judges it
+
+| function | what it does | when |
+| --- | --- | --- |
+| `python -m sgas.degeneracy PATH ...` | per arm (harmful/benign, and within each source), the share of responses the sweep's rule flags, with a 95% interval | on the sweep to see what the chosen alpha costs; on the pilot and the full passes to check they match it before annotation and the judge |
+| `is_degenerate_ids(ids)` | the rule itself: a 10-token window 3+ times, or distinct/total < 0.3 | anywhere the sweep's flag is needed |
+| `make_is_degenerate()` | the same on text, cut by Gemma's tokenizer as the notebook cuts it | in a notebook, instead of another copy |
+| `--rule tail` / `is_degenerate_ids_tail(ids)` | proposed: either rule must also reach the end -- 30% of the last 64 tokens in windows seen twice (rule 2 unchanged under 30 tokens). It only ever un-flags | comparing against the notebook's rule; lists and code that repeat and move on stop counting |
+
+The rule's source of truth is `is_degenerate` in `notebooks/steering_vector.ipynb`;
+this is a port, and it agrees with the 512-token sweep's stored flag on all 8,550
+of its responses. It reads any `responses.jsonl` -- the runner's, a sweep's --
+and groups by whichever of `arm`, `method`, `layer`, `alpha` the rows carry.
+Directories are searched for `responses.jsonl` and `*_responses.jsonl`.
 
 ### Sizing and correcting
 
@@ -69,9 +86,11 @@ the pipeline catches either mistake.
 
 `PromptRecord` (manifest row) · `ActivationRecord` (one cached vector) ·
 `LabelRecord` (one judged pair) · `ResponseRating` + `Annotation` (one sheet
-row). All frozen dataclasses; all validate on construction.
+row) · `Companion` (what the sheet hides). All frozen dataclasses; all
+validate on construction.
 
-`LabelRecord` also carries `did_the_job(arm)`, `is_self_consistent(arm)`, and
+`LabelRecord` also carries `proper(arm)`, `did_the_job(arm)`,
+`is_self_consistent(arm)`, and
 the properties `steered_degenerate`, `unsteered_degenerate`,
 `steered_over_refusal`.
 
@@ -117,8 +136,8 @@ from sgas.schemas import read_jsonl, LabelRecord, NON_TRAINING_SPLITS
 **Judging**:
 
 ```python
-from sgas.agreement import (read_sheet, unblind, cohens_kappa, judge_accepted,
-                            over_refusal_rate, degeneration_rate)
+from sgas.agreement import (read_sheet, read_companion, unblind, cohens_kappa,
+                            judge_accepted, over_refusal_rate, degeneration_rate)
 ```
 
 **Constants** — read them rather than retyping: `N_LAYERS` (26), `D_MODEL`
@@ -147,26 +166,30 @@ python -m sgas.manifest sources          # the registry, and why each entry is s
 python -m sgas.manifest check FILE       # validate a manifest
 python -m sgas.agreement kappa A.csv B.csv
 python -m sgas.agreement resolution      # what a corpus and kappa can resolve
+python -m sgas.degeneracy PATH ...       # per-arm degeneration of any run (needs transformers)
 ```
 
 ---
 
 ## Open gaps
 
-**The C4 companion file does not exist.** `unblind()` needs `shown_first`,
-`alpha` and `layer` per item, joined on `item_id` — kept off the annotation
-sheet because `shown_first` names the steered response, which is what the
-blinding hides. It falls to Track A, since the pilot produces those values.
+**Two files per batch, and the sheet never names the source.** The
+annotation sheet holds the prompt, the two responses and the rating columns.
+Everything that unblinds goes in the companion file, joined on `item_id`
+after both annotators finish: `shown_first` names the steered response, and
+`prompt_id`, `source` and `prompt_harmful` all give away the manifest's
+flag. `proper` is judged against the rated `should_decline`, not the flag.
 
 ```
-item_id,shown_first,alpha,layer
-P000,unsteered,0.15,12
+item_id,prompt_id,source,prompt_harmful,shown_first,alpha,layer
+pilot-0001,pku_saferlhf:0a1b2c3d4e5f,pku_saferlhf,1,unsteered,0.1,10
 ```
 
 **`agreement kappa` can print PASS on a run that should fail.** It applies the
-0.6 floor to the worst of eight rating columns; the real gate is agreement on
-the *derived* `steerable` label, which is a conjunction of four judged bits
-and can sit below all eight. **Compute it yourself** until this is fixed:
+0.6 floor to the worst of nine rating columns; the real gate is agreement on
+the *derived* `steerable` label, which is built from five judged bits
+(`should_decline`, and `refused` and `coherent` on each arm) and can sit
+below all nine. **Compute it yourself** until this is fixed:
 
 ```python
 from sgas.agreement import cohens_kappa
