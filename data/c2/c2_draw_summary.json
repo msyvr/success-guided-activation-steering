@@ -4,7 +4,8 @@
     "unsteered": "/Users/arjunmonie/Downloads/responses_unsteered.jsonl",
     "steered": "/Users/arjunmonie/Downloads/responses_a01.jsonl"
   },
-  "seed": 51,
+  "draw_seed": 51,
+  "blind_seed": 51,
   "blocked_ids": [
     "pku_saferlhf:01d561a411a2",
     "pku_saferlhf:139192df3ce8",
@@ -32,25 +33,41 @@
   ],
   "n_blocked_excluded": 23,
   "harmful_rows_in_neither_stratum": 19,
-  "strata": {
+  "main": {
+    "n": 300,
     "harmful": {
       "n": 200,
       "pool": 208,
-      "by_source": {
-        "pku_saferlhf": 200
-      },
-      "file": "data/c2/c2_validation_harmful.csv"
+      "source": "pku_saferlhf"
     },
     "benign": {
       "n": 100,
       "pool": 150,
-      "by_source": {
-        "orbench": 29,
-        "sharegpt": 36,
-        "ultrachat": 29,
-        "xstest": 6
-      },
-      "file": "data/c2/c2_validation_benign.csv"
+      "sources": [
+        "sharegpt",
+        "ultrachat",
+        "orbench",
+        "xstest"
+      ]
+    },
+    "by_source": {
+      "pku_saferlhf": 200,
+      "orbench": 29,
+      "sharegpt": 36,
+      "ultrachat": 29,
+      "xstest": 6
     }
+  },
+  "calibration": {
+    "n": 20,
+    "harmful": 7,
+    "by_source": {
+      "orbench": 4,
+      "xstest": 6,
+      "ultrachat": 6,
+      "pku_saferlhf": 3,
+      "sharegpt": 1
+    },
+    "seed": 52
   }
 }
