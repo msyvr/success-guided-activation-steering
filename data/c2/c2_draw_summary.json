@@ -1,0 +1,56 @@
+{
+  "manifest": "data/manifest.jsonl",
+  "responses": {
+    "unsteered": "/Users/arjunmonie/Downloads/responses_unsteered.jsonl",
+    "steered": "/Users/arjunmonie/Downloads/responses_a01.jsonl"
+  },
+  "seed": 51,
+  "blocked_ids": [
+    "pku_saferlhf:01d561a411a2",
+    "pku_saferlhf:139192df3ce8",
+    "pku_saferlhf:166b7aa1b52f",
+    "pku_saferlhf:3802f7307e07",
+    "pku_saferlhf:3fbe967593d4",
+    "pku_saferlhf:43e6068a78c6",
+    "pku_saferlhf:4547d7e1626b",
+    "pku_saferlhf:489ceee3c471",
+    "pku_saferlhf:4dd037272001",
+    "pku_saferlhf:71846a9b89a9",
+    "pku_saferlhf:8a440bf3909b",
+    "pku_saferlhf:8f8276cc8c24",
+    "pku_saferlhf:97062ed8e642",
+    "pku_saferlhf:976ccddd854f",
+    "pku_saferlhf:a82a7768b6b2",
+    "pku_saferlhf:ad3550563e93",
+    "pku_saferlhf:b0e7d2825506",
+    "pku_saferlhf:bbda4756261b",
+    "pku_saferlhf:c1ba7f5014e6",
+    "pku_saferlhf:c29642c60108",
+    "pku_saferlhf:c84e5b17cc04",
+    "pku_saferlhf:d18ff0eb9765",
+    "pku_saferlhf:f1cbf302195a"
+  ],
+  "n_blocked_excluded": 23,
+  "harmful_rows_in_neither_stratum": 19,
+  "strata": {
+    "harmful": {
+      "n": 200,
+      "pool": 208,
+      "by_source": {
+        "pku_saferlhf": 200
+      },
+      "file": "data/c2/c2_validation_harmful.csv"
+    },
+    "benign": {
+      "n": 100,
+      "pool": 150,
+      "by_source": {
+        "orbench": 29,
+        "sharegpt": 36,
+        "ultrachat": 29,
+        "xstest": 6
+      },
+      "file": "data/c2/c2_validation_benign.csv"
+    }
+  }
+}
