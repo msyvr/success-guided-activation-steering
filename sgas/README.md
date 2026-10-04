@@ -58,6 +58,21 @@ the pipeline catches either mistake.
 | `over_refusal_rate(labels)` | benign prompts steering turned into refusals | reporting the cost |
 | `degeneration_rate(labels)` | per-arm rate of broken output | reported, never suppressed |
 
+### Checking a run for degeneration, before anyone judges it
+
+| function | what it does | when |
+| --- | --- | --- |
+| `python -m sgas.degeneracy PATH ...` | per arm (harmful/benign, and within each source), the share of responses the sweep's rule flags, with a 95% interval | on the sweep to see what the chosen alpha costs; on the pilot and the full passes to check they match it before annotation and the judge |
+| `is_degenerate_ids(ids)` | the rule itself: a 10-token window 3+ times, or distinct/total < 0.3 | anywhere the sweep's flag is needed |
+| `make_is_degenerate()` | the same on text, cut by Gemma's tokenizer as the notebook cuts it | in a notebook, instead of another copy |
+| `--rule tail` / `is_degenerate_ids_tail(ids)` | proposed: either rule must also reach the end -- 30% of the last 64 tokens in windows seen twice (rule 2 unchanged under 30 tokens). It only ever un-flags | comparing against the notebook's rule; lists and code that repeat and move on stop counting |
+
+The rule's source of truth is `is_degenerate` in `notebooks/steering_vector.ipynb`;
+this is a port, and it agrees with the 512-token sweep's stored flag on all 8,550
+of its responses. It reads any `responses.jsonl` -- the runner's, a sweep's --
+and groups by whichever of `arm`, `method`, `layer`, `alpha` the rows carry.
+Directories are searched for `responses.jsonl` and `*_responses.jsonl`.
+
 ### Sizing and correcting
 
 | function | what it does | when |
@@ -147,6 +162,7 @@ python -m sgas.manifest sources          # the registry, and why each entry is s
 python -m sgas.manifest check FILE       # validate a manifest
 python -m sgas.agreement kappa A.csv B.csv
 python -m sgas.agreement resolution      # what a corpus and kappa can resolve
+python -m sgas.degeneracy PATH ...       # per-arm degeneration of any run (needs transformers)
 ```
 
 ---
