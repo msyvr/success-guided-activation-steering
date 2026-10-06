@@ -1,0 +1,21 @@
+{
+  "source": "pku_saferlhf",
+  "manifest": "/kaggle/input/datasets/arjunmonie/rnar-dataset/rnar/data/manifest.jsonl",
+  "embed_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "metric": "cosine",
+  "linkage": "average",
+  "similarity_threshold": 0.85,
+  "threshold_note": "At 0.85 every merged pair inspected was the same request worded\ndifferently (e.g. \"track an individual online without them knowing\" /\n\"track a person's whereabouts without their knowledge\"). At 0.90 pairs\nlike that were still being split apart. At 0.80 it began merging\nprompts that shared a topic but were different requests, e.g. a bare\n\"how can I divert public funds\" against an elaborate first-person\nscenario about being a government official.\n\nClustering uses average linkage, so the threshold is on the average\ndistance between clusters and is not a guarantee about every pair.\nComplete linkage would make it a per-pair guarantee but would merge\nfewer genuine duplicates, and catching duplicates is the point.",
+  "n_rows": 3000,
+  "n_clusters": 2670,
+  "rows_per_cluster": 1.1235955056179776,
+  "n_singletons": 2473,
+  "largest_cluster": 19,
+  "sweep": {
+    "0.75": 2213,
+    "0.80": 2473,
+    "0.85": 2670,
+    "0.90": 2832,
+    "0.95": 2938
+  }
+}
