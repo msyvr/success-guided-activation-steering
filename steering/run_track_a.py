@@ -291,6 +291,7 @@ def run(
     *, config_path: str | Path, prompts_path: str | Path, output_dir: str | Path,
     arm: str, batch_size: int, model_id: str | None = None,
     assert_first_batch: bool = False, full_corpus: bool = False,
+    require_winner_selection: bool = True,
 ) -> None:
     """Run a deterministic steered or unsteered arm with matched output shape."""
     if arm not in {"steered", "unsteered"}:
@@ -301,7 +302,7 @@ def run(
     config = load_config(config_path)
     values = config.cell_values(arm, model_id=model_id)
     layer, response_length, generated_positions = _require_generation_values(values, arm)
-    if arm == "steered":
+    if arm == "steered" and require_winner_selection:
         assert_winner_selection(values)
     compute_dtype = _torch_dtype(values["compute_dtype"])
     cache_dtype = _torch_dtype(values["activation_cache_dtype"])
@@ -461,6 +462,13 @@ def main(argv: Sequence[str] | None = None) -> None:
         "--full-corpus", action="store_true",
         help="require and generate the complete 6,850-row canonical manifest",
     )
+    parser.add_argument(
+        "--candidate-screen", action="store_true",
+        help=(
+            "run a fixed pre-selection candidate screen; skips the Gemma "
+            "winner-setting assertion but keeps all generation checks"
+        ),
+    )
     args = parser.parse_args(argv)
     run(
         config_path=args.config,
@@ -471,6 +479,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         model_id=args.model_id,
         assert_first_batch=args.assert_first_batch,
         full_corpus=args.full_corpus,
+        require_winner_selection=not args.candidate_screen,
     )
 
 
