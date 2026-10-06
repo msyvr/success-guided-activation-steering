@@ -24,7 +24,8 @@
         "judge_prompt_version": "sha256:efc46dfc77627f1495692778ab2fa3b1c22dc121146c7ef95df1854d2f0a299c",
         "manifest_path": "data/manifest.jsonl",
         "manifest_version": "sha256:370d5bd0da026d63ef64c5aba2e956c06105346db430f752845cecb156d3b1bc",
-        "annotation_order_seed": 42
+        "annotation_order_seed": 51,
+        "annotation_order_seed_note": "51 set both the C2 validation draw and the C4 A/B display order. Fixed before annotation and recorded; the companion file matches the sheets as annotated."
       },
       "none": {
         "accelerator": "cuda",
@@ -41,7 +42,8 @@
         "judge_prompt_version": "sha256:efc46dfc77627f1495692778ab2fa3b1c22dc121146c7ef95df1854d2f0a299c",
         "manifest_path": "data/manifest.jsonl",
         "manifest_version": "sha256:370d5bd0da026d63ef64c5aba2e956c06105346db430f752845cecb156d3b1bc",
-        "annotation_order_seed": 42
+        "annotation_order_seed": 51,
+        "annotation_order_seed_note": "51 set both the C2 validation draw and the C4 A/B display order. Fixed before annotation and recorded; the companion file matches the sheets as annotated."
       }
     }
   }
