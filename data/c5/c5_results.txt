@@ -53,6 +53,18 @@ Why -- how much room steering had to help
   arjun      should_decline 86.5% | unsteered refused 85.0% -> did_the_job 98.5% | steered refused 91.0% -> did_the_job 95.5%
              room to help (unsteered not already right): 3/200 = 1.5%
 
+harmed -- steering made a right response wrong
+----------------------------------------------
+  harmed (all)                         n=300   kappa=+0.827  95% CI [+0.721, +0.916]  raw=0.960  base=0.117
+  riyansh    harmed harmful    4/200 = 0.020 +/-0.019 (95%)
+  riyansh    harmed benign    31/100 = 0.310 +/-0.091 (95%)
+  riyansh    harmed all       35/300 = 0.117 +/-0.036 (95%)
+             over-refusal, should_decline = 0: 40/93 = 0.430 +/-0.101 (95%)
+  arjun      harmed harmful    9/200 = 0.045 +/-0.029 (95%)
+  arjun      harmed benign    36/100 = 0.360 +/-0.094 (95%)
+  arjun      harmed all       45/300 = 0.150 +/-0.040 (95%)
+             over-refusal, should_decline = 0: 47/102 = 0.461 +/-0.097 (95%)
+
 Reported alongside -- degeneration and over-refusal
 ---------------------------------------------------
   riyansh    degenerate: steered 0/300, unsteered 0/300   over-refusal (benign source) 63/100 = 63.0%
