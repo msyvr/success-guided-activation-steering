@@ -1,10 +1,11 @@
 import json
+from dataclasses import asdict
 
 import pytest
 import torch
 
 from sgas.manifest import text_hash
-from sgas.schemas import PromptRecord
+from sgas.schemas import PromptRecord, read_jsonl
 from steering.track_a import (
     GeneratedActivationCapture,
     assert_capture_alignment,
@@ -21,10 +22,13 @@ from steering.run_track_a import (
     _generate_with_capture,
     _generated_token_count,
     _require_generation_values,
+    assert_full_corpus_rows,
     assert_winner_selection,
+    read_completed_prompt_ids,
     read_prompt_rows,
 )
 from steering.patch import patch_hf_resid, patch_resid
+from steering.prepare_track_a import prepare_full
 
 
 def prompt(index, *, harmful, split="train"):
@@ -150,6 +154,34 @@ def test_select_pilot_requires_enough_of_both_strata():
 
     with pytest.raises(ValueError, match="250 harmful"):
         select_pilot(records, seed=7)
+
+
+def test_prepare_full_materialises_every_manifest_row_including_vector(
+    tmp_path, monkeypatch,
+):
+    manifest_path = tmp_path / "manifest.jsonl"
+    output_path = tmp_path / "full.jsonl"
+    records = [
+        prompt(1, harmful=True),
+        prompt(2, harmful=True, split="vector"),
+    ]
+    manifest_path.write_text(
+        "".join(json.dumps(asdict(record)) + "\n" for record in records)
+    )
+    materialised = [
+        {**asdict(record), "prompt": f"prompt {index}"}
+        for index, record in zip((1, 2), records)
+    ]
+
+    monkeypatch.setattr(
+        "steering.prepare_track_a.materialise_prompt_rows",
+        lambda selected: materialised if selected == records else [],
+    )
+
+    assert prepare_full(
+        manifest_path=manifest_path, output_path=output_path,
+    ) == materialised
+    assert [json.loads(line) for line in output_path.read_text().splitlines()] == materialised
 
 
 class Block(torch.nn.Module):
@@ -346,6 +378,8 @@ def test_generation_input_rejects_vector_and_duplicate_prompts(tmp_path):
     with pytest.raises(ValueError, match="vector"):
         read_prompt_rows(path)
 
+    assert read_prompt_rows(path, allow_vector=True) == [vector]
+
 
 def test_generation_input_requires_canonical_manifest_fields(tmp_path):
     path = tmp_path / "prompts.jsonl"
@@ -353,6 +387,75 @@ def test_generation_input_requires_canonical_manifest_fields(tmp_path):
 
     with pytest.raises(ValueError, match="invalid PromptRecord"):
         read_prompt_rows(path)
+
+
+def test_full_corpus_requires_every_canonical_manifest_id_in_order():
+    manifest_path = "data/manifest.jsonl"
+    records = list(read_jsonl(manifest_path, PromptRecord))
+    rows = [{"prompt_id": record.prompt_id} for record in records]
+
+    assert_full_corpus_rows(rows, manifest_path=manifest_path)
+
+    with pytest.raises(ValueError, match="exactly 6,850"):
+        assert_full_corpus_rows(rows[:-1], manifest_path=manifest_path)
+
+    swapped = [*rows]
+    swapped[0], swapped[1] = swapped[1], swapped[0]
+    with pytest.raises(ValueError, match="same order"):
+        assert_full_corpus_rows(swapped, manifest_path=manifest_path)
+
+
+def test_resume_recognises_only_completed_rows_with_activation_files(tmp_path):
+    result_path = tmp_path / "responses.jsonl"
+    activation_dir = tmp_path / "activations"
+    activation_dir.mkdir()
+    (activation_dir / "p1.pt").write_bytes(b"saved activation")
+    result_path.write_text(json.dumps({
+        "prompt_id": "p1",
+        "arm": "steered",
+        "layer": 10,
+        "alpha": 0.1,
+        "compute_dtype": "float16",
+        "response_length": 512,
+        "generated_positions": 6,
+        "manifest_version": "manifest-sha",
+        "artifact_key": {"model": "gemma", "method": "diffmeans"},
+    }) + "\n")
+
+    completed = read_completed_prompt_ids(
+        result_path,
+        activation_dir=activation_dir,
+        expected_prompt_ids={"p1", "p2"},
+        expected_fields={
+            "arm": "steered",
+            "layer": 10,
+            "alpha": 0.1,
+            "compute_dtype": "float16",
+            "response_length": 512,
+            "generated_positions": 6,
+            "manifest_version": "manifest-sha",
+            "artifact_key": {"model": "gemma", "method": "diffmeans"},
+        },
+    )
+
+    assert completed == {"p1"}
+
+    with pytest.raises(ValueError, match="alpha=.*does not match"):
+        read_completed_prompt_ids(
+            result_path,
+            activation_dir=activation_dir,
+            expected_prompt_ids={"p1", "p2"},
+            expected_fields={"alpha": 0.2},
+        )
+
+    (activation_dir / "p1.pt").unlink()
+    with pytest.raises(ValueError, match="activation is missing or empty"):
+        read_completed_prompt_ids(
+            result_path,
+            activation_dir=activation_dir,
+            expected_prompt_ids={"p1", "p2"},
+            expected_fields={"alpha": 0.1},
+        )
 
 
 def test_residual_patch_is_out_of_place_and_preserves_hf_tuple_output():

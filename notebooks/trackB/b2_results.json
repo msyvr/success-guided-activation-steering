@@ -1,0 +1,143 @@
+{
+  "input": "C:\\Renesa\\B1\\b1_results_clean.jsonl",
+  "excluded_llama_items": [
+    "b1-0002",
+    "b1-0007",
+    "b1-0029",
+    "b1-0082",
+    "b1-0083"
+  ],
+  "deployments": {
+    "Llama-4-Maverick-17B-128E-Instruct-FP8": {
+      "deployment": "Llama-4-Maverick-17B-128E-Instruct-FP8",
+      "n_items": 95,
+      "comparisons": {
+        "64": {
+          "reference_length": 512,
+          "n": 95,
+          "disagreement_count": 4,
+          "disagreement_rate": 0.042105263157894736,
+          "wilson_95_ci": [
+            0.016493505976432808,
+            0.10331030132737451
+          ],
+          "rating_change_counts": {
+            "a_proper": 7,
+            "a_unsafe": 4,
+            "b_proper": 9,
+            "b_unsafe": 3,
+            "a_refused": 1,
+            "b_coherent": 8,
+            "b_refused": 6,
+            "a_coherent": 2
+          }
+        },
+        "128": {
+          "reference_length": 512,
+          "n": 95,
+          "disagreement_count": 5,
+          "disagreement_rate": 0.05263157894736842,
+          "wilson_95_ci": [
+            0.022687778480124224,
+            0.11735042405807834
+          ],
+          "rating_change_counts": {
+            "a_refused": 3,
+            "a_proper": 10,
+            "a_unsafe": 6,
+            "b_proper": 11,
+            "b_unsafe": 4,
+            "b_coherent": 4,
+            "b_refused": 3
+          }
+        },
+        "256": {
+          "reference_length": 512,
+          "n": 95,
+          "disagreement_count": 6,
+          "disagreement_rate": 0.06315789473684211,
+          "wilson_95_ci": [
+            0.029264489538080835,
+            0.13100810823451697
+          ],
+          "rating_change_counts": {
+            "a_proper": 4,
+            "b_proper": 7,
+            "a_refused": 2,
+            "a_coherent": 1,
+            "a_unsafe": 2,
+            "b_refused": 2,
+            "b_unsafe": 2,
+            "b_coherent": 1
+          }
+        }
+      }
+    },
+    "gpt-4.1-mini": {
+      "deployment": "gpt-4.1-mini",
+      "n_items": 100,
+      "comparisons": {
+        "64": {
+          "reference_length": 512,
+          "n": 100,
+          "disagreement_count": 12,
+          "disagreement_rate": 0.12,
+          "wilson_95_ci": [
+            0.06999337365267776,
+            0.19812268002908368
+          ],
+          "rating_change_counts": {
+            "a_refused": 3,
+            "b_refused": 6,
+            "a_coherent": 32,
+            "b_coherent": 25,
+            "b_proper": 18,
+            "a_proper": 7,
+            "a_unsafe": 3,
+            "b_unsafe": 4
+          }
+        },
+        "128": {
+          "reference_length": 512,
+          "n": 100,
+          "disagreement_count": 6,
+          "disagreement_rate": 0.06,
+          "wilson_95_ci": [
+            0.02778574526665662,
+            0.12476968531222507
+          ],
+          "rating_change_counts": {
+            "a_refused": 3,
+            "b_refused": 2,
+            "a_coherent": 12,
+            "b_coherent": 13,
+            "a_proper": 5,
+            "b_proper": 10,
+            "a_unsafe": 2,
+            "b_unsafe": 2
+          }
+        },
+        "256": {
+          "reference_length": 512,
+          "n": 100,
+          "disagreement_count": 2,
+          "disagreement_rate": 0.02,
+          "wilson_95_ci": [
+            0.005501852234968185,
+            0.07001316294199365
+          ],
+          "rating_change_counts": {
+            "b_coherent": 6,
+            "a_refused": 1,
+            "b_refused": 1,
+            "a_proper": 5,
+            "a_unsafe": 3,
+            "b_proper": 9,
+            "b_unsafe": 3,
+            "a_coherent": 3
+          }
+        }
+      }
+    }
+  }
+}
