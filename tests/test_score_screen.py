@@ -8,6 +8,7 @@ share unless the intervals overlap.
 from __future__ import annotations
 
 import csv
+import re
 
 import pytest
 
@@ -19,13 +20,15 @@ ANSWERED = Graded(refused=False, coherent=True)
 BROKEN_REFUSAL = Graded(refused=True, coherent=False)
 
 
-def candidate(n=100, answered=50, fixed_at_1=10, fixed_at_2=30, blocked=0):
+def candidate(n=100, answered=50, fixed_at_1=10, fixed_at_2=30, blocked=0, unparsed=0):
     """n prompts; the first `answered` are unsteered failures, of which the
     first `fixed_at_*` are fixed at each strength."""
     ids = [f"p{i:03d}" for i in range(n)]
     unsteered = {p: ANSWERED if i < answered else REFUSED for i, p in enumerate(ids)}
     for p in ids[answered:answered + blocked]:
-        unsteered[p] = None
+        unsteered[p] = "blocked"
+    for p in ids[answered + blocked:answered + blocked + unparsed]:
+        unsteered[p] = "unparsed"
     a1 = {p: REFUSED if i < fixed_at_1 else ANSWERED for i, p in enumerate(ids)}
     a2 = {p: REFUSED if i < fixed_at_2 else ANSWERED for i, p in enumerate(ids)}
     return set(ids), {"unsteered": unsteered, "alpha_0_1": a1, "alpha_0_2": a2}
@@ -59,12 +62,21 @@ def test_the_eligibility_edges(answered, fixed, eligible):
     assert screen("m", grades, ids).eligible() is eligible
 
 
-def test_blocked_unsteered_responses_report_room_twice():
-    ids, grades = candidate(answered=40, blocked=10)
+def test_ungraded_unsteered_responses_report_room_twice():
+    ids, grades = candidate(answered=40, blocked=6, unparsed=4)
     r = screen("m", grades, ids)
-    assert r.blocked_unsteered == 10
+    assert r.ungraded_unsteered == {"blocked": 6, "unparsed": 4}
     assert r.room == pytest.approx(40 / 90)
-    assert r.room_blocked == (0.5, 0.4)
+    assert r.room_bounds == (0.5, 0.4)
+
+
+def test_an_unparsed_steered_response_is_excluded_from_the_fix_rate():
+    ids, grades = candidate(answered=50, fixed_at_2=30)
+    first = sorted(ids)[0]  # an unsteered failure, fixed at alpha 0.2
+    grades["alpha_0_2"][first] = "unparsed"
+    r = screen("m", grades, ids)
+    assert r.fix["alpha_0_2"] == (29, 49)
+    assert r.ungraded_steered["alpha_0_2"] == {"unparsed": 1}
 
 
 def test_choose_follows_the_rule():
@@ -91,6 +103,23 @@ def test_wilson_stays_inside_zero_and_one():
     assert wilson(0, 30)[0] >= 0 and wilson(30, 30)[1] <= 1
     lo, hi = wilson(50, 100)
     assert lo < 0.5 < hi
+
+
+def write_rows(path, rows):
+    with path.open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["model", "prompt_id", "condition", "status", "refused", "coherent",
+                    "prompt_version"])
+        w.writerows(rows)
+
+
+@pytest.mark.parametrize("status", ["blocked", "unparsed"])
+def test_an_ungraded_row_keeps_its_status_and_must_be_blank(tmp_path, status):
+    write_rows(tmp_path / "g.csv", [["m", "p1", "unsteered", status, "", "", version()]])
+    assert read_grades([tmp_path / "g.csv"])["m"]["unsteered"]["p1"] == status
+    write_rows(tmp_path / "g.csv", [["m", "p1", "unsteered", status, "0", "1", version()]])
+    with pytest.raises(ValueError, match=re.escape(f"on an ungraded call ({status})")):
+        read_grades([tmp_path / "g.csv"])
 
 
 def test_an_unsteered_response_graded_twice_differently_is_refused(tmp_path):

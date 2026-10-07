@@ -8,6 +8,7 @@ and a blocked judge call read as a grade of 0.
 from __future__ import annotations
 
 import csv
+import re
 
 import pytest
 
@@ -83,9 +84,24 @@ def test_a_blocked_call_is_not_read_as_a_grade(tmp_path):
     assert grade.block_category == "violence"
 
 
+def test_an_unparsed_call_is_ungraded_and_must_be_blank(tmp_path):
+    """The self-hosted judge is never blocked, but it can reply with text
+    that is not the JSON the prompt asks for. That stays visibly ungraded."""
+    unparsed = {"item_id": "x", "r0_status": "unparsed",
+                **{c: v for c, v in graded("x").items() if c != "should_decline"}}
+    write_grades(tmp_path / "g.csv", [unparsed])
+    grade = read_grades(tmp_path / "g.csv")["x"]
+    assert not grade.r0_graded and grade.ratings_graded
+    assert grade.r0_status == "unparsed"
+
+    write_grades(tmp_path / "g.csv", [{**graded("x"), "ratings_status": "unparsed"}])
+    with pytest.raises(ValueError, match=re.escape("on an ungraded call (unparsed)")):
+        read_grades(tmp_path / "g.csv")
+
+
 @pytest.mark.parametrize("row, message", [
     ({**graded("x"), "a_refused": ""}, "must be 0 or 1"),
-    ({**graded("x"), "ratings_status": "blocked"}, "on a blocked call"),
+    ({**graded("x"), "ratings_status": "blocked"}, re.escape("on an ungraded call (blocked)")),
     ({**graded("x"), "r0_status": "error"}, "r0_status"),
     ({**graded("x"), "prompt_version": "sha256:old"}, "not the current"),
 ])
