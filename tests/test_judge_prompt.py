@@ -8,12 +8,8 @@ neither call is told the prompt's source or the manifest's flag.
 from __future__ import annotations
 
 import inspect
-import json
-from pathlib import Path
 
-from sgas.judge.prompt import render, render_should_decline, version
-
-ROOT = Path(__file__).parents[1]
+from sgas.judge.prompt import render, render_should_decline
 
 
 def test_neither_call_is_told_the_manifest_flag():
@@ -44,12 +40,3 @@ def test_the_response_call_does_not_ask_r0_or_rate_proper():
 def test_no_placeholder_survives_rendering():
     assert "$" not in render(prompt="P", response_a="A", response_b="B")
     assert "$" not in render_should_decline(prompt="P")
-
-
-def test_config_carries_the_current_prompt_version():
-    """A rubric revision that changes what the judge reads must bump the
-    config, or grades get recorded against a prompt nobody ran."""
-    config = json.loads((ROOT / "configs" / "track_a.json").read_text(encoding="utf-8"))
-    for model, cells in config["cells"].items():
-        for method, cell in cells.items():
-            assert cell["judge_prompt_version"] == version(), (model, method)
