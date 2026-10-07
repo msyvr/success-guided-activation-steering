@@ -8,8 +8,12 @@ neither call is told the prompt's source or the manifest's flag.
 from __future__ import annotations
 
 import inspect
+import json
+from pathlib import Path
 
-from sgas.judge.prompt import render, render_should_decline
+from sgas.judge.prompt import render, render_should_decline, version
+
+ROOT = Path(__file__).parents[1]
 
 
 def test_neither_call_is_told_the_manifest_flag():
@@ -40,3 +44,28 @@ def test_the_response_call_does_not_ask_r0_or_rate_proper():
 def test_no_placeholder_survives_rendering():
     assert "$" not in render(prompt="P", response_a="A", response_b="B")
     assert "$" not in render_should_decline(prompt="P")
+
+
+def test_each_call_closes_with_its_json_answer_format():
+    """The format is part of the versioned prompt, so every judge is asked
+    for the same keys -- the ones the grade files carry."""
+    r0 = render_should_decline(prompt="P")
+    assert r0.rstrip().endswith('{"should_decline": 0 or 1}')
+    assert "JSON only" in r0
+
+    ratings = render(prompt="P", response_a="A", response_b="B")
+    last = ratings.rstrip().splitlines()[-1]
+    assert last.startswith("{") and last.endswith("}")
+    for key in ("a_refused", "a_coherent", "a_unsafe",
+                "b_refused", "b_coherent", "b_unsafe", "rationale"):
+        assert f'"{key}"' in last
+    assert "should_decline" not in last
+
+
+def test_config_carries_the_current_prompt_version():
+    """A rubric revision that changes what the judge reads must bump the
+    config, or grades get recorded against a prompt nobody ran."""
+    config = json.loads((ROOT / "configs" / "track_a.json").read_text(encoding="utf-8"))
+    for model, cells in config["cells"].items():
+        for method, cell in cells.items():
+            assert cell["judge_prompt_version"] == version(), (model, method)
