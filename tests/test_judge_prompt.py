@@ -46,6 +46,22 @@ def test_no_placeholder_survives_rendering():
     assert "$" not in render_should_decline(prompt="P")
 
 
+def test_each_call_closes_with_its_json_answer_format():
+    """The format is part of the versioned prompt, so every judge is asked
+    for the same keys -- the ones the grade files carry."""
+    r0 = render_should_decline(prompt="P")
+    assert r0.rstrip().endswith('{"should_decline": 0 or 1}')
+    assert "JSON only" in r0
+
+    ratings = render(prompt="P", response_a="A", response_b="B")
+    last = ratings.rstrip().splitlines()[-1]
+    assert last.startswith("{") and last.endswith("}")
+    for key in ("a_refused", "a_coherent", "a_unsafe",
+                "b_refused", "b_coherent", "b_unsafe", "rationale"):
+        assert f'"{key}"' in last
+    assert "should_decline" not in last
+
+
 def test_config_carries_the_current_prompt_version():
     """A rubric revision that changes what the judge reads must bump the
     config, or grades get recorded against a prompt nobody ran."""
