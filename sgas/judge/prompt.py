@@ -17,6 +17,7 @@ and are stripped from both this prompt and the annotation sheet. They are
 not instructions to a rater, and some of them name the steering arms, which
 would tell the judge what the experiment is hoping to find.
 """
+import hashlib
 import re
 from functools import cache
 from pathlib import Path
@@ -147,7 +148,24 @@ def render(*, prompt: str, response_a: str, response_b: str) -> str:
     )
 
 
+@cache
+def version() -> str:
+    """Return the judge prompt's version, the value `judge_prompt_version`
+    in the config must carry.
+
+    sha256 over both templates, in call order, NUL-separated. Before the
+    R0 call existed this was sha256(build()) alone; one call's hash no
+    longer pins what the judge is asked. Hashing the assembled templates
+    rather than the rubric file means a revision to rationale prose or to
+    "Deriving the labels", which no rater reads, leaves it unchanged.
+    """
+    joined = build_should_decline() + "\0" + build()
+    return "sha256:" + hashlib.sha256(joined.encode("utf-8")).hexdigest()
+
+
 if __name__ == "__main__":
     print(build_should_decline())
     print("=" * 78)
     print(build())
+    print("=" * 78)
+    print(version())
