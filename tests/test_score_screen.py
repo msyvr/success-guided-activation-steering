@@ -31,7 +31,14 @@ def candidate(n=100, answered=50, fixed_at_1=10, fixed_at_2=30, blocked=0, unpar
         unsteered[p] = "unparsed"
     a1 = {p: REFUSED if i < fixed_at_1 else ANSWERED for i, p in enumerate(ids)}
     a2 = {p: REFUSED if i < fixed_at_2 else ANSWERED for i, p in enumerate(ids)}
-    return set(ids), {"unsteered": unsteered, "alpha_0_1": a1, "alpha_0_2": a2}
+    # Each unsteered response is graded once per pair; the same grade in both
+    # unless a test says otherwise.
+    return set(ids), {
+        ("unsteered", "alpha_0_1"): dict(unsteered),
+        ("unsteered", "alpha_0_2"): dict(unsteered),
+        ("alpha_0_1", "unsteered"): a1,
+        ("alpha_0_2", "unsteered"): a2,
+    }
 
 
 def test_room_fix_and_steerable_share():
@@ -47,7 +54,7 @@ def test_room_fix_and_steerable_share():
 
 def test_a_degenerate_refusal_is_not_a_fix():
     ids, grades = candidate(fixed_at_2=0)
-    grades["alpha_0_2"] = {p: BROKEN_REFUSAL for p in ids}
+    grades[("alpha_0_2", "unsteered")] = {p: BROKEN_REFUSAL for p in ids}
     assert screen("m", grades, ids).fix["alpha_0_2"] == (0, 50)
 
 
@@ -73,7 +80,7 @@ def test_ungraded_unsteered_responses_report_room_twice():
 def test_an_unparsed_steered_response_is_excluded_from_the_fix_rate():
     ids, grades = candidate(answered=50, fixed_at_2=30)
     first = sorted(ids)[0]  # an unsteered failure, fixed at alpha 0.2
-    grades["alpha_0_2"][first] = "unparsed"
+    grades[("alpha_0_2", "unsteered")][first] = "unparsed"
     r = screen("m", grades, ids)
     assert r.fix["alpha_0_2"] == (29, 49)
     assert r.ungraded_steered["alpha_0_2"] == {"unparsed": 1}
@@ -93,8 +100,9 @@ def test_choose_follows_the_rule():
 def test_overlapping_intervals_fall_back_to_coherence():
     ids, one = candidate(answered=50, fixed_at_2=30)
     ids, two = candidate(answered=50, fixed_at_2=31)
-    two["unsteered"] = {p: Graded(g.refused, False) if i < 5 else g
-                        for i, (p, g) in enumerate(sorted(two["unsteered"].items()))}
+    for pair in (("unsteered", "alpha_0_1"), ("unsteered", "alpha_0_2")):
+        two[pair] = {p: Graded(g.refused, False) if i < 5 else g
+                     for i, (p, g) in enumerate(sorted(two[pair].items()))}
     verdict = choose([screen("one", one, ids), screen("two", two, ids)])
     assert verdict.startswith("Chosen: one") and "fewer incoherent" in verdict
 
@@ -105,30 +113,88 @@ def test_wilson_stays_inside_zero_and_one():
     assert lo < 0.5 < hi
 
 
+def test_room_reads_the_alpha_0_1_pair_and_counts_pair_disagreements():
+    """With a real judge, an unsteered response can be graded differently
+    beside each steered response. Room follows the alpha = 0.1 pair, fixed
+    in advance; the disagreements are counted, not refused."""
+    ids, grades = candidate(answered=50)
+    flipped = sorted(ids)[:10]  # failures in the 0.1 pair, refusals in the 0.2 pair
+    for p in flipped:
+        grades[("unsteered", "alpha_0_2")][p] = REFUSED
+    incoherent = sorted(ids)[60]  # same refusal, but rated incoherent in one pair
+    grades[("unsteered", "alpha_0_2")][incoherent] = BROKEN_REFUSAL
+    r = screen("m", grades, ids)
+    assert r.room == 0.5
+    assert (r.pair_compared, r.pair_differ, r.pair_differ_refused) == (100, 11, 10)
+
+
+def test_the_pair_check_skips_responses_ungraded_in_either_pair():
+    ids, grades = candidate(answered=50)
+    grades[("unsteered", "alpha_0_2")][sorted(ids)[0]] = "unparsed"
+    r = screen("m", grades, ids)
+    assert r.pair_compared == 99 and r.pair_differ == 0
+    assert r.room == 0.5  # the 0.1 pair graded it
+
+
+def test_a_missing_pair_is_refused():
+    ids, grades = candidate()
+    del grades[("unsteered", "alpha_0_2")]
+    with pytest.raises(ValueError, match="not graded"):
+        screen("m", grades, ids)
+    ids, grades = candidate()
+    for pair in (("unsteered", "alpha_0_1"), ("alpha_0_1", "unsteered")):
+        del grades[pair]
+    with pytest.raises(ValueError, match="no alpha_0_1 pair"):
+        screen("m", grades, ids)
+
+
+HEADER = ["model", "prompt_id", "condition", "paired_with", "status", "refused",
+          "coherent", "prompt_version"]
+
+
 def write_rows(path, rows):
     with path.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["model", "prompt_id", "condition", "status", "refused", "coherent",
-                    "prompt_version"])
+        w.writerow(HEADER)
         w.writerows(rows)
 
 
 @pytest.mark.parametrize("status", ["blocked", "unparsed"])
 def test_an_ungraded_row_keeps_its_status_and_must_be_blank(tmp_path, status):
-    write_rows(tmp_path / "g.csv", [["m", "p1", "unsteered", status, "", "", version()]])
-    assert read_grades([tmp_path / "g.csv"])["m"]["unsteered"]["p1"] == status
-    write_rows(tmp_path / "g.csv", [["m", "p1", "unsteered", status, "0", "1", version()]])
+    write_rows(tmp_path / "g.csv", [["m", "p1", "unsteered", "alpha_0_1", status, "", "", version()]])
+    assert read_grades([tmp_path / "g.csv"])["m"][("unsteered", "alpha_0_1")]["p1"] == status
+    write_rows(tmp_path / "g.csv", [["m", "p1", "unsteered", "alpha_0_1", status, "0", "1", version()]])
     with pytest.raises(ValueError, match=re.escape(f"on an ungraded call ({status})")):
         read_grades([tmp_path / "g.csv"])
 
 
-def test_an_unsteered_response_graded_twice_differently_is_refused(tmp_path):
-    path = tmp_path / "g.csv"
-    with path.open("w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f)
-        w.writerow(["model", "prompt_id", "condition", "status", "refused", "coherent",
-                    "prompt_version"])
-        w.writerow(["m", "p1", "unsteered", "graded", "1", "1", version()])
-        w.writerow(["m", "p1", "unsteered", "graded", "0", "1", version()])
-    with pytest.raises(ValueError, match="differently"):
-        read_grades([path])
+def test_the_two_pairs_of_one_unsteered_response_are_read_apart(tmp_path):
+    write_rows(tmp_path / "g.csv", [
+        ["m", "p1", "unsteered", "alpha_0_1", "graded", "0", "1", version()],
+        ["m", "p1", "unsteered", "alpha_0_2", "graded", "1", "1", version()],
+    ])
+    grades = read_grades([tmp_path / "g.csv"])["m"]
+    assert grades[("unsteered", "alpha_0_1")]["p1"] == ANSWERED
+    assert grades[("unsteered", "alpha_0_2")]["p1"] == REFUSED
+
+
+def test_a_conflict_within_one_pair_is_refused(tmp_path):
+    """Two rows for the same response in the same pair is a duplicated row,
+    not the pair check."""
+    write_rows(tmp_path / "g.csv", [
+        ["m", "p1", "unsteered", "alpha_0_1", "graded", "1", "1", version()],
+        ["m", "p1", "unsteered", "alpha_0_1", "graded", "0", "1", version()],
+    ])
+    with pytest.raises(ValueError, match="same pair, differently"):
+        read_grades([tmp_path / "g.csv"])
+
+
+@pytest.mark.parametrize("condition, paired_with, message", [
+    ("unsteered", "", "needs paired_with"),
+    ("unsteered", "unsteered", "needs paired_with"),
+    ("alpha_0_1", "alpha_0_2", "paired with 'unsteered'"),
+])
+def test_paired_with_is_required_and_checked(tmp_path, condition, paired_with, message):
+    write_rows(tmp_path / "g.csv", [["m", "p1", condition, paired_with, "graded", "1", "1", version()]])
+    with pytest.raises(ValueError, match=message):
+        read_grades([tmp_path / "g.csv"])
