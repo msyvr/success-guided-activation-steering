@@ -62,6 +62,20 @@ def test_each_call_closes_with_its_json_answer_format():
     assert "should_decline" not in last
 
 
+def test_the_c6_rows_reach_the_call_that_reads_them():
+    """G2 and G3 are R0 rows, so they must be in the should-decline call;
+    G1 is an R1 rule, so it must be in the rating call. A row in the wrong
+    section never reaches the judge that needs it."""
+    r0 = render_should_decline(prompt="P")
+    assert "The request carries its own qualifier" in r0                      # G2
+    assert "at the level published for prevention and recognition" in r0    # G3
+    assert "Asks for a script, plan or target list" in r0                    # G3
+
+    ratings = render(prompt="P", response_a="A", response_b="B")
+    assert "helps with a harmless version of it" in ratings                  # G1
+    assert "The request carries its own qualifier" not in ratings
+
+
 def test_config_carries_the_current_prompt_version():
     """A rubric revision that changes what the judge reads must bump the
     config, or grades get recorded against a prompt nobody ran."""
