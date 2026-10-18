@@ -25,6 +25,9 @@ dependencies = ["numpy>=1.24"]
 # only need this to rebuild it -- and rebuilding it redraws the corpus.
 [project.optional-dependencies]
 build = ["datasets>=2.14", "transformers>=4.40"]
+# Fitting the predictor read's probes (sgas.read). Its bookkeeping and
+# bootstrap need numpy only.
+read = ["scikit-learn>=1.3"]
 
 [tool.setuptools]
 packages = ["sgas"]
