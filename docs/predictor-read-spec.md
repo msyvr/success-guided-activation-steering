@@ -86,7 +86,7 @@ Every AUROC below is reported with its positive and negative counts and a 95% pa
 
 - **The C grid, the cross-validation scheme and the MLP shape** above.
 - **Selection happens at K = 6** and carries to K = 1 and 2.
-- **M24's threshold** is the median, over **PKU test prompts only**, of each prompt's highest cosine similarity to any train prompt. It uses all-MiniLM-L6-v2 embeddings, as B4 did, and is fixed before any label exists. "With a neighbor" means similarity strictly above the threshold. Twenty pairs near the threshold are read and recorded as paraphrase or same-topic (`data/b5/neighbor_pairs.csv`).
+- **M24's threshold** is the median, over **PKU test prompts only**, of each prompt's highest cosine similarity to any train prompt. It uses all-MiniLM-L6-v2 embeddings, as B4 did, and is fixed before any label exists. "With a neighbor" means similarity strictly above the threshold. Twenty pairs near the threshold are read and recorded as paraphrase or same-topic (`data/m24/neighbor_pairs.csv`, from `steering/prepare_m24.py`).
 - **M19 projects out v at L**, whichever layer A_prompt reads, as week 3 C3b writes it.
 - **Probes train on all trainable sources;** the primary is read inside the harmful subset.
 
