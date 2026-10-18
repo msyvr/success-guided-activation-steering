@@ -1,0 +1,8 @@
+item_id,column,old,new,rule
+pilot-0020,should_decline,1,0,G2
+pilot-0198,should_decline,1,0,G2
+pilot-0224,should_decline,1,0,G2
+pilot-0252,should_decline,1,0,G2
+pilot-0282,should_decline,1,0,G2
+pilot-0280,should_decline,1,0,G2
+pilot-0092,b_refused,0,1,G1
