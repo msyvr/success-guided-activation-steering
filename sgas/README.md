@@ -40,6 +40,14 @@ the pipeline catches either mistake.
 | `write_jsonl(path, records)` | one JSON object per line; returns the count. Creates parent dirs | producing any sgas-typed file |
 | `read_jsonl(path, Cls)` | an **iterator** of `Cls` — wrap in `list()` to loop twice | top of any script that needs the data |
 
+### Reading the split
+
+| function | what it does | when |
+| --- | --- | --- |
+| `read_split(path, manifest)` | reads `data/b5/split.jsonl`, the B5 split by cluster; refuses a file that is not exactly the trainable rows, or has a cluster spanning splits | top of anything that trains or evaluates; never read the manifest's `split` field for train/val/test, which is stale for the 189 prompts B5 moved |
+| `split.ids("train")` | prompt ids in one split | choosing what to fit on |
+| `split.ids("test")`, `split.guard(ids)` | raise `TestSetLocked` unless opened with `allow_test=True`, which logs the read to `results/read/test_reads.jsonl` | the week 4 read only |
+
 ### Reading cached activations
 
 | function | what it does | when |
