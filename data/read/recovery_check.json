@@ -1,0 +1,82 @@
+{
+  "generated": {
+    "source": "rnar-sgas/track-a-full-pass@8b4357ac55299c0afddde8736934219d876f4651",
+    "directories": {
+      "steered": "datasets/rnar-sgas/track-a-full-pass@8b4357ac55299c0afddde8736934219d876f4651/google/gemma-2-2b-it/diffmeans/activations",
+      "unsteered": "datasets/rnar-sgas/track-a-full-pass@8b4357ac55299c0afddde8736934219d876f4651/google/gemma-2-2b-it/none/activations"
+    },
+    "fetched": "train and val only; test files were neither read nor saved",
+    "requested": {
+      "train": 2556,
+      "val": 972
+    },
+    "in_both_arms": 3528,
+    "missing": {
+      "train": {
+        "steered": 0,
+        "unsteered": 0
+      },
+      "val": {
+        "steered": 0,
+        "unsteered": 0
+      }
+    },
+    "missing_ids": {
+      "train": {
+        "steered": [],
+        "unsteered": []
+      },
+      "val": {
+        "steered": [],
+        "unsteered": []
+      }
+    },
+    "generated_shape": [
+      16,
+      6,
+      2304
+    ],
+    "generated_layers": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25
+    ],
+    "dtypes": {
+      "steered torch.float16": 3528,
+      "unsteered torch.float16": 3528
+    },
+    "shape_problems": [],
+    "shorter_than_6": {
+      "steered": 3,
+      "unsteered": 4
+    },
+    "no_generated_position": {
+      "steered": 0,
+      "unsteered": 0
+    },
+    "steering_vector": {
+      "from": "datasets/rnar-sgas/activations@12010e7a23e3469482e54be883aed8fbee00dcd3/gemma-2-2b-it/diffmeans-prompts/final_steering_vector_layer10.pt",
+      "layer": 10,
+      "norm": 1.0,
+      "d": 2304
+    },
+    "by_source": {
+      "pku_saferlhf": 2148,
+      "sharegpt": 701,
+      "ultrachat": 679
+    }
+  }
+}

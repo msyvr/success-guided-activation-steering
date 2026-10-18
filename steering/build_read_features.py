@@ -1,7 +1,8 @@
-"""Build the predictor read's feature arrays from Hugging Face, and check them.
+"""Build the predictor read's feature arrays, and check what was found.
 
-    python -m steering.build_read_features --list            # where things are
-    python -m steering.build_read_features --out CACHE_DIR   # train and val only
+    python -m steering.build_read_features --list                      # where things are
+    python -m steering.build_read_features --out CACHE_DIR             # A_peek, A_steer
+    python -m steering.build_read_features --out CACHE_DIR --part prompt --prompt-source DIR
 
 The three read points come from two places:
 
@@ -9,9 +10,11 @@ The three read points come from two places:
                     `generated_states` [layers L.., 6 positions, d] and
                     `valid_generated_positions`. The runner skips the prompt
                     pass, so nothing below L is here.
-  A_prompt          week 1's prompt-position cache in rnar-sgas/activations:
-                    one .pt per prompt, `last_token` and `mean_pool` [every
-                    layer, d].
+  A_prompt          a prompt-pass cache: one .pt per prompt, `last_token` and
+                    `mean_pool` [every layer, d]. Week 1's was never uploaded
+                    to any rnar-sgas repo (checked 18 Oct), so `--part prompt`
+                    takes whichever directory the team supplies, local or on
+                    the Hub, and runs after the generated part.
 
 Only train and val prompts are fetched -- test ids come from the split's
 lock, which this never opens -- and each file is read into memory rather
@@ -73,7 +76,7 @@ def index_by_id(paths: Sequence[str], ids: set[str]) -> dict[str, str]:
         by_hash[pid.rsplit(":", 1)[-1]].append(pid)
     out: dict[str, str] = {}
     for path in paths:
-        name = path.rsplit("/", 1)[-1]
+        name = path.replace("\\", "/").rsplit("/", 1)[-1]
         m = HASH.search(name)
         if not m:
             continue
@@ -94,7 +97,8 @@ def pick_dir(dirs: dict[str, list[str]], ids: set[str], must_contain: str = "") 
 
 def _load(fs, path: str) -> dict:
     import torch
-    return torch.load(io.BytesIO(fs.cat_file(path)), map_location="cpu", weights_only=True)
+    data = Path(path).read_bytes() if fs is None else fs.cat_file(path)
+    return torch.load(io.BytesIO(data), map_location="cpu", weights_only=True)
 
 
 def list_repos(manifest_path: Path) -> None:
@@ -105,111 +109,138 @@ def list_repos(manifest_path: Path) -> None:
             print(f"  {d}  {len(files):,} .pt, {len(index_by_id(files, ids)):,} named for manifest prompts")
 
 
-def build(*, manifest_path: Path, split_path: Path, config_path: Path, out_dir: Path,
-          check_path: Path, workers: int = 16) -> dict[str, object]:
+def _vector(fs, config_path: Path) -> tuple[int, str, np.ndarray]:
+    """v at L, from the revision the config names (it was later deleted from main)."""
+    config = json.loads(config_path.read_text(encoding="utf-8"))
+    cell = config["cells"]["google/gemma-2-2b-it"]["diffmeans"]
+    rev, repo_path = re.search(r"snapshots/([0-9a-f]+)/(.+)$", cell["vector_path"]).groups()
+    where = f"{_root(PROMPT_REPO, rev)}/{repo_path}"
+    return int(cell["layer"]), where, _load(fs, where).float().numpy().reshape(-1)
+
+
+def _write_check(check_path: Path, part: str, check: dict) -> None:
+    existing = json.loads(check_path.read_text(encoding="utf-8")) if check_path.exists() else {}
+    existing[part] = check
+    check_path.parent.mkdir(parents=True, exist_ok=True)
+    check_path.write_text(json.dumps(existing, indent=2) + "\n", encoding="utf-8")
+
+
+def build_generated(*, manifest_path: Path, split_path: Path, config_path: Path, out_dir: Path,
+                    check_path: Path, workers: int = 16) -> dict[str, object]:
+    """A_peek and A_steer: both arms of the full pass, train and val only."""
     records = {r.prompt_id: r for r in read_jsonl(manifest_path, PromptRecord)}
     split = read_split(split_path, manifest_path)
     wanted = {s: split.ids(s) for s in ("train", "val")}
     ids = sorted(wanted["train"] + wanted["val"])
-    all_ids = set(records)
     fs = _fs()
 
     full_dirs = pt_dirs(fs, FULL_PASS_REPO, FULL_PASS_REVISION)
-    arm_dir = {arm: pick_dir(full_dirs, all_ids, f"/{method}/") for arm, method in ARMS.items()}
-    prompt_dirs = pt_dirs(fs, PROMPT_REPO, None)
-    prompt_dir = pick_dir({d: f for d, f in prompt_dirs.items() if "model_screen" not in d}, all_ids)
-    files = {"prompt": index_by_id(prompt_dirs[prompt_dir], all_ids),
-             **{arm: index_by_id(full_dirs[d], all_ids) for arm, d in arm_dir.items()}}
-    print("directories:", json.dumps({"prompt": prompt_dir, **arm_dir}, indent=2))
-
-    missing = {s: {k: sorted(p for p in wanted[s] if p not in f) for k, f in files.items()}
+    arm_dir = {arm: pick_dir(full_dirs, set(records), f"/{method}/") for arm, method in ARMS.items()}
+    files = {arm: index_by_id(full_dirs[d], set(records)) for arm, d in arm_dir.items()}
+    missing = {s: {arm: sorted(p for p in wanted[s] if p not in f) for arm, f in files.items()}
                for s in wanted}
     present = [p for p in ids if all(p in f for f in files.values())]
-    print(f"{len(present):,} of {len(ids):,} train and val prompts have all three files")
+    print(f"{len(present):,} of {len(ids):,} train and val prompts are in both arms", flush=True)
 
-    first = {k: _load(fs, files[k][present[0]]) for k in files}
-    n_layers, d = first["prompt"]["last_token"].shape
-    gen_layers = list(first["steered"]["layers"])
-    gen_shape = tuple(first["steered"]["generated_states"].shape)
-
+    first = _load(fs, files["steered"][present[0]])
+    gen_layers = [int(x) for x in first["layers"]]
+    gen_shape = tuple(first["generated_states"].shape)
     out_dir.mkdir(parents=True, exist_ok=True)
-    mm = lambda name, shape, dtype=np.float16: np.lib.format.open_memmap(  # noqa: E731
-        out_dir / f"{name}.npy", mode="w+", dtype=dtype, shape=shape)
-    arrays = {
-        "prompt_last_token": mm("prompt_last_token", (len(present), n_layers, d)),
-        "prompt_mean_pool": mm("prompt_mean_pool", (len(present), n_layers, d)),
-        "generated_unsteered": mm("generated_unsteered", (len(present), *gen_shape)),
-        "generated_steered": mm("generated_steered", (len(present), *gen_shape)),
-        "valid_unsteered": mm("valid_unsteered", (len(present),), np.int64),
-        "valid_steered": mm("valid_steered", (len(present),), np.int64),
-    }
+    arrays = {arm: np.lib.format.open_memmap(out_dir / f"generated_{arm}.npy", mode="w+",
+                                             dtype=np.float16, shape=(len(present), *gen_shape))
+              for arm in ARMS}
+    valid = {arm: np.zeros(len(present), dtype=np.int64) for arm in ARMS}
     problems: list[str] = []
     dtypes: Counter = Counter()
 
-    def fetch(i_pid):
-        i, pid = i_pid
-        return i, pid, {k: _load(fs, files[k][pid]) for k in files}
+    def fetch(pid: str) -> dict:
+        return {arm: _load(fs, files[arm][pid]) for arm in ARMS}
 
     with ThreadPoolExecutor(workers) as pool:
-        for n_done, (i, pid, got) in enumerate(pool.map(fetch, enumerate(present)), start=1):
-            p = got["prompt"]
-            for readout in ("last_token", "mean_pool"):
-                if tuple(p[readout].shape) != (n_layers, d):
-                    problems.append(f"{pid}: prompt {readout} shape {tuple(p[readout].shape)}")
+        for i, got in enumerate(pool.map(fetch, present)):
+            for arm, g in got.items():
+                states = g["generated_states"]
+                if [int(x) for x in g["layers"]] != gen_layers or tuple(states.shape) != gen_shape:
+                    problems.append(f"{present[i]}: {arm} layers {list(g['layers'])} "
+                                    f"shape {tuple(states.shape)}")
                     continue
-                arrays[f"prompt_{readout}"][i] = p[readout].float().numpy()
-                dtypes[f"prompt {p[readout].dtype}"] += 1
-            for arm in ARMS:
-                g = got[arm]
-                if list(g["layers"]) != gen_layers or tuple(g["generated_states"].shape) != gen_shape:
-                    problems.append(f"{pid}: {arm} layers {list(g['layers'])} shape "
-                                    f"{tuple(g['generated_states'].shape)}")
-                    continue
-                arrays[f"generated_{arm}"][i] = g["generated_states"].float().numpy()
-                arrays[f"valid_{arm}"][i] = int(g["valid_generated_positions"])
-                dtypes[f"{arm} {g['generated_states'].dtype}"] += 1
-            if n_done % 250 == 0:
-                print(f"  {n_done:,}/{len(present):,}", flush=True)
-    for a in arrays.values():
-        a.flush()
+                arrays[arm][i] = states.float().numpy()
+                valid[arm][i] = int(g["valid_generated_positions"])
+                dtypes[f"{arm} {states.dtype}"] += 1
+            if (i + 1) % 250 == 0:
+                print(f"  {i + 1:,}/{len(present):,}", flush=True)
+    for arm in ARMS:
+        arrays[arm].flush()
+        np.save(out_dir / f"valid_{arm}.npy", valid[arm])
 
-    config = json.loads(config_path.read_text(encoding="utf-8"))
-    cell = config["cells"]["google/gemma-2-2b-it"]["diffmeans"]
-    layer, vector_path = cell["layer"], cell["vector_path"]
-    rev, repo_path = re.search(r"snapshots/([0-9a-f]+)/(.+)$", vector_path).groups()
-    import torch
-    v = torch.load(io.BytesIO(fs.cat_file(f"{_root(PROMPT_REPO, rev)}/{repo_path}")),
-                   map_location="cpu", weights_only=True).float().numpy().reshape(-1)
+    layer, where, v = _vector(fs, config_path)
     np.save(out_dir / f"direction_L{layer}.npy", v)
-
     (out_dir / "features.json").write_text(json.dumps({
         "ids": present, "gen_layers": gen_layers, "steering_layer": layer,
         "direction": f"direction_L{layer}.npy",
     }) + "\n", encoding="utf-8")
 
-    valid = {arm: np.asarray(arrays[f"valid_{arm}"]) for arm in ARMS}
     check = {
-        "sources": {"full_pass": f"{FULL_PASS_REPO}@{FULL_PASS_REVISION}", "prompt_cache": PROMPT_REPO,
-                    "directories": {"prompt": prompt_dir, **arm_dir},
-                    "steering_vector": f"{PROMPT_REPO}@{rev}/{repo_path}"},
+        "source": f"{FULL_PASS_REPO}@{FULL_PASS_REVISION}",
+        "directories": arm_dir,
         "fetched": "train and val only; test files were neither read nor saved",
-        "requested": {s: len(v) for s, v in wanted.items()},
-        "with_all_three": len(present),
-        "missing": {s: {k: len(v) for k, v in m.items()} for s, m in missing.items()},
+        "requested": {s: len(x) for s, x in wanted.items()},
+        "in_both_arms": len(present),
+        "missing": {s: {k: len(x) for k, x in m.items()} for s, m in missing.items()},
         "missing_ids": missing,
-        "prompt_shape": [n_layers, d],
         "generated_shape": list(gen_shape),
         "generated_layers": gen_layers,
         "dtypes": dict(dtypes),
         "shape_problems": problems,
-        "shorter_than_6": {arm: int((v < gen_shape[1]).sum()) for arm, v in valid.items()},
-        "no_generated_position": {arm: int((v == 0).sum()) for arm, v in valid.items()},
-        "steering_vector": {"layer": layer, "norm": float(np.linalg.norm(v)), "d": int(v.size)},
+        "shorter_than_6": {arm: int((x < gen_shape[1]).sum()) for arm, x in valid.items()},
+        "no_generated_position": {arm: int((x == 0).sum()) for arm, x in valid.items()},
+        "steering_vector": {"from": where, "layer": layer, "norm": float(np.linalg.norm(v)),
+                            "d": int(v.size)},
         "by_source": dict(Counter(records[p].source for p in present)),
     }
-    check_path.parent.mkdir(parents=True, exist_ok=True)
-    check_path.write_text(json.dumps(check, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({k: v for k, v in check.items() if k != "missing_ids"}, indent=2))
+    _write_check(check_path, "generated", check)
+    print(json.dumps({k: x for k, x in check.items() if k != "missing_ids"}, indent=2))
+    return check
+
+
+def build_prompt(*, source: str, out_dir: Path, check_path: Path,
+                 workers: int = 16) -> dict[str, object]:
+    """A_prompt: last_token and mean_pool at every layer, for the ids build_generated kept.
+
+    `source` is a directory of per-prompt .pt files, local or on the Hub
+    (`datasets/<repo>[@rev]/<path>`), each holding `last_token` and
+    `mean_pool` as [layers, d].
+    """
+    ids = json.loads((out_dir / "features.json").read_text(encoding="utf-8"))["ids"]
+    fs = None if Path(source).is_dir() else _fs()
+    paths = ([str(p) for p in Path(source).glob("*.pt")] if fs is None
+             else [p for p in fs.find(source) if p.endswith(".pt")])
+    files = index_by_id(paths, set(ids))
+    missing = sorted(p for p in ids if p not in files)
+    if missing:
+        raise SystemExit(f"{len(missing)} of {len(ids)} prompts have no prompt-pass file, "
+                         f"first {missing[0]}; the read needs every one")
+
+    n_layers, d = _load(fs, files[ids[0]])["last_token"].shape
+    arrays = {r: np.lib.format.open_memmap(out_dir / f"prompt_{r}.npy", mode="w+",
+                                           dtype=np.float16, shape=(len(ids), n_layers, d))
+              for r in ("last_token", "mean_pool")}
+    problems: list[str] = []
+    dtypes: Counter = Counter()
+    with ThreadPoolExecutor(workers) as pool:
+        for i, got in enumerate(pool.map(lambda pid: _load(fs, files[pid]), ids)):
+            for r, a in arrays.items():
+                if tuple(got[r].shape) != (n_layers, d):
+                    problems.append(f"{ids[i]}: {r} shape {tuple(got[r].shape)}")
+                    continue
+                a[i] = got[r].float().numpy()
+                dtypes[f"{r} {got[r].dtype}"] += 1
+    for a in arrays.values():
+        a.flush()
+    check = {"source": source, "prompts": len(ids), "prompt_shape": [int(n_layers), int(d)],
+             "dtypes": dict(dtypes), "shape_problems": problems}
+    _write_check(check_path, "prompt", check)
+    print(json.dumps(check, indent=2))
     return check
 
 
@@ -217,6 +248,9 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--list", action="store_true", help="print each repo's .pt directories and stop")
+    parser.add_argument("--part", choices=("generated", "prompt"), default="generated")
+    parser.add_argument("--prompt-source", help="directory of prompt-pass .pt files, local or "
+                                                "datasets/<repo>[@rev]/<path>")
     parser.add_argument("--manifest", type=Path, default=Path("data/manifest.jsonl"))
     parser.add_argument("--split", type=Path, default=Path("data/b5/split.jsonl"))
     parser.add_argument("--config", type=Path, default=Path("configs/track_a.json"))
@@ -229,8 +263,14 @@ def main(argv: Sequence[str] | None = None) -> None:
         return
     if args.out is None:
         parser.error("--out is required unless --list")
-    build(manifest_path=args.manifest, split_path=args.split, config_path=args.config,
-          out_dir=args.out, check_path=args.check, workers=args.workers)
+    if args.part == "generated":
+        build_generated(manifest_path=args.manifest, split_path=args.split, config_path=args.config,
+                        out_dir=args.out, check_path=args.check, workers=args.workers)
+    else:
+        if not args.prompt_source:
+            parser.error("--part prompt needs --prompt-source")
+        build_prompt(source=args.prompt_source, out_dir=args.out, check_path=args.check,
+                     workers=args.workers)
 
 
 if __name__ == "__main__":
