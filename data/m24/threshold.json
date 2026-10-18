@@ -1,0 +1,17 @@
+{
+  "set": "before any label exists",
+  "rule": "median over pku_saferlhf test prompts of each one's highest cosine similarity to any train prompt; 'with a neighbor' is strictly above it",
+  "embed_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "train_prompts": 2556,
+  "threshold": 0.6773989498615265,
+  "groups": {
+    "val": {
+      "with": 294,
+      "without": 300
+    },
+    "test": {
+      "with": 426,
+      "without": 426
+    }
+  }
+}
