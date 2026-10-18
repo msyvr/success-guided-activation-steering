@@ -67,7 +67,10 @@ def test_unclustered_prompts_are_their_own_cluster_and_keep_their_split():
 
 def test_committed_split_is_reproduced(tmp_path):
     summary = prepare(manifest_path=MANIFEST, clusters_path=CLUSTERS, out_dir=tmp_path)
-    assert (tmp_path / "split.jsonl").read_bytes() == SPLIT.read_bytes()
+    # Compared by line: a Windows checkout may rewrite the committed file's
+    # line endings.
+    redrawn = (tmp_path / "split.jsonl").read_text(encoding="utf-8").splitlines()
+    assert redrawn == SPLIT.read_text(encoding="utf-8").splitlines()
     assert summary["n_clusters_spanning_before"] == 141
     assert summary["n_prompts_moved"] == 189
 
