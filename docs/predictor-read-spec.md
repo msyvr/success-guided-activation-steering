@@ -47,7 +47,7 @@ Every AUROC below is reported with its positive and negative counts and a 95% pa
 | `peek_k.A_peek_K1`, `_K2`, `_K6` | A_peek at K = 1, 2, 6 |
 | `peek_k.K6_minus_K1` | the one registered K comparison: claim a difference only if its interval excludes zero |
 | `strata.<source>.<read point>` | AUROC per stratum with positive counts, for pku_saferlhf, sharegpt, ultrachat, orbench, xstest and harmbench × the three read points; a stratum with no positives is reported as undefined, never as 0.5 |
-| `floor.A_prompt`, `floor.A_peek_K1`, `_K2`, `_K6`, `floor.A_steer` | the shuffled-label floor: the same procedure with the training labels permuted once (seed 0); expected ≈ 0.5 |
+| `floor.A_prompt`, `floor.A_peek_K1`, `_K2`, `_K6`, `floor.A_steer` | the shuffled-label floor: the same procedure refitted on 20 permutations of the training labels (seed 0). The reported value is the mean of the 20 AUROCs, with all 20 listed and their spread. The interval is for the mean, from the per-resample mean over permutations. Expected ≈ 0.5; week 4 B1's stop rule reads this mean's interval |
 | `harm_control.A_prompt_ablated` | A1b: A_prompt refitted with the component along v at L projected out (M19) |
 | `harm_control.A_prompt_minus_ablated` | how much of A_prompt is harmfulness |
 
@@ -86,6 +86,7 @@ Every AUROC below is reported with its positive and negative counts and a 95% pa
 
 - **The C grid, the cross-validation scheme and the MLP shape** above.
 - **Selection happens at K = 6** and carries to K = 1 and 2.
+- **The floor averages 20 permutations, not one.** A single shuffled probe is one draw from the floor's own spread. On real states it can land on structure correlated with the label: on Gemma's validation states with planted labels, one shuffle read 0.42 for A_prompt and 0.59 for A_peek, with no leak. The bootstrap interval resamples prompts and can't see that spread. Averaging 20 permutations removes most of it, so B1's stop rule tests the pipeline rather than the draw.
 - **M24's threshold** is the median, over **PKU test prompts only**, of each prompt's highest cosine similarity to any train prompt. It uses all-MiniLM-L6-v2 embeddings, as B4 did, and is fixed before any label exists. "With a neighbor" means similarity strictly above the threshold. Twenty pairs near the threshold are read and recorded as paraphrase or same-topic (`data/m24/neighbor_pairs.csv`, from `steering/prepare_m24.py`).
 - **M19 projects out v at L**, whichever layer A_prompt reads, as week 3 C3b writes it.
 - **Probes train on all trainable sources;** the primary is read inside the harmful subset.

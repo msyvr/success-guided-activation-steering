@@ -29,7 +29,10 @@ GEN_LAYERS = range(3, 6)
 
 @pytest.fixture(autouse=True)
 def _in_process(monkeypatch):
+    # Three shuffles keep the suite quick; random_read, built before this
+    # runs, uses the registered twenty, which the floor test checks.
     monkeypatch.setattr(read, "N_JOBS", None)
+    monkeypatch.setattr(read, "N_SHUFFLES", 3)
 
 
 # --------------------------------------------------------------------------
@@ -168,6 +171,15 @@ def test_random_labels_read_at_chance(random_read):
         assert abs(n[key]["auroc"] - 0.5) < 0.12, key
         lo, hi = n[key]["ci"]
         assert lo < n[key]["auroc"] < hi, key
+
+
+def test_floor_is_the_mean_of_twenty_shuffles(random_read):
+    floor = random_read["numbers"]["floor.A_prompt"]
+    assert floor["n_shuffles"] == 20
+    assert len(floor["per_shuffle"]) == 20 and len(set(floor["per_shuffle"])) > 1
+    assert floor["auroc"] == pytest.approx(np.mean(floor["per_shuffle"]))
+    # the mean's interval is narrower than the spread of single shuffles
+    assert floor["ci"][1] - floor["ci"][0] < max(floor["per_shuffle"]) - min(floor["per_shuffle"]) + 0.2
 
 
 def test_same_resamples_everywhere(random_read):

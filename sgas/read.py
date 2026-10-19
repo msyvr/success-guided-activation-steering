@@ -33,6 +33,7 @@ and the bookkeeping are numpy only.
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterable, Mapping, Sequence
@@ -55,6 +56,8 @@ MLP_HIDDEN = 256
 #: Worker processes for the CV search; None runs in-process.
 N_JOBS: int | None = -1
 N_SIMILARITY_BINS = 5
+#: Label permutations averaged into the shuffled-label floor.
+N_SHUFFLES = 20
 
 
 # --------------------------------------------------------------------------
@@ -396,7 +399,8 @@ class _Fits:
         self.features, self.inputs, self.train = features, inputs, train
         self.groups = [inputs.cluster_of[p] for p in train]
         y = np.array([inputs.labels[p] for p in train], dtype=np.int64)
-        self.y = {"true": y, "shuffled": np.random.default_rng(inputs.seed).permutation(y)}
+        rng = np.random.default_rng(inputs.seed)
+        self.y = {"true": y, **{f"shuffled{s}": rng.permutation(y) for s in range(N_SHUFFLES)}}
         self._cache: dict[tuple, Scorer] = {}
 
     def states(self, config: Config, ids: Sequence[str], ablate: bool) -> np.ndarray:
@@ -554,8 +558,31 @@ def run_read(features: ArrayFeatures, inputs: ReadInputs) -> dict[str, object]:
             else:
                 put(key, score[rp], src == s)
 
+    # The floor is the mean over N_SHUFFLES permutations of the training labels.
+    # One shuffle is one draw from the floor's own spread: on real states a
+    # single shuffled probe can land on structure correlated with the label
+    # and read well off 0.5 with no leak, and the bootstrap interval, which
+    # resamples prompts, does not see that spread. The interval here is of
+    # the mean, from the per-resample mean over shuffles.
+    m = harmful.astype(np.float64)
     for name in ("A_prompt", "A_peek_K1", "A_peek_K2", "A_peek_K6", "A_steer"):
-        put(f"floor.{name}", fits.scores(configs[name], evaluated, labels="shuffled"), harmful)
+        per_shuffle, shuffle_draws = [], []
+        for s in range(N_SHUFFLES):
+            scores = fits.scores(configs[name], evaluated, labels=f"shuffled{s}")
+            per_shuffle.append(float(weighted_auroc(scores, y, w_point * m)[0]))
+            shuffle_draws.append(weighted_auroc(scores, y, w_boot * m))
+        with np.errstate(invalid="ignore"), warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            mean_draws = np.nanmean(np.vstack(shuffle_draws), axis=0)
+            mean = float(np.nanmean(per_shuffle))
+        numbers[f"floor.{name}"] = {
+            "auroc": None if np.isnan(mean) else mean,
+            "n_shuffles": N_SHUFFLES,
+            "per_shuffle": per_shuffle,
+            "shuffle_sd": float(np.nanstd(per_shuffle)),
+            "n_pos": int((y[harmful] == 1).sum()), "n_neg": int((y[harmful] == 0).sum()),
+            **_interval(mean_draws),
+        }
 
     put("harm_control.A_prompt_ablated", fits.scores(configs["A_prompt"], evaluated, ablate=True),
         harmful)
