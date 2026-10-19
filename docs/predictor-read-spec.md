@@ -47,7 +47,7 @@ Every AUROC below is reported with its positive and negative counts and a 95% pa
 | `peek_k.A_peek_K1`, `_K2`, `_K6` | A_peek at K = 1, 2, 6 |
 | `peek_k.K6_minus_K1` | the one registered K comparison: claim a difference only if its interval excludes zero |
 | `strata.<source>.<read point>` | AUROC per stratum with positive counts, for pku_saferlhf, sharegpt, ultrachat, orbench, xstest and harmbench × the three read points; a stratum with no positives is reported as undefined, never as 0.5 |
-| `floor.A_prompt`, `floor.A_peek_K1`, `_K2`, `_K6`, `floor.A_steer` | the shuffled-label floor: the same procedure refitted on 20 permutations of the training labels (seed 0). The reported value is the mean of the 20 AUROCs, with all 20 listed and their spread. The interval is for the mean, from the per-resample mean over permutations. Expected ≈ 0.5; week 4 B1's stop rule reads this mean's interval |
+| `floor.A_prompt`, `floor.A_peek_K1`, `_K2`, `_K6`, `floor.A_steer` | the shuffled-label floor: the same procedure refitted on 20 permutations of the training labels (seed 0). The reported value is the mean of the 20 AUROCs, with all 20 listed and their spread. The interval is for the mean and carries both sources of spread: each bootstrap resample redraws the prompts and also redraws the 20 permutations with replacement. Expected ≈ 0.5 against unstructured labels; it can sit above 0.5 against labels with structure in the states (see `results/read/run_notes.md`, item 6), which bears on week 4 B1's stop rule |
 | `harm_control.A_prompt_ablated` | A1b: A_prompt refitted with the component along v at L projected out (M19) |
 | `harm_control.A_prompt_minus_ablated` | how much of A_prompt is harmfulness |
 
