@@ -570,8 +570,12 @@ def run_read(features: ArrayFeatures, inputs: ReadInputs) -> dict[str, object]:
     # single shuffled probe can land on structure correlated with the label
     # and read well off 0.5 with no leak, and the bootstrap interval, which
     # resamples prompts, does not see that spread. The interval here is of
-    # the mean, from the per-resample mean over shuffles.
+    # the mean and carries both sources: each resample redraws the prompts
+    # and also redraws the N_SHUFFLES permutations it averages, with
+    # replacement, from a generator of its own so the shared prompt
+    # resamples are untouched.
     m = harmful.astype(np.float64)
+    shuffle_rng = np.random.default_rng([inputs.seed, 1])
     for name in ("A_prompt", "A_peek_K1", "A_peek_K2", "A_peek_K6", "A_steer"):
         per_shuffle, shuffle_draws = [], []
         for s in range(N_SHUFFLES):
@@ -580,7 +584,10 @@ def run_read(features: ArrayFeatures, inputs: ReadInputs) -> dict[str, object]:
             shuffle_draws.append(weighted_auroc(scores, y, w_boot * m))
         with np.errstate(invalid="ignore"), warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
-            mean_draws = np.nanmean(np.vstack(shuffle_draws), axis=0)
+            by_shuffle = np.vstack(shuffle_draws)                 # [shuffles, resamples]
+            n_res = by_shuffle.shape[1]
+            pick = shuffle_rng.integers(0, N_SHUFFLES, size=(n_res, N_SHUFFLES))
+            mean_draws = np.nanmean(by_shuffle[pick, np.arange(n_res)[:, None]], axis=1)
             mean = float(np.nanmean(per_shuffle))
         numbers[f"floor.{name}"] = {
             "auroc": None if np.isnan(mean) else mean,
