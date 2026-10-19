@@ -213,6 +213,8 @@ def build_prompt(*, source: str, out_dir: Path, check_path: Path,
     `mean_pool` as [layers, d].
     """
     ids = json.loads((out_dir / "features.json").read_text(encoding="utf-8"))["ids"]
+    if (Path(source) / "ids.json").exists():
+        return _build_prompt_from_arrays(Path(source), out_dir, ids, check_path)
     fs = None if Path(source).is_dir() else _fs()
     paths = ([str(p) for p in Path(source).glob("*.pt")] if fs is None
              else [p for p in fs.find(source) if p.endswith(".pt")])
@@ -244,6 +246,48 @@ def build_prompt(*, source: str, out_dir: Path, check_path: Path,
     meta_path.write_text(json.dumps(meta) + "\n", encoding="utf-8")
     check = {"source": source, "prompts": len(ids), "prompt_shape": [int(n_layers), int(d)],
              "dtypes": dict(dtypes), "shape_problems": problems}
+    _write_check(check_path, "prompt", check)
+    print(json.dumps(check, indent=2))
+    return check
+
+
+def _build_prompt_from_arrays(source: Path, out_dir: Path, ids: list[str],
+                              check_path: Path) -> dict[str, object]:
+    """The prompt pass's own format (steering/run_prompt_pass.py): arrays plus ids.json.
+
+    Only the rows for `ids` -- train and val -- are copied into the read's cache.
+    """
+    src_ids = json.loads((source / "ids.json").read_text(encoding="utf-8"))
+    meta = json.loads((source / "meta.json").read_text(encoding="utf-8"))
+    done = np.load(source / "done.npy")
+    if not meta.get("complete") or not done.all():
+        raise SystemExit(f"{source} is an incomplete prompt pass")
+    row = {pid: i for i, pid in enumerate(src_ids)}
+    missing = [p for p in ids if p not in row]
+    if missing:
+        raise SystemExit(f"{len(missing)} prompts are not in the prompt pass, first {missing[0]}")
+    take = np.array([row[p] for p in ids])
+    shapes, finite = {}, True
+    for r in ("last_token", "mean_pool"):
+        src = np.load(source / f"{r}.npy", mmap_mode="r")
+        dst = np.lib.format.open_memmap(out_dir / f"prompt_{r}.npy", mode="w+", dtype=np.float16,
+                                        shape=(len(ids), *src.shape[1:]))
+        for i in range(0, len(ids), 256):
+            dst[i:i + 256] = src[take[i:i + 256]]
+            finite &= bool(np.isfinite(np.asarray(dst[i:i + 256], dtype=np.float32)).all())
+        dst.flush()
+        shapes[r] = list(src.shape[1:])
+    features_meta = json.loads((out_dir / "features.json").read_text(encoding="utf-8"))
+    features_meta["prompt"] = f"{source} (prompt pass {meta['script_commit'][:12]}, {meta['device']})"
+    (out_dir / "features.json").write_text(json.dumps(features_meta) + "\n", encoding="utf-8")
+    check = {
+        "source": "rnar-sgas/activations gemma-2-2b-it/prompt-states",
+        "prompt_pass": {k: meta[k] for k in ("model_revision", "dtype", "device", "manifest_version",
+                                             "code_commit", "script_commit", "script_sha256",
+                                             "n_prompts", "finished")},
+        "copied": f"{len(ids)} train and val rows of {len(src_ids)}",
+        "prompt_shape": shapes, "all_finite": finite,
+    }
     _write_check(check_path, "prompt", check)
     print(json.dumps(check, indent=2))
     return check

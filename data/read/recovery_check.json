@@ -78,5 +78,31 @@
       "sharegpt": 701,
       "ultrachat": 679
     }
+  },
+  "prompt": {
+    "source": "rnar-sgas/activations gemma-2-2b-it/prompt-states",
+    "prompt_pass": {
+      "model_revision": "299a8560bedf22ed1c72a8a11e7dce4a7f9f51f8",
+      "dtype": "float16",
+      "device": "cuda",
+      "manifest_version": "sha256:370d5bd0da026d63ef64c5aba2e956c06105346db430f752845cecb156d3b1bc",
+      "code_commit": "37f5ff7fe609aa880b332a732ee56e99c998bdf6-dirty",
+      "script_commit": "47e8dc2cf67095426157add423211725681f8116",
+      "script_sha256": "b05d0f8910fdee91f8f63ef0008cf24ac03261f08108587b7810cadb85132b9e",
+      "n_prompts": 6650,
+      "finished": "2026-10-19T00:57:23.766868+00:00"
+    },
+    "copied": "3528 train and val rows of 6650",
+    "prompt_shape": {
+      "last_token": [
+        26,
+        2304
+      ],
+      "mean_pool": [
+        26,
+        2304
+      ]
+    },
+    "all_finite": true
   }
 }
