@@ -76,8 +76,9 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--kappa-pairs", default="placeholder")
     parser.add_argument("--n-resamples", type=int, default=N_RESAMPLES)
     parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--jobs", type=int, default=-1,
-                        help="parallel workers for the CV search; fewer if memory is short")
+    parser.add_argument("--jobs", type=int, default=6,
+                        help="parallel workers for the CV search (6 ran cleanly on a 16 GB "
+                             "laptop; all 16 thrashed); -1 for every core")
     parser.add_argument("--out", type=Path, default=None)
     args = parser.parse_args(argv)
 

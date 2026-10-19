@@ -31,4 +31,10 @@ Running notes from the placeholder validation runs, 18–19 Oct 2026, on Riyansh
    - the same states and shuffles scored against random labels: 0.492 ± 0.005.
 
    So a probe trained on permuted labels scores above chance against labels that are a structured function of the states, with no leak, and real labels are such a function. Week 4 B1's rule, "stop if the floor is above chance", could then fire on a clean pipeline. A comparison that would not: read the test floor against week 3 C2's validation floor, same procedure, rather than against 0.5. A train–test leak shows as test well above validation. **Not changed: B1 is the team's rule.**
-7. **Open:** whether to run the CV search in-process, with BLAS threads instead of worker processes, which would avoid the pool's memory copies and restarts. To be benchmarked once the planted run finishes, so it doesn't compete with it.
+7. **Worker processes against in-process fits, measured.** Three real configs, A_prompt L8 mean-pooled, A_peek L17 mean-to-K and A_steer L24: 6 workers 38 s, in-process with BLAS threads 77 s. The pool stays. The stalls came from memory pressure, other apps holding about 7 GB, and from sleep, not from the pool itself. **Fix:** `run_read --jobs` now defaults to 6, which ran cleanly; -1 still uses every core.
+
+## For the next long run
+
+- Plug the laptop in, and keep it awake: `powercfg /change standby-timeout-ac 0`, and `standby-timeout-dc 0` if it may be unplugged. Set both back afterwards.
+- Close Chrome and other heavy apps; about 7 GB free is enough for 6 workers.
+- Expect about 1 hour per validation run with the 20-shuffle floor: about 190 fits at 6–10 s, then about 3 minutes of bootstrap.
