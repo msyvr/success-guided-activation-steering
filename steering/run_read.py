@@ -131,6 +131,9 @@ def main(argv: Sequence[str] | None = None) -> None:
     )
     result = run_read(features, inputs)
     result["labels"] = label_name
+    result["prompt_features"] = meta.get("prompt", "unrecorded")
+    if str(result["prompt_features"]).startswith("PLACEHOLDER"):
+        print(result["prompt_features"])
     result["kappa_pairs"] = args.kappa_pairs
     if args.labels.startswith("placeholder-"):
         result["placeholder"] = ("labels are placeholders, not judge grades; these numbers "

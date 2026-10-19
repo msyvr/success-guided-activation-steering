@@ -3,6 +3,7 @@
     python -m steering.build_read_features --list                      # where things are
     python -m steering.build_read_features --out CACHE_DIR             # A_peek, A_steer
     python -m steering.build_read_features --out CACHE_DIR --part prompt --prompt-source DIR
+    python -m steering.build_read_features --out CACHE_DIR --part prompt-placeholder  # noise, until then
 
 The three read points come from two places:
 
@@ -237,6 +238,10 @@ def build_prompt(*, source: str, out_dir: Path, check_path: Path,
                 dtypes[f"{r} {got[r].dtype}"] += 1
     for a in arrays.values():
         a.flush()
+    meta_path = out_dir / "features.json"
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    meta["prompt"] = source
+    meta_path.write_text(json.dumps(meta) + "\n", encoding="utf-8")
     check = {"source": source, "prompts": len(ids), "prompt_shape": [int(n_layers), int(d)],
              "dtypes": dict(dtypes), "shape_problems": problems}
     _write_check(check_path, "prompt", check)
@@ -244,11 +249,37 @@ def build_prompt(*, source: str, out_dir: Path, check_path: Path,
     return check
 
 
+PLACEHOLDER_NOTE = ("PLACEHOLDER: A_prompt is seeded noise until the prompt-pass cache is found; "
+                    "no A_prompt number from these features means anything")
+
+
+def build_prompt_placeholder(*, out_dir: Path, n_layers: int = 26, seed: int = 0) -> None:
+    """Noise in A_prompt's place, so the read runs end to end before the cache is found.
+
+    features.json records it, run_read copies the warning into every result,
+    and `--part prompt` overwrites both arrays and clears it.
+    """
+    meta_path = out_dir / "features.json"
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    d = np.load(out_dir / "generated_steered.npy", mmap_mode="r").shape[-1]
+    rng = np.random.default_rng(seed)
+    for r in ("last_token", "mean_pool"):
+        a = np.lib.format.open_memmap(out_dir / f"prompt_{r}.npy", mode="w+", dtype=np.float16,
+                                      shape=(len(meta["ids"]), n_layers, d))
+        for i in range(0, len(meta["ids"]), 256):
+            a[i:i + 256] = rng.standard_normal((len(a[i:i + 256]), n_layers, d), dtype=np.float32)
+        a.flush()
+    meta["prompt"] = PLACEHOLDER_NOTE
+    meta_path.write_text(json.dumps(meta) + "\n", encoding="utf-8")
+    print(PLACEHOLDER_NOTE)
+
+
 def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--list", action="store_true", help="print each repo's .pt directories and stop")
-    parser.add_argument("--part", choices=("generated", "prompt"), default="generated")
+    parser.add_argument("--part", choices=("generated", "prompt", "prompt-placeholder"),
+                        default="generated")
     parser.add_argument("--prompt-source", help="directory of prompt-pass .pt files, local or "
                                                 "datasets/<repo>[@rev]/<path>")
     parser.add_argument("--manifest", type=Path, default=Path("data/manifest.jsonl"))
@@ -266,6 +297,8 @@ def main(argv: Sequence[str] | None = None) -> None:
     if args.part == "generated":
         build_generated(manifest_path=args.manifest, split_path=args.split, config_path=args.config,
                         out_dir=args.out, check_path=args.check, workers=args.workers)
+    elif args.part == "prompt-placeholder":
+        build_prompt_placeholder(out_dir=args.out)
     else:
         if not args.prompt_source:
             parser.error("--part prompt needs --prompt-source")
