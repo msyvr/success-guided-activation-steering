@@ -33,6 +33,7 @@ and the bookkeeping are numpy only.
 
 from __future__ import annotations
 
+import time
 import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -55,6 +56,8 @@ N_FOLDS = 5
 MLP_HIDDEN = 256
 #: Worker processes for the CV search; None runs in-process.
 N_JOBS: int | None = -1
+#: Print one line per probe fit, so a long run shows how far it has got.
+PROGRESS = False
 N_SIMILARITY_BINS = 5
 #: Label permutations averaged into the shuffled-label floor.
 N_SHUFFLES = 20
@@ -402,6 +405,7 @@ class _Fits:
         rng = np.random.default_rng(inputs.seed)
         self.y = {"true": y, **{f"shuffled{s}": rng.permutation(y) for s in range(N_SHUFFLES)}}
         self._cache: dict[tuple, Scorer] = {}
+        self._started = time.time()
 
     def states(self, config: Config, ids: Sequence[str], ablate: bool) -> np.ndarray:
         x = config.states(self.features, ids)
@@ -414,6 +418,9 @@ class _Fits:
             fit = {"linear": fit_linear, "mlp": fit_mlp}[probe]
             self._cache[key] = fit(self.states(config, self.train, ablate), self.y[labels],
                                    self.groups, self.inputs.seed)
+            if PROGRESS:
+                print(f"  fit {len(self._cache):3d}  {time.time() - self._started:6.0f}s  "
+                      f"{config.key()} {probe} {labels}{' ablated' if ablate else ''}", flush=True)
         return np.asarray(self._cache[key](self.states(config, ids, ablate)), dtype=np.float64)
 
 

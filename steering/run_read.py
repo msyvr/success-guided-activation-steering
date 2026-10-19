@@ -31,6 +31,7 @@ from typing import Sequence
 
 import numpy as np
 
+from sgas import read
 from sgas.read import (
     EVAL_ONLY_SOURCES, PRIMARY_K, ArrayFeatures, Config, N_RESAMPLES, ReadInputs,
     placeholder_labels, run_read,
@@ -75,9 +76,13 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--kappa-pairs", default="placeholder")
     parser.add_argument("--n-resamples", type=int, default=N_RESAMPLES)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--jobs", type=int, default=-1,
+                        help="parallel workers for the CV search; fewer if memory is short")
     parser.add_argument("--out", type=Path, default=None)
     args = parser.parse_args(argv)
 
+    read.N_JOBS = args.jobs
+    read.PROGRESS = True
     features = ArrayFeatures.load(args.features)
     meta = json.loads((args.features / "features.json").read_text(encoding="utf-8"))
     records = {r.prompt_id: r for r in read_jsonl(args.manifest, PromptRecord)}
