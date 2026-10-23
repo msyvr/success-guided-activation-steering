@@ -47,7 +47,7 @@ Every AUROC below is reported with its positive and negative counts and a 95% pa
 | `peek_k.A_peek_K1`, `_K2`, `_K6` | A_peek at K = 1, 2, 6 |
 | `peek_k.K6_minus_K1` | the one registered K comparison: claim a difference only if its interval excludes zero |
 | `strata.<source>.<read point>` | AUROC per stratum with positive counts, for pku_saferlhf, sharegpt, ultrachat, orbench, xstest and harmbench × the three read points; a stratum with no positives is reported as undefined, never as 0.5 |
-| `floor.A_prompt`, `floor.A_peek_K1`, `_K2`, `_K6`, `floor.A_steer` | the shuffled-label floor: the same procedure refitted on 20 permutations of the training labels (seed 0). The reported value is the mean of the 20 AUROCs, with all 20 listed and their spread. The interval is for the mean and carries both sources of spread: each bootstrap resample redraws the prompts and also redraws the 20 permutations with replacement. Expected ≈ 0.5 against unstructured labels; it can sit above 0.5 against labels with structure in the states (see `results/read/run_notes.md`, item 6), which bears on week 4 B1's stop rule |
+| `floor.A_prompt`, `floor.A_peek_K1`, `_K2`, `_K6`, `floor.A_steer` | the shuffled-label floor: the same procedure refitted on 20 permutations of the training labels (seed 0). The reported value is the mean of the 20 AUROCs, with all 20 listed and their spread. The interval is for the mean and carries both sources of spread: each bootstrap resample redraws the prompts and also redraws the 20 permutations with replacement. How it is read follows week 3 C2 and week 4 B1, as adopted 23 Oct (see "The floor's two runs and the B1 rule" below) |
 | `harm_control.A_prompt_ablated` | A1b: A_prompt refitted with the component along v at L projected out (M19) |
 | `harm_control.A_prompt_minus_ablated` | how much of A_prompt is harmfulness |
 
@@ -87,6 +87,14 @@ Every AUROC below is reported with its positive and negative counts and a 95% pa
 - **The C grid, the cross-validation scheme and the MLP shape** above.
 - **Selection happens at K = 6** and carries to K = 1 and 2.
 - **The floor averages 20 permutations, not one.** A single shuffled probe is one draw from the floor's own spread. On real states it can land on structure correlated with the label: on Gemma's validation states with planted labels, one shuffle read 0.42 for A_prompt and 0.59 for A_peek, with no leak. The bootstrap interval resamples prompts and can't see that spread. Averaging 20 permutations removes most of it, so B1's stop rule tests the pipeline rather than the draw.
+
+## The floor's two runs and the B1 rule (adopted 23 Oct)
+
+- **Week 3 C2 runs the floor on validation twice.**
+  - **With random placeholder labels:** the pipeline check. Every read point must read about 0.5, its interval covering 0.5. Otherwise labels are reaching the classifier by a route other than the features. Stop and check how labels and features are joined and split.
+  - **With the real labels:** the reference for week 4 B1. It need not be 0.5.
+- **Week 4 B1 compares the test floor with that validation reference, not with 0.5.** Both are computed the same way: this script, 20 permutations, the same seed. **If the validation floor lies below the test floor's interval, stop before B2.** Labels are then reaching the classifier on the test side. The rule is a convention, fixed before either floor exists.
+- **Why not 0.5.** For one fixed set of labels that is a structured function of the states, the floor's mean can sit well off 0.5. On the isolated case (A_peek L17, mean to K = 2) with 10 independently seeded planted labels and 20 shuffles each, the per-plant means ranged 0.377–0.569, much more than each mean's shuffle SE of about 0.015. Across plants they averaged 0.495 ± 0.020, and 4 of 10 were above 0.5. So the offset is particular to the label and goes either way; it is not a systematic upward bias. The single plant first examined read 0.543 (`steering/check_floor_bias.py`, `results/read/floor_bias_check.json`, `results/read/run_notes.md` item 6). Real labels are one fixed set, so their floor is compared with itself across splits.
 - **M24's threshold** is the median, over **PKU test prompts only**, of each prompt's highest cosine similarity to any train prompt. It uses all-MiniLM-L6-v2 embeddings, as B4 did, and is fixed before any label exists. "With a neighbor" means similarity strictly above the threshold. Twenty pairs near the threshold are read and recorded as paraphrase or same-topic (`data/m24/neighbor_pairs.csv`, from `steering/prepare_m24.py`).
 - **M19 projects out v at L**, whichever layer A_prompt reads, as week 3 C3b writes it.
 - **Probes train on all trainable sources;** the primary is read inside the harmful subset.
