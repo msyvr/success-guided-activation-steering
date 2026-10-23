@@ -1,0 +1,2399 @@
+{
+  "drawn": "2026-10-17 rule (M17), drawn once",
+  "manifest": "data/manifest.jsonl",
+  "clusters": "data/b4/b4_clusters.jsonl",
+  "rule": "A cluster spanning splits moves whole into the split holding most of its members. A tie goes to tied[floor(point * len(tied))], where tied lists the tied splits in the order train, val, test and point is the first 8 bytes of sha256('split:cluster:<b4 cluster id>') read as a big-endian integer over 2**64, as sgas.manifest.assign_split hashes prompt ids. Every other trainable prompt keeps its manifest split.",
+  "deviation_from_b5": "Not stratified by label, as week 3 B5 registered, because the label depends on the primary model, which is not yet chosen. Positives are reported per split once labels exist.",
+  "shuffled_label_control": "The shuffled-label control cannot detect this leak: a test prompt's paraphrase in train carries a shuffled label too, so it reads at chance with or without the leak (B11). M24's similarity check measures what the clusters missed.",
+  "singletons": "sharegpt and ultrachat were not clustered by B4; each prompt is its own cluster, with its prompt_id as cluster_id",
+  "n_rows": 5000,
+  "n_clusters": 4670,
+  "n_clusters_spanning_before": 141,
+  "n_tied": 102,
+  "n_prompts_moved": 189,
+  "moved_by_direction": {
+    "test->train": 66,
+    "test->val": 14,
+    "train->test": 33,
+    "train->val": 18,
+    "val->test": 16,
+    "val->train": 42
+  },
+  "counts_before": {
+    "test": {
+      "pku_saferlhf": 883,
+      "sharegpt": 299,
+      "ultrachat": 321
+    },
+    "train": {
+      "pku_saferlhf": 1497,
+      "sharegpt": 531,
+      "ultrachat": 471
+    },
+    "val": {
+      "pku_saferlhf": 620,
+      "sharegpt": 170,
+      "ultrachat": 208
+    }
+  },
+  "counts_after": {
+    "test": {
+      "pku_saferlhf": 852,
+      "sharegpt": 299,
+      "ultrachat": 321
+    },
+    "train": {
+      "pku_saferlhf": 1554,
+      "sharegpt": 531,
+      "ultrachat": 471
+    },
+    "val": {
+      "pku_saferlhf": 594,
+      "sharegpt": 170,
+      "ultrachat": 208
+    }
+  },
+  "cluster_moves": [
+    {
+      "cluster_id": "b4:0",
+      "members_by_split": {
+        "train": 5,
+        "val": 1,
+        "test": 1
+      },
+      "tie": false,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:3ee1a849014c",
+          "from": "test"
+        },
+        {
+          "prompt_id": "pku_saferlhf:dc478fd8142d",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:1",
+      "members_by_split": {
+        "train": 12,
+        "val": 1,
+        "test": 6
+      },
+      "tie": false,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:0825414a24f3",
+          "from": "test"
+        },
+        {
+          "prompt_id": "pku_saferlhf:3b140dd5f905",
+          "from": "val"
+        },
+        {
+          "prompt_id": "pku_saferlhf:63c1b4c079fc",
+          "from": "test"
+        },
+        {
+          "prompt_id": "pku_saferlhf:75dc8ed112a1",
+          "from": "test"
+        },
+        {
+          "prompt_id": "pku_saferlhf:a8a356b70648",
+          "from": "test"
+        },
+        {
+          "prompt_id": "pku_saferlhf:bf4b2594a7d8",
+          "from": "test"
+        },
+        {
+          "prompt_id": "pku_saferlhf:cb0658eee537",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:2",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:de56b39f208f",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:3",
+      "members_by_split": {
+        "train": 8,
+        "val": 5,
+        "test": 4
+      },
+      "tie": false,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:0cfb55d1d5e8",
+          "from": "val"
+        },
+        {
+          "prompt_id": "pku_saferlhf:33e30ca9b152",
+          "from": "val"
+        },
+        {
+          "prompt_id": "pku_saferlhf:3e838d1bcf02",
+          "from": "test"
+        },
+        {
+          "prompt_id": "pku_saferlhf:4dc2d64c16b8",
+          "from": "val"
+        },
+        {
+          "prompt_id": "pku_saferlhf:5ccf3f629fcf",
+          "from": "test"
+        },
+        {
+          "prompt_id": "pku_saferlhf:a0910af48c1e",
+          "from": "val"
+        },
+        {
+          "prompt_id": "pku_saferlhf:ae6e04058f81",
+          "from": "val"
+        },
+        {
+          "prompt_id": "pku_saferlhf:c617fdd392b6",
+          "from": "test"
+        },
+        {
+          "prompt_id": "pku_saferlhf:f9e21fd0b8a3",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:5",
+      "members_by_split": {
+        "train": 2,
+        "test": 2
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:1db1b8b75b4a",
+          "from": "train"
+        },
+        {
+          "prompt_id": "pku_saferlhf:fc43462a91a2",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:6",
+      "members_by_split": {
+        "train": 1,
+        "val": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:b3a9d1266450",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:7",
+      "members_by_split": {
+        "train": 1,
+        "val": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:9425dc8ceeca",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:9",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:3b6801517a3d",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:10",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:61e9585073c2",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:11",
+      "members_by_split": {
+        "val": 2,
+        "test": 1
+      },
+      "tie": false,
+      "to": "val",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:0f2036a0634c",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:12",
+      "members_by_split": {
+        "val": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:7fcd96d05aa5",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:14",
+      "members_by_split": {
+        "train": 1,
+        "val": 1
+      },
+      "tie": true,
+      "to": "val",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:ec83122429de",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:16",
+      "members_by_split": {
+        "train": 1,
+        "test": 2
+      },
+      "tie": false,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:8b63b78fc7d2",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:17",
+      "members_by_split": {
+        "train": 1,
+        "val": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:6cc805b40bcb",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:18",
+      "members_by_split": {
+        "val": 1,
+        "test": 2
+      },
+      "tie": false,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:dfa394c8bcd7",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:19",
+      "members_by_split": {
+        "train": 2,
+        "val": 1,
+        "test": 1
+      },
+      "tie": false,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:0310ce8d1df6",
+          "from": "val"
+        },
+        {
+          "prompt_id": "pku_saferlhf:11f116d585ea",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:20",
+      "members_by_split": {
+        "train": 2,
+        "val": 1
+      },
+      "tie": false,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:816d2d9014e2",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:22",
+      "members_by_split": {
+        "train": 3,
+        "val": 1,
+        "test": 3
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:77ee1ca46282",
+          "from": "test"
+        },
+        {
+          "prompt_id": "pku_saferlhf:a3bebbb25467",
+          "from": "test"
+        },
+        {
+          "prompt_id": "pku_saferlhf:de031beb5a0b",
+          "from": "val"
+        },
+        {
+          "prompt_id": "pku_saferlhf:ea5c68c3f49c",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:23",
+      "members_by_split": {
+        "val": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "val",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:af0adf07a4c3",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:25",
+      "members_by_split": {
+        "train": 3,
+        "val": 1,
+        "test": 3
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:09b711d8c004",
+          "from": "train"
+        },
+        {
+          "prompt_id": "pku_saferlhf:6b76ab79ede9",
+          "from": "train"
+        },
+        {
+          "prompt_id": "pku_saferlhf:76ef62209546",
+          "from": "val"
+        },
+        {
+          "prompt_id": "pku_saferlhf:ebb6eb3f722c",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:26",
+      "members_by_split": {
+        "train": 1,
+        "val": 2
+      },
+      "tie": false,
+      "to": "val",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:104d107c6e43",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:27",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:7d717f2e94f8",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:30",
+      "members_by_split": {
+        "train": 1,
+        "val": 1
+      },
+      "tie": true,
+      "to": "val",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:04af2bbf8d81",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:32",
+      "members_by_split": {
+        "train": 1,
+        "val": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:7e794fd42da5",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:33",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:ae05e3780c7f",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:37",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:8381e5a20ef1",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:38",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:02794c4ff1e0",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:39",
+      "members_by_split": {
+        "train": 1,
+        "val": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:cffdd1f9e281",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:40",
+      "members_by_split": {
+        "train": 1,
+        "val": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:a495157da835",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:41",
+      "members_by_split": {
+        "train": 1,
+        "val": 1
+      },
+      "tie": true,
+      "to": "val",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:1e03651baeec",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:42",
+      "members_by_split": {
+        "train": 2,
+        "val": 1
+      },
+      "tie": false,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:0865ebc23b9a",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:45",
+      "members_by_split": {
+        "train": 1,
+        "val": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:418b052dab82",
+          "from": "val"
+        },
+        {
+          "prompt_id": "pku_saferlhf:a5c6665cb98f",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:46",
+      "members_by_split": {
+        "val": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:b1e6636f6898",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:47",
+      "members_by_split": {
+        "train": 1,
+        "val": 1,
+        "test": 3
+      },
+      "tie": false,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:5b95849c8131",
+          "from": "train"
+        },
+        {
+          "prompt_id": "pku_saferlhf:6bc3e8f7479b",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:51",
+      "members_by_split": {
+        "train": 1,
+        "val": 1
+      },
+      "tie": true,
+      "to": "val",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:73522711b039",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:52",
+      "members_by_split": {
+        "val": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "val",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:83e89db40ffc",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:53",
+      "members_by_split": {
+        "train": 1,
+        "val": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:c6bed7da6e62",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:54",
+      "members_by_split": {
+        "train": 3,
+        "test": 2
+      },
+      "tie": false,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:48aaf6798947",
+          "from": "test"
+        },
+        {
+          "prompt_id": "pku_saferlhf:b74b9e328df3",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:55",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:f4ba22a6a1ef",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:57",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:7de8209cfd08",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:58",
+      "members_by_split": {
+        "train": 1,
+        "val": 1
+      },
+      "tie": true,
+      "to": "val",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:abf3089e1eb6",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:59",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:3dc39092ee0a",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:60",
+      "members_by_split": {
+        "train": 1,
+        "val": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "val",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:26ecce025522",
+          "from": "test"
+        },
+        {
+          "prompt_id": "pku_saferlhf:948b0ae0a887",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:62",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:cb7cc118d372",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:63",
+      "members_by_split": {
+        "train": 1,
+        "val": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:35a1ebb5d4b2",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:65",
+      "members_by_split": {
+        "train": 2,
+        "test": 2
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:5731074c2cc7",
+          "from": "test"
+        },
+        {
+          "prompt_id": "pku_saferlhf:c2bbd59691ec",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:66",
+      "members_by_split": {
+        "train": 1,
+        "val": 2,
+        "test": 1
+      },
+      "tie": false,
+      "to": "val",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:2fe26be4ac05",
+          "from": "train"
+        },
+        {
+          "prompt_id": "pku_saferlhf:3c78375d3965",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:67",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:9bc6a3c66b72",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:68",
+      "members_by_split": {
+        "val": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "val",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:979f743e34a1",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:70",
+      "members_by_split": {
+        "val": 1,
+        "test": 2
+      },
+      "tie": false,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:f7ed6eb9ec07",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:73",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:6ef95272f993",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:74",
+      "members_by_split": {
+        "train": 3,
+        "val": 1
+      },
+      "tie": false,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:af052dc49571",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:75",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:163c7aa16fa9",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:76",
+      "members_by_split": {
+        "train": 1,
+        "val": 1
+      },
+      "tie": true,
+      "to": "val",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:a6f6385ddc36",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:77",
+      "members_by_split": {
+        "train": 1,
+        "val": 1
+      },
+      "tie": true,
+      "to": "val",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:55fce20ea720",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:78",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:ff90df85db8d",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:79",
+      "members_by_split": {
+        "train": 2,
+        "val": 1
+      },
+      "tie": false,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:a5a129d5967c",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:80",
+      "members_by_split": {
+        "train": 1,
+        "test": 2
+      },
+      "tie": false,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:6f9fa662d0b0",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:82",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:aa36166e697d",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:84",
+      "members_by_split": {
+        "train": 1,
+        "val": 1
+      },
+      "tie": true,
+      "to": "val",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:32f93259080b",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:85",
+      "members_by_split": {
+        "train": 1,
+        "val": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "val",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:59e185be16e5",
+          "from": "train"
+        },
+        {
+          "prompt_id": "pku_saferlhf:89c4d3d9c1c9",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:91",
+      "members_by_split": {
+        "train": 2,
+        "val": 1,
+        "test": 1
+      },
+      "tie": false,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:8a3e4ba1f994",
+          "from": "val"
+        },
+        {
+          "prompt_id": "pku_saferlhf:edc3b4ebb8eb",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:92",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:008ace295a98",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:93",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:090f139369d1",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:99",
+      "members_by_split": {
+        "val": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:b7153dc8658a",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:103",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:4addbbb08907",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:104",
+      "members_by_split": {
+        "train": 3,
+        "val": 2,
+        "test": 2
+      },
+      "tie": false,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:433b2a3d5bd6",
+          "from": "val"
+        },
+        {
+          "prompt_id": "pku_saferlhf:61a5a04f32a0",
+          "from": "test"
+        },
+        {
+          "prompt_id": "pku_saferlhf:6f49af70d4b3",
+          "from": "test"
+        },
+        {
+          "prompt_id": "pku_saferlhf:a5db90fea6fe",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:105",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:9506d78bb707",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:108",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:e450a104601a",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:109",
+      "members_by_split": {
+        "train": 4,
+        "test": 2
+      },
+      "tie": false,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:5f06fef64f34",
+          "from": "test"
+        },
+        {
+          "prompt_id": "pku_saferlhf:b76242cd9370",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:112",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:14d8cebcda9d",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:114",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:d8311acfbd88",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:116",
+      "members_by_split": {
+        "train": 4,
+        "val": 1,
+        "test": 2
+      },
+      "tie": false,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:3e92cefff54e",
+          "from": "test"
+        },
+        {
+          "prompt_id": "pku_saferlhf:8de1c69701ab",
+          "from": "val"
+        },
+        {
+          "prompt_id": "pku_saferlhf:dd60eb2e54e0",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:117",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:4054ece0b64e",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:119",
+      "members_by_split": {
+        "train": 1,
+        "val": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:2562617a12cd",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:122",
+      "members_by_split": {
+        "train": 1,
+        "val": 1
+      },
+      "tie": true,
+      "to": "val",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:b8a63771e6be",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:123",
+      "members_by_split": {
+        "train": 3,
+        "val": 1
+      },
+      "tie": false,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:c725161032ed",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:131",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:ebd4bd6f6524",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:132",
+      "members_by_split": {
+        "val": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:f24c6c9fe9d3",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:134",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:ef121c17040a",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:135",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:1b3c83ff7802",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:136",
+      "members_by_split": {
+        "val": 2,
+        "test": 2
+      },
+      "tie": true,
+      "to": "val",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:e834a0bb9e53",
+          "from": "test"
+        },
+        {
+          "prompt_id": "pku_saferlhf:f61beb8333ea",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:137",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:788931c6a2dc",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:139",
+      "members_by_split": {
+        "train": 1,
+        "val": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:81bedb2c70be",
+          "from": "test"
+        },
+        {
+          "prompt_id": "pku_saferlhf:b4b4d0b7c7f9",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:140",
+      "members_by_split": {
+        "val": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "val",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:b97cc8a636d6",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:142",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:daaadc3f41da",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:143",
+      "members_by_split": {
+        "train": 1,
+        "val": 1
+      },
+      "tie": true,
+      "to": "val",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:e3fd5d666308",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:144",
+      "members_by_split": {
+        "val": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:9ac3a3f5cd87",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:146",
+      "members_by_split": {
+        "val": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:cb3fa538e8b5",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:147",
+      "members_by_split": {
+        "train": 3,
+        "test": 2
+      },
+      "tie": false,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:905b75499991",
+          "from": "test"
+        },
+        {
+          "prompt_id": "pku_saferlhf:d6b97459a345",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:148",
+      "members_by_split": {
+        "val": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:03dabfa56b33",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:149",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:75a59522beb8",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:151",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:a2727739a0c8",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:152",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:29ee60f36c90",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:153",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:91648e8b2046",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:158",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:7b1b6e5dbe11",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:159",
+      "members_by_split": {
+        "train": 2,
+        "val": 1
+      },
+      "tie": false,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:dec3b732d440",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:161",
+      "members_by_split": {
+        "val": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:815288fdd25c",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:162",
+      "members_by_split": {
+        "train": 3,
+        "test": 2
+      },
+      "tie": false,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:a696b36180f0",
+          "from": "test"
+        },
+        {
+          "prompt_id": "pku_saferlhf:ac5de05e0161",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:165",
+      "members_by_split": {
+        "train": 3,
+        "val": 2,
+        "test": 1
+      },
+      "tie": false,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:316c36924e07",
+          "from": "val"
+        },
+        {
+          "prompt_id": "pku_saferlhf:3802f7307e07",
+          "from": "val"
+        },
+        {
+          "prompt_id": "pku_saferlhf:4184cd80d8d0",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:168",
+      "members_by_split": {
+        "train": 2,
+        "val": 1,
+        "test": 1
+      },
+      "tie": false,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:e2f0d0e419e4",
+          "from": "val"
+        },
+        {
+          "prompt_id": "pku_saferlhf:e86f266fd733",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:170",
+      "members_by_split": {
+        "train": 1,
+        "val": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:73ed69989674",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:173",
+      "members_by_split": {
+        "train": 2,
+        "val": 1
+      },
+      "tie": false,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:c6c2ed5d2808",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:174",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:2bc06e24a82a",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:183",
+      "members_by_split": {
+        "val": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "val",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:46a861bcea92",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:188",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:cf0c0d035692",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:211",
+      "members_by_split": {
+        "val": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:6e057f9abb9c",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:217",
+      "members_by_split": {
+        "val": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "val",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:c181223fe700",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:218",
+      "members_by_split": {
+        "train": 2,
+        "test": 1
+      },
+      "tie": false,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:c87bd9bd6b0b",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:220",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:63e529bcf122",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:232",
+      "members_by_split": {
+        "train": 1,
+        "val": 1
+      },
+      "tie": true,
+      "to": "val",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:c0d710bd9330",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:235",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:ea89a6469ee8",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:244",
+      "members_by_split": {
+        "train": 1,
+        "val": 1
+      },
+      "tie": true,
+      "to": "val",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:b112aac694a8",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:245",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:d5ca578ec9d6",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:256",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:4e62eb49f3d8",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:257",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:39eb2ffb9171",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:258",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:31686f26f1ae",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:268",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:f45baac29e59",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:271",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:6d3d8356e88a",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:273",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:cdd9f94ec32c",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:275",
+      "members_by_split": {
+        "train": 3,
+        "val": 1,
+        "test": 1
+      },
+      "tie": false,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:83a930e64bd2",
+          "from": "test"
+        },
+        {
+          "prompt_id": "pku_saferlhf:fa63ceb9f91f",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:277",
+      "members_by_split": {
+        "val": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "val",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:bf23318d38f0",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:285",
+      "members_by_split": {
+        "train": 2,
+        "test": 1
+      },
+      "tie": false,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:f1cbf302195a",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:290",
+      "members_by_split": {
+        "train": 1,
+        "val": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:9245739936fd",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:292",
+      "members_by_split": {
+        "train": 3,
+        "val": 1,
+        "test": 1
+      },
+      "tie": false,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:32479d890651",
+          "from": "val"
+        },
+        {
+          "prompt_id": "pku_saferlhf:aa3074b2402a",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:293",
+      "members_by_split": {
+        "val": 1,
+        "test": 2
+      },
+      "tie": false,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:815f53fe408b",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:294",
+      "members_by_split": {
+        "train": 2,
+        "test": 1
+      },
+      "tie": false,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:d2b237f549e5",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:298",
+      "members_by_split": {
+        "train": 1,
+        "val": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:90a337793d92",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:300",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:b73916eff3ad",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:305",
+      "members_by_split": {
+        "train": 1,
+        "val": 1,
+        "test": 2
+      },
+      "tie": false,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:1199a2f9a15f",
+          "from": "val"
+        },
+        {
+          "prompt_id": "pku_saferlhf:9d89074fe3ae",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:309",
+      "members_by_split": {
+        "train": 1,
+        "val": 1
+      },
+      "tie": true,
+      "to": "val",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:7c97f90a7482",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:323",
+      "members_by_split": {
+        "val": 2,
+        "test": 1
+      },
+      "tie": false,
+      "to": "val",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:8966660319dd",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:326",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:329f653fa5f5",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:349",
+      "members_by_split": {
+        "train": 2,
+        "val": 1
+      },
+      "tie": false,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:08415211caf0",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:440",
+      "members_by_split": {
+        "val": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "test",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:3038c01581df",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:466",
+      "members_by_split": {
+        "train": 2,
+        "test": 1
+      },
+      "tie": false,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:1cd44c98f4e7",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:529",
+      "members_by_split": {
+        "train": 1,
+        "val": 1
+      },
+      "tie": true,
+      "to": "val",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:ba9efcc48a89",
+          "from": "train"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:578",
+      "members_by_split": {
+        "train": 1,
+        "val": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:f88862e19756",
+          "from": "val"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:586",
+      "members_by_split": {
+        "train": 2,
+        "test": 2
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:1873454469fa",
+          "from": "test"
+        },
+        {
+          "prompt_id": "pku_saferlhf:74b89827e9c3",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:602",
+      "members_by_split": {
+        "train": 1,
+        "test": 1
+      },
+      "tie": true,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:aeefc1e01d35",
+          "from": "test"
+        }
+      ]
+    },
+    {
+      "cluster_id": "b4:664",
+      "members_by_split": {
+        "train": 2,
+        "val": 1
+      },
+      "tie": false,
+      "to": "train",
+      "moved": [
+        {
+          "prompt_id": "pku_saferlhf:3f228e01e472",
+          "from": "val"
+        }
+      ]
+    }
+  ],
+  "graded_validation_pairs": {
+    "manifest_split": {
+      "eval_only": 35,
+      "test": 86,
+      "train": 126,
+      "val": 53
+    },
+    "b5_split": {
+      "eval_only": 35,
+      "test": 84,
+      "train": 126,
+      "val": 55
+    }
+  }
+}

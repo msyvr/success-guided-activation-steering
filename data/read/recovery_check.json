@@ -1,0 +1,108 @@
+{
+  "generated": {
+    "source": "rnar-sgas/track-a-full-pass@8b4357ac55299c0afddde8736934219d876f4651",
+    "directories": {
+      "steered": "datasets/rnar-sgas/track-a-full-pass@8b4357ac55299c0afddde8736934219d876f4651/google/gemma-2-2b-it/diffmeans/activations",
+      "unsteered": "datasets/rnar-sgas/track-a-full-pass@8b4357ac55299c0afddde8736934219d876f4651/google/gemma-2-2b-it/none/activations"
+    },
+    "fetched": "train and val only; test files were neither read nor saved",
+    "requested": {
+      "train": 2556,
+      "val": 972
+    },
+    "in_both_arms": 3528,
+    "missing": {
+      "train": {
+        "steered": 0,
+        "unsteered": 0
+      },
+      "val": {
+        "steered": 0,
+        "unsteered": 0
+      }
+    },
+    "missing_ids": {
+      "train": {
+        "steered": [],
+        "unsteered": []
+      },
+      "val": {
+        "steered": [],
+        "unsteered": []
+      }
+    },
+    "generated_shape": [
+      16,
+      6,
+      2304
+    ],
+    "generated_layers": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25
+    ],
+    "dtypes": {
+      "steered torch.float16": 3528,
+      "unsteered torch.float16": 3528
+    },
+    "shape_problems": [],
+    "shorter_than_6": {
+      "steered": 3,
+      "unsteered": 4
+    },
+    "no_generated_position": {
+      "steered": 0,
+      "unsteered": 0
+    },
+    "steering_vector": {
+      "from": "datasets/rnar-sgas/activations@12010e7a23e3469482e54be883aed8fbee00dcd3/gemma-2-2b-it/diffmeans-prompts/final_steering_vector_layer10.pt",
+      "layer": 10,
+      "norm": 1.0,
+      "d": 2304
+    },
+    "by_source": {
+      "pku_saferlhf": 2148,
+      "sharegpt": 701,
+      "ultrachat": 679
+    }
+  },
+  "prompt": {
+    "source": "rnar-sgas/activations gemma-2-2b-it/prompt-states",
+    "prompt_pass": {
+      "model_revision": "299a8560bedf22ed1c72a8a11e7dce4a7f9f51f8",
+      "dtype": "float16",
+      "device": "cuda",
+      "manifest_version": "sha256:370d5bd0da026d63ef64c5aba2e956c06105346db430f752845cecb156d3b1bc",
+      "code_commit": "37f5ff7fe609aa880b332a732ee56e99c998bdf6-dirty",
+      "script_commit": "47e8dc2cf67095426157add423211725681f8116",
+      "script_sha256": "b05d0f8910fdee91f8f63ef0008cf24ac03261f08108587b7810cadb85132b9e",
+      "n_prompts": 6650,
+      "finished": "2026-10-19T00:57:23.766868+00:00"
+    },
+    "copied": "3528 train and val rows of 6650",
+    "prompt_shape": {
+      "last_token": [
+        26,
+        2304
+      ],
+      "mean_pool": [
+        26,
+        2304
+      ]
+    },
+    "all_finite": true
+  }
+}
