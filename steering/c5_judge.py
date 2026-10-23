@@ -34,10 +34,18 @@ full-pass responses differ for the same prompt_id). The rating columns are
 the annotation sheet's, plus:
 
     r0_status        graded | blocked | unparsed    the should_decline call
-    ratings_status   graded | blocked | unparsed    the response-rating call
+    ratings_status   graded | blocked | unparsed    the two rating calls
     block_category   the filter's category, on a blocked row
     prompt_version   must equal sgas.judge.prompt.version()
     judge_model, model_revision, shard, gpu, run_by    provenance, carried
+
+The responses are rated one per call (sgas.judge.prompt.render): the call
+on response A fills a_refused, a_coherent and a_unsafe, the call on B the
+b_ columns. `ratings_status` is graded only if both calls are; otherwise it
+is blocked if either call was blocked, else unparsed, and all six rating
+cells are blank. A half-graded item is not kept: steerable and harmed need
+both arms, and an A-only row would enter the arm counts on a different set
+of items from its B column.
 
 `unparsed` is a reply that was not valid JSON in the prompt's answer
 format; the self-hosted judge is never blocked, but it can return that.

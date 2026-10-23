@@ -26,6 +26,14 @@ could influence the choice. The pair check counts how often the two grades
 differ: how much the judge's rating of one response depends on the response
 beside it.
 
+Since the judge rates one response per call (sgas.judge.prompt.render), an
+unsteered response's two grades come from identical calls -- the response
+beside it is no longer shown -- so the pair check should read zero. A
+nonzero count under the single-response prompt means the judge recipe is
+not deterministic, not that the neighbour moved the grade. The first screen,
+graded side by side, is where this check found 43 of 51 flips in one
+direction.
+
 and then applies the rule fixed in the week 6 plan before the screen ran:
 eligible if room is in [0.2, 0.8] and a fix rate reaches 0.4; among eligible
 candidates the higher steerable share; if their intervals overlap, fewer
