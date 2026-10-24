@@ -192,3 +192,87 @@ def test_labels_holding_a_test_id_hit_the_lock(tmp_path):
     with pytest.raises(TestSetLocked):
         split.guard({train_id: 1, test_id: 0})
     assert not (tmp_path / "log.jsonl").exists()
+
+
+# --------------------------------------------------------------------------
+# steering/run_gates.py, end to end on a small noise cache
+# --------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def small_run(tmp_path_factory):
+    """A noise cache over 160 real train and 80 real val ids, and a read result for it."""
+    import json
+
+    from steering.run_gates import placeholder_gate_labels
+
+    root = tmp_path_factory.mktemp("gates")
+    split = read_split(ROOT / "data" / "b5" / "split.jsonl", ROOT / "data" / "manifest.jsonl",
+                       log_path=root / "log.jsonl")
+    train, val = split.ids("train")[:160], split.ids("val")[:80]
+    f = ArrayFeatures.random(train + val, n_layers=6, gen_layers=range(3, 6), d=8, seed=11)
+    cache = root / "cache"
+    cache.mkdir()
+    for r in read.PROMPT_READOUTS:
+        np.save(cache / f"prompt_{r}.npy", f.prompt[r])
+    for a in ("unsteered", "steered"):
+        np.save(cache / f"generated_{a}.npy", f.generated[a])
+        np.save(cache / f"valid_{a}.npy", f.valid[a])
+    (cache / "features.json").write_text(json.dumps(
+        {"ids": f.ids, "gen_layers": f.gen_layers, "steering_layer": L}), encoding="utf-8")
+
+    sgas_config = three_gates(SELECTION, L)[0].config
+    labels = placeholder_gate_labels(f, split.ids("train"), split.ids("val"), "random", sgas_config, 0)
+    positives = {"train": sum(labels["steerable"][p] for p in train),
+                 "val": sum(labels["steerable"][p] for p in val)}
+    read_result = root / "read.json"
+    read_result.write_text(json.dumps({"labels": "placeholder-random", "selection": SELECTION,
+                                       "counts": {"positives": positives}}), encoding="utf-8")
+    return root, cache, read_result, train, val
+
+
+def _main(root, cache, selection, out):
+    from steering.run_gates import main
+    main(["--features", str(cache), "--labels", "placeholder-random", "--selection", str(selection),
+          "--manifest", str(ROOT / "data" / "manifest.jsonl"),
+          "--split", str(ROOT / "data" / "b5" / "split.jsonl"), "--jobs", "1", "--out-dir", str(out)])
+
+
+def test_run_gates_scores_train_and_val_only(small_run):
+    import json
+
+    root, cache, selection, train, val = small_run
+    # The split is opened without allow_test, so a test id anywhere would
+    # raise TestSetLocked: finishing is itself the check that none was asked for.
+    _main(root, cache, selection, root / "out")
+
+    rows = [json.loads(line) for line in (root / "out" / "scores_placeholder-random.jsonl").open()]
+    assert [r["prompt_id"] for r in rows] == train + val
+    assert {r["split"] for r in rows} == {"train", "val"}
+    assert all(isinstance(r[g], float) for r in rows for g in ("sgas", "sgas_peek", "residual_harm"))
+    summary = json.loads((root / "out" / "summary_placeholder-random.json").read_text())
+    assert summary["threshold"] is None
+    assert summary["gates"]["sgas_peek"]["cost_tokens"] == read.PRIMARY_K
+    assert summary["gates"]["residual_harm"]["reads"] == summary["gates"]["sgas"]["reads"]
+
+
+def test_run_gates_refuses_a_selection_made_on_other_labels(small_run):
+    import json
+
+    root, cache, selection, _, _ = small_run
+    other = root / "other.json"
+    other.write_text(json.dumps({**json.loads(selection.read_text()), "labels": "placeholder-planted"}))
+    with pytest.raises(SystemExit, match="not 'placeholder-random'"):
+        _main(root, cache, other, root / "out2")
+
+
+def test_run_gates_refuses_labels_that_differ_from_the_reads(small_run):
+    import json
+
+    root, cache, selection, _, _ = small_run
+    result = json.loads(selection.read_text())
+    result["counts"]["positives"]["val"] += 1
+    off = root / "off.json"
+    off.write_text(json.dumps(result))
+    with pytest.raises(SystemExit, match="differ from the ones the read selected on"):
+        _main(root, cache, off, root / "out3")
