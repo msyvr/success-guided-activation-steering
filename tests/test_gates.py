@@ -1,0 +1,194 @@
+"""Tests for the three learned gates (week 5 Track A).
+
+On noise with random labels every gate must sit at chance; with labels
+planted in the states a gate reads, it must find them, and residual-harm,
+trained on a label planted along another direction, must not track SGAS.
+The rest pin the legal box, the score-only interface and the out-of-fold
+train scores.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+pytest.importorskip("sklearn")
+
+from sklearn.metrics import roc_auc_score  # noqa: E402
+
+from sgas import read  # noqa: E402
+from sgas.gate import (  # noqa: E402
+    Gate, GateLegalityError, GateSpec, check_legal, fit_gate, three_gates,
+)
+from sgas.read import ArrayFeatures, Config, placeholder_labels  # noqa: E402
+from sgas.split import TestSetLocked, read_split  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+L = 3
+SELECTION = {"A_prompt": {"layer": 2, "readout": "last_token"},
+             "A_peek": {"layer": 4, "readout": "state_at_k"}}
+
+
+@pytest.fixture(autouse=True)
+def _in_process(monkeypatch):
+    monkeypatch.setattr(read, "N_JOBS", None)
+
+
+@pytest.fixture(scope="module")
+def noise():
+    ids = [f"p{i:04d}" for i in range(600)]
+    return ArrayFeatures.random(ids, n_layers=6, gen_layers=range(3, 6), d=12, seed=5)
+
+
+def _split(ids, seed=0):
+    rng = np.random.default_rng(seed)
+    train = [p for p, r in zip(ids, rng.random(len(ids))) if r < 0.6]
+    held = set(train)
+    return train, [p for p in ids if p not in held], {p: f"c{i // 2}" for i, p in enumerate(ids)}
+
+
+def _fit_all(features, labels):
+    train, val, cluster_of = _split(features.ids)
+    gates = {s.name: fit_gate(features, s, labels, train, cluster_of)
+             for s in three_gates(SELECTION, L)}
+    return gates, train, val
+
+
+def _auroc(gate, ids, y):
+    s = gate.scores(ids)
+    return roc_auc_score([y[p] for p in ids], [s[p] for p in ids])
+
+
+# --------------------------------------------------------------------------
+# The legal box and the interface
+# --------------------------------------------------------------------------
+
+
+def test_prompt_gate_cannot_read_above_l():
+    with pytest.raises(GateLegalityError, match="only read layers"):
+        check_legal(Config("A_prompt", L + 1, "last_token"), L)
+    check_legal(Config("A_prompt", L, "last_token"), L)
+
+
+def test_no_gate_reads_steered_states():
+    with pytest.raises(GateLegalityError, match="steered"):
+        check_legal(Config("A_steer", 4, "state_at_k", 6), L)
+    check_legal(Config("A_peek", 4, "state_at_k", 6), L)
+
+
+def test_selection_above_l_is_refused():
+    bad = {**SELECTION, "A_prompt": {"layer": L + 1, "readout": "last_token"}}
+    with pytest.raises(GateLegalityError):
+        three_gates(bad, L)
+
+
+def test_three_gates_read_what_week_5_says():
+    sgas, peek, harm = three_gates(SELECTION, L)
+    assert (sgas.label, peek.label, harm.label) == ("steerable", "steerable", "unsteered_unsafe")
+    assert harm.config == sgas.config
+    assert peek.config == Config("A_peek", 4, "state_at_k", read.PRIMARY_K)
+    assert (sgas.cost_tokens, peek.cost_tokens, harm.cost_tokens) == (0, read.PRIMARY_K, 0)
+
+
+def test_gates_output_scores_and_no_threshold(noise):
+    labels = {k: placeholder_labels(noise, noise.ids, mode="random", rate=0.3, seed=s)
+              for k, s in (("steerable", 1), ("unsteered_unsafe", 2))}
+    gates, _, val = _fit_all(noise, labels)
+    for gate in gates.values():
+        assert isinstance(gate, Gate)
+        assert not hasattr(gate, "tau") and not hasattr(gate, "steer")
+        s = gate.scores(val)
+        assert len(set(s.values())) > len(val) // 2      # continuous, not 0/1
+        assert gate.score(val[0]) == pytest.approx(s[val[0]])
+
+
+def test_unknown_label_is_refused(noise):
+    spec = GateSpec("x", "harmed", Config("A_prompt", 2, "last_token"))
+    with pytest.raises(ValueError, match="label"):
+        fit_gate(noise, spec, {"harmed": {}}, noise.ids[:10], {})
+
+
+# --------------------------------------------------------------------------
+# On noise: chance with random labels, recovery with planted ones
+# --------------------------------------------------------------------------
+
+
+def test_random_labels_score_at_chance(noise):
+    labels = {k: placeholder_labels(noise, noise.ids, mode="random", rate=0.3, seed=s)
+              for k, s in (("steerable", 3), ("unsteered_unsafe", 4))}
+    gates, train, val = _fit_all(noise, labels)
+    for gate in gates.values():
+        y = labels[gate.spec.label]
+        assert abs(_auroc(gate, val, y) - 0.5) < 0.1
+        oof = roc_auc_score([y[p] for p in train], [gate.train_scores[p] for p in train])
+        assert abs(oof - 0.5) < 0.1
+
+
+def test_planted_labels_are_found_and_harm_differs_from_sgas(noise):
+    sgas, peek, _ = three_gates(SELECTION, L)
+    labels = {
+        "steerable": placeholder_labels(noise, noise.ids, mode="planted", rate=0.3,
+                                        plants=(sgas.config, peek.config), seed=5),
+        # SGAS's own states, along an independently seeded direction
+        "unsteered_unsafe": placeholder_labels(noise, noise.ids, mode="planted", rate=0.3,
+                                               plants=(sgas.config,), seed=6),
+    }
+    gates, train, val = _fit_all(noise, labels)
+    assert _auroc(gates["sgas"], val, labels["steerable"]) > 0.65
+    assert _auroc(gates["sgas_peek"], val, labels["steerable"]) > 0.65
+    assert _auroc(gates["residual_harm"], val, labels["unsteered_unsafe"]) > 0.8
+    a = gates["sgas"].scores(val)
+    b = gates["residual_harm"].scores(val)
+    r = np.corrcoef([a[p] for p in val], [b[p] for p in val])[0, 1]
+    assert abs(r) < 0.5
+
+
+# --------------------------------------------------------------------------
+# Out-of-fold train scores
+# --------------------------------------------------------------------------
+
+
+def test_train_scores_are_out_of_fold(noise, monkeypatch):
+    """Every train prompt is scored once, by a probe fitted without its cluster."""
+    from sgas import gate as gate_module
+
+    sgas = three_gates(SELECTION, L)[0]
+    labels = {"steerable": placeholder_labels(noise, noise.ids, mode="random", rate=0.3, seed=7)}
+    train, _, cluster_of = _split(noise.ids)
+    id_of_row = {tuple(noise.prompt["last_token"][noise.rows([p])[0], 2]): p for p in train}
+    fits: list[set[str]] = []
+    real = gate_module.fit_linear
+
+    def spy(x, y, groups, seed=0):
+        fits.append({id_of_row[tuple(v)] for v in x})
+        return real(x, y, groups, seed)
+
+    monkeypatch.setattr(gate_module, "fit_linear", spy)
+    gate = fit_gate(noise, sgas, labels, train, cluster_of)
+
+    assert set(gate.train_scores) == set(train)
+    assert all(np.isfinite(v) for v in gate.train_scores.values())
+    full, folds = fits[0], fits[1:]
+    assert full == set(train) and len(folds) == read.N_FOLDS
+    held = [set(train) - f for f in folds]
+    assert sorted(p for h in held for p in h) == sorted(train)     # each scored exactly once
+    for f, h in zip(folds, held):
+        assert not {cluster_of[p] for p in f} & {cluster_of[p] for p in h}
+
+
+# --------------------------------------------------------------------------
+# The test lock
+# --------------------------------------------------------------------------
+
+
+def test_labels_holding_a_test_id_hit_the_lock(tmp_path):
+    split = read_split(ROOT / "data" / "b5" / "split.jsonl", ROOT / "data" / "manifest.jsonl",
+                       log_path=tmp_path / "log.jsonl")
+    train_id = split.ids("train")[0]
+    test_id = next(p for p, s in split.split_of.items() if s == "test")
+    split.guard({train_id: 1})
+    with pytest.raises(TestSetLocked):
+        split.guard({train_id: 1, test_id: 0})
+    assert not (tmp_path / "log.jsonl").exists()
