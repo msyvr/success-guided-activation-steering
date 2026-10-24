@@ -402,9 +402,12 @@ def scorer(v):
     return 1.0 / (1.0 + math.exp(-float(v[:16].sum()) / 4.0))
 
 
-gate = ProbeGate(store, layer=L, steering_layer=L, scorer=scorer, tau=0.5)
+gate = ProbeGate(store, layer=L, steering_layer=L, scorer=scorer)
 
-steered = [pid for pid in ids if gate.steer(pid)]
+# The gate only scores. Choosing a threshold is the runner's job (week 6
+# sweeps it); 0.5 here is just to have something to print.
+scores = gate.scores(ids)
+steered = [pid for pid in ids if scores[pid] >= 0.5]
 helped = [pid for pid in steered if truth[pid]]
 
 print(f"\n  gate steers           {len(steered)}/{len(ids)} prompts")

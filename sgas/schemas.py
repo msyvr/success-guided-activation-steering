@@ -9,7 +9,7 @@ The four:
 1. PromptRecord     — the prompt manifest row (C1)
 2. ActivationRecord — one cached hidden state
 3. LabelRecord      — one judged (prompt, alpha) pair
-4. Gate             — steer(prompt_id) -> bool  (see gate.py)
+4. Gate             — score(prompt_id) -> float  (see gate.py)
 
 Serialisation is JSONL throughout: one record per line, readable with
 nothing but the standard library.

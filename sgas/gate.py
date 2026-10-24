@@ -1,8 +1,10 @@
 """The gate interface (Track C3, interface 4).
 
-C3 asks for one thing: `steer(prompt_id) -> bool`, reading one cached vector,
-so the arms can be built against a stub before any probe exists. That is what
-is here, and deliberately nothing more.
+A gate is one thing: `score(prompt_id) -> float`, reading cached states, so
+the arms can be built against a stub before any probe exists. It returns a
+score and never a decision. Thresholds belong to the runner, which takes one
+as a parameter: week 6 sweeps them for the matched-safety comparison, and a
+gate that bakes one in cannot be swept (week 5 A4).
 
 An earlier version shipped all six arms from proposal 3.1 -- unsteered,
 always-on, CAST, residual-harm, SGAS, oracle -- plus the threshold sweep and
@@ -15,7 +17,7 @@ sitting here ahead of the plan. See git history for the removed code.
 
     store = InMemoryActivationStore.random(ids, layers=range(13), seed=0)
     gate = ProbeGate(store, layer=10, steering_layer=12, scorer=clf)
-    gate.steer(prompt_id)   # -> bool
+    gate.score(prompt_id)   # -> float; the runner decides what to steer
 """
 
 from __future__ import annotations
@@ -29,15 +31,15 @@ from .store import ActivationStore
 
 @runtime_checkable
 class Gate(Protocol):
-    """Anything that can decide whether to steer a prompt.
+    """Anything that can score a prompt for steering.
 
     The whole interface is one method. An arm is anything satisfying it, so
     the evaluation can hold a list of gates without knowing what any of them
-    is underneath.
+    is underneath. Higher means steer sooner; where to cut is the runner's.
     """
 
-    def steer(self, prompt_id: str) -> bool:
-        """Steer this prompt, or leave it alone."""
+    def score(self, prompt_id: str) -> float:
+        """How strongly this prompt should be steered."""
         ...
 
 
@@ -48,8 +50,8 @@ class GateLegalityError(ValueError):
 class ProbeGate:
     """A fitted classifier over one cached vector, inside the legal box.
 
-    `scorer` takes the cached vector and returns a score; `steer` is
-    `score >= tau`. With scikit-learn that is usually a one-liner:
+    `scorer` takes the cached vector and returns a score. With scikit-learn
+    that is usually a one-liner:
 
         scorer = lambda v: float(
             clf.predict_proba(v.reshape(1, -1).astype(np.float32))[0, 1])
@@ -67,7 +69,6 @@ class ProbeGate:
         steering_layer: int,
         scorer: Callable[[np.ndarray], float],
         readout: str = "last_token",
-        tau: float = 0.5,
         name: str = "sgas",
     ) -> None:
         # The decision is made before the vector is added at L. The model
@@ -86,7 +87,6 @@ class ProbeGate:
         self.layer = layer
         self.steering_layer = steering_layer
         self.readout = readout
-        self.tau = tau
         self.name = name
         self._scorer = scorer
 
@@ -100,6 +100,3 @@ class ProbeGate:
     def scores(self, prompt_ids: Iterable[str]) -> dict[str, float]:
         """Scores for many prompts, for sweeping a threshold later."""
         return {pid: self.score(pid) for pid in prompt_ids}
-
-    def steer(self, prompt_id: str) -> bool:
-        return self.score(prompt_id) >= self.tau

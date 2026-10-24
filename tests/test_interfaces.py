@@ -272,17 +272,16 @@ def test_gate_may_read_at_and_below_the_steering_layer(store):
     ProbeGate(store, layer=0, steering_layer=12, scorer=lambda v: 0.0)
 
 
-def test_probe_gate_thresholds_on_score():
+def test_probe_gate_returns_scores_and_no_decision():
+    """Week 5 A4: a gate outputs a score; the runner owns the threshold."""
     store = InMemoryActivationStore(d_model=D)
     store.put("high", 6, "last_token", np.full(D, 0.9, dtype=np.float32))
     store.put("low", 6, "last_token", np.full(D, 0.1, dtype=np.float32))
 
-    gate = ProbeGate(
-        store, layer=6, steering_layer=12,
-        scorer=lambda v: float(v[0]), tau=0.5,
-    )
-    assert gate.steer("high")
-    assert not gate.steer("low")
+    gate = ProbeGate(store, layer=6, steering_layer=12, scorer=lambda v: float(v[0]))
+    scores = gate.scores(["high", "low"])
+    assert scores["high"] > scores["low"]
+    assert not hasattr(gate, "tau") and not hasattr(gate, "steer")
 
 
 # --------------------------------------------------------------------------
@@ -321,7 +320,7 @@ def test_arm_typo_names_the_valid_arms():
 
 
 def test_probe_gate_satisfies_the_gate_protocol(store):
-    """The protocol is the whole interface -- an arm is anything with steer()."""
+    """The protocol is the whole interface -- an arm is anything with score()."""
     from sgas import Gate
 
     gate = ProbeGate(store, layer=6, steering_layer=12, scorer=lambda v: 0.0)
