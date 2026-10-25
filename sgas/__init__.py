@@ -4,7 +4,7 @@ Shared interfaces so the tracks can build against stubs rather than against
 each other. Nothing here loads a model.
 """
 
-from .gate import Gate, GateLegalityError, ProbeGate
+from .gate import Gate, GateLegalityError, GateSpec, LearnedGate, ProbeGate, fit_gate, three_gates
 from .schemas import (
     D_MODEL,
     N_LAYERS,
@@ -25,8 +25,10 @@ __all__ = [
     "D_MODEL",
     "Gate",
     "GateLegalityError",
+    "GateSpec",
     "InMemoryActivationStore",
     "LabelRecord",
+    "LearnedGate",
     "N_LAYERS",
     "NON_TRAINING_SPLITS",
     "NpyActivationStore",
@@ -34,6 +36,8 @@ __all__ = [
     "PromptRecord",
     "READOUTS",
     "SPLITS",
+    "fit_gate",
     "read_jsonl",
+    "three_gates",
     "write_jsonl",
 ]
