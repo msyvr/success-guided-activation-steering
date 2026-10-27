@@ -78,10 +78,14 @@ ORACLE_MMLU_CONVENTION = "oracle_steers_nothing_on_mmlu"
 #: to a tied score for no reason anyone could point at.
 THRESHOLD_RULE = "steer when score >= threshold"
 
-#: Two arms agreeing above this share so many decisions that no
-#: capability difference is possible at matched safety, so the week 5
-#: doc says to report the agreement rate as the finding instead.
-AGREEMENT_UNINFORMATIVE_AT = 0.90
+#: There is deliberately no "agreement above X is uninformative" rule
+#: here. That rule came out of treating the two arms as independent
+#: samples. They are not: every arm selects from the same two caches on
+#: the same prompts, so an arm-to-arm difference is paired and only the
+#: prompts they chose differently carry any information. High agreement
+#: therefore means a small difference AND a tight interval on it, not an
+#: unmeasurable one -- see `paired_difference`. Whether a pair is
+#: informative is read off that interval at the observed discordance.
 
 
 class MissingGateScore(KeyError):
@@ -378,6 +382,68 @@ def max_halfwidth(n: int, *, z: float = Z95) -> float:
     return z * sqrt(0.25 / n)
 
 
+def paired_difference(
+    b: int, c: int, n: int, *, z: float = Z95
+) -> tuple[float, float]:
+    """Difference and half-width for a paired 0/1 comparison of two arms.
+
+    Every arm selects from the same two caches on the same prompts, so an
+    arm-to-arm difference is paired: the prompts both arms treated the
+    same way contribute nothing to the difference and nothing to its
+    variance. Only the discordant ones carry information.
+
+    `b` is the count where a is 1 and b is 0, `c` the reverse, `n` the
+    number of prompts compared. Returns (difference, half-width),
+    McNemar's normal form -- which is what the week 5 doc's figures are
+    in: at n = 620 and 90% agreement splitting 40/22 this gives about
+    2.9pp with a half-width of 2.5pp, and at 95% splitting 20/11 about
+    1.5pp with 1.8pp.
+
+    Use `paired_difference_interval` when the discordant count is small;
+    the normal form is poor there.
+
+    Note the direction high agreement pushes this: fewer discordant
+    pairs means a smaller difference and a tighter interval on it. The
+    unpaired figure, which is what a single arm's absolute rate carries,
+    is roughly 3.9pp at n = 620 and does not shrink with agreement at
+    all. Reading an arm-to-arm comparison against the unpaired figure
+    understates the precision by several times.
+    """
+    if n <= 0:
+        raise ValueError("n must be positive")
+    if b < 0 or c < 0 or b + c > n:
+        raise ValueError(f"discordant counts {b}, {c} impossible in n={n}")
+    diff = (b - c) / n
+    variance = (b + c - (b - c) ** 2 / n) / (n * n)
+    return diff, z * sqrt(max(variance, 0.0))
+
+
+def paired_difference_interval(
+    b: int, c: int, n: int, *, z: float = Z95
+) -> tuple[float, float]:
+    """Paired difference interval that behaves at small discordance.
+
+    A Wilson interval on the discordant split b/(b+c), rescaled to the
+    difference. Asymmetric, stays inside [-1, 1], and does not collapse
+    to a zero-width interval the way the normal form does when the two
+    arms differ on only a handful of prompts.
+
+    When they differ on none, the difference on these prompts is exactly
+    zero and the interval is a point. That is a property of the paired
+    design, not a missing interval.
+    """
+    if n <= 0:
+        raise ValueError("n must be positive")
+    if b < 0 or c < 0 or b + c > n:
+        raise ValueError(f"discordant counts {b}, {c} impossible in n={n}")
+    m = b + c
+    if m == 0:
+        return 0.0, 0.0
+    lo, hi = wilson_interval(b, m, z=z)
+    scale = m / n
+    return (2.0 * lo - 1.0) * scale, (2.0 * hi - 1.0) * scale
+
+
 @dataclass(frozen=True)
 class Rate:
     arm: str
@@ -471,19 +537,27 @@ class Disagreement:
         return self.n_agree / self.n if self.n else float("nan")
 
     @property
-    def uninformative(self) -> bool:
-        return self.agreement > AGREEMENT_UNINFORMATIVE_AT
+    def n_discordant(self) -> int:
+        return len(self.only_a) + len(self.only_b)
 
     def as_json(self) -> dict[str, object]:
+        diff, half = paired_difference(
+            len(self.only_a), len(self.only_b), self.n
+        )
         return {
             "arm_a": self.arm_a,
             "arm_b": self.arm_b,
             "n": self.n,
             "n_agree": self.n_agree,
             "agreement": self.agreement,
+            "n_discordant": self.n_discordant,
             "only_a": list(self.only_a),
             "only_b": list(self.only_b),
-            "uninformative_comparison": self.uninformative,
+            # The paired difference in steer rate, with its interval.
+            # Not a safety difference -- that needs the judge -- but the
+            # same arithmetic applies once the outcome is scored.
+            "steer_rate_difference": diff,
+            "ci95_halfwidth_paired": half,
         }
 
 
@@ -496,9 +570,18 @@ def pairwise_disagreement(
 
     The set difference is the object week 5 C4 calls the most
     informative thing in the paper for a reader trying to see what the
-    methods actually differ on. A pair above
-    AGREEMENT_UNINFORMATIVE_AT is flagged, because no capability
-    difference is possible at matched safety there.
+    methods actually differ on.
+
+    This compares the arms as the rows were produced, which for gate
+    arms means at one shared raw threshold. That is the right comparison
+    for the two fixed arms and the oracle. It is the wrong one for two
+    gates whose scores are on different scales, because a shared number
+    is not a shared operating point, and C4 now asks for gates to be
+    compared at matched operating points instead -- each at its own
+    threshold reaching the same safety improvement, or the same steering
+    rate until week 6 sets those. That belongs with whoever owns C4 and
+    is not implemented here; `score_spread` is what shows the scales
+    differ in the meantime.
     """
     chose: dict[str, dict[str, bool]] = defaultdict(dict)
     for row in rows:
@@ -687,11 +770,4 @@ def summarise(
             r.as_json()
             for r in outcome_rates(rows, outcomes, quantity=outcome_name)
         ]
-    flagged = [
-        f"{d.arm_a} vs {d.arm_b}: {d.agreement:.1%}"
-        for d in pairwise_disagreement(rows)
-        if d.uninformative and d.arm_a in GATE_ARMS and d.arm_b in GATE_ARMS
-    ]
-    if flagged:
-        summary["uninformative_gate_pairs"] = flagged
     return summary

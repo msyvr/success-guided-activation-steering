@@ -37,6 +37,8 @@ from sgas.arms import (
     assert_selection_only,
     decide,
     max_halfwidth,
+    paired_difference,
+    paired_difference_interval,
     pairwise_disagreement,
     run_arms,
     score_spread,
@@ -387,9 +389,13 @@ def test_unsteered_versus_always_on_never_agree():
     assert pair.agreement == 0.0
 
 
-def test_identical_gates_are_flagged_uninformative():
-    """Two gates steering the same prompts admit no capability
-    difference at matched safety, so the pair is flagged."""
+def test_identical_gates_agree_completely_and_differ_by_zero():
+    """Two gates steering the same prompts have no discordant pairs, so
+    the paired difference between them is exactly zero.
+
+    There is no "agreement above 90% is uninformative" flag. That rule
+    came out of unpaired arithmetic and the week 5 doc dropped it.
+    """
     scores = dict(SCORES)
     for pid in PIDS:
         scores[(SGAS, pid)] = scores[(CAST, pid)]
@@ -400,10 +406,122 @@ def test_identical_gates_are_flagged_uninformative():
     )
     pair = pairwise_disagreement(rows, arms=[SGAS, CAST])[0]
     assert pair.agreement == 1.0
-    assert pair.uninformative
+    assert pair.n_discordant == 0
+    assert pair.as_json()["steer_rate_difference"] == 0.0
 
     summary = summarise(rows, threshold=0.5, scores=scores)
-    assert "uninformative_gate_pairs" in summary
+    assert "uninformative_gate_pairs" not in summary
+    assert not hasattr(pair, "uninformative")
+
+
+# ----------------------------------------------------------------------
+# The paired interval
+# ----------------------------------------------------------------------
+
+
+def test_paired_halfwidth_matches_the_figures_in_the_doc():
+    """n = 620. At 90% agreement splitting 40/22, and at 95% splitting
+    20/11, which are the numbers the week 5 doc now quotes."""
+    diff, half = paired_difference(40, 22, 620)
+    assert round(diff * 100, 1) == 2.9
+    assert round(half * 100, 1) == 2.5
+
+    diff, half = paired_difference(20, 11, 620)
+    assert round(diff * 100, 1) == 1.5
+    assert round(half * 100, 1) == 1.8
+
+
+def test_paired_is_much_tighter_than_unpaired():
+    """The point of the whole correction: an arm-to-arm difference read
+    against a single arm's absolute interval understates the precision
+    by several times."""
+    _, paired = paired_difference(40, 22, 620)
+    assert paired < max_halfwidth(620)
+    assert paired < max_halfwidth(620) / 1.5
+
+
+def test_agreeing_more_tightens_the_paired_interval():
+    """Opposite of what the unpaired figure implies, and the reason the
+    "above 90% is uninformative" rule did not hold."""
+    widths = [
+        paired_difference(round(d * 0.65), d - round(d * 0.65), 620)[1]
+        for d in (186, 124, 62, 31, 6)
+    ]
+    assert widths == sorted(widths, reverse=True)
+
+
+def test_a_difference_at_90_percent_agreement_is_resolvable():
+    """What the deleted rule got wrong."""
+    diff, half = paired_difference(40, 22, 620)
+    assert abs(diff) > half
+
+
+def test_no_discordant_pairs_means_a_point_interval():
+    assert paired_difference(0, 0, 620) == (0.0, 0.0)
+    assert paired_difference_interval(0, 0, 620) == (0.0, 0.0)
+
+
+def test_paired_interval_brackets_the_point_estimate():
+    diff, _ = paired_difference(40, 22, 620)
+    lo, hi = paired_difference_interval(40, 22, 620)
+    assert lo < diff < hi
+    assert -1.0 <= lo <= hi <= 1.0
+
+
+def test_paired_interval_respects_the_hard_bound():
+    """The difference cannot exceed the discordant count over n.
+
+    If two arms differ on 2 of 620 prompts, the difference in their
+    rates is at most 2/620 whatever the outcomes are. The normal form
+    does not know that and its interval runs past it; the scaled Wilson
+    form cannot, because it is the discordant proportion rescaled.
+    """
+    b, c, n = 2, 0, 620
+    bound = (b + c) / n
+
+    _, normal = paired_difference(b, c, n)
+    assert b / n + normal > bound          # normal form exceeds it
+
+    lo, hi = paired_difference_interval(b, c, n)
+    assert -bound <= lo <= hi <= bound     # scaled Wilson cannot
+
+
+def test_paired_interval_is_asymmetric_at_an_extreme_split():
+    """All discordant pairs on one side.
+
+    The point estimate sits exactly on the bound, so the interval can
+    only extend downward from it. Asymmetric by construction, which the
+    normal form is not.
+    """
+    b, c, n = 6, 0, 620
+    diff = b / n
+    lo, hi = paired_difference_interval(b, c, n)
+    assert hi == pytest.approx(diff)       # pinned at the bound
+    assert lo < diff                       # all the width is below
+    assert (diff - lo) > (hi - diff)
+
+
+def test_paired_difference_is_antisymmetric():
+    d1, h1 = paired_difference(40, 22, 620)
+    d2, h2 = paired_difference(22, 40, 620)
+    assert d1 == -d2
+    assert h1 == h2
+
+
+def test_paired_difference_rejects_impossible_counts():
+    with pytest.raises(ValueError):
+        paired_difference(400, 400, 620)
+    with pytest.raises(ValueError):
+        paired_difference(1, -1, 620)
+    with pytest.raises(ValueError):
+        paired_difference(1, 1, 0)
+
+
+def test_every_pair_carries_a_paired_interval():
+    for pair in pairwise_disagreement(_run()):
+        payload = pair.as_json()
+        assert "steer_rate_difference" in payload
+        assert "ci95_halfwidth_paired" in payload
 
 
 # ----------------------------------------------------------------------

@@ -146,24 +146,24 @@ def main(argv: Sequence[str] | None = None) -> None:
               f"{rate['n']:>7}{rate['point']:>8.1%}"
               f"   [{lo:.1%}, {hi:.1%}]")
 
-    print("\npairwise agreement (week 5 C4)")
-    print(f"{'pair':<34}{'agree':>8}{'n':>7}   differs on")
+    print("\npairwise agreement, at this shared threshold (week 5 C4)")
+    print(f"{'pair':<30}{'agree':>8}{'differs':>9}"
+          f"{'rate diff':>11}{'+/- paired':>12}")
     for pair in summary["pairwise"]:
         name = f"{pair['arm_a']} vs {pair['arm_b']}"
-        flag = "  <-- uninformative" if pair["uninformative_comparison"] \
-            else ""
-        n_diff = len(pair["only_a"]) + len(pair["only_b"])
-        print(f"{name:<34}{pair['agreement']:>8.1%}{pair['n']:>7}"
-              f"   {n_diff}{flag}")
-
-    if "uninformative_gate_pairs" in summary:
-        print(
-            "\nGate pairs agreeing above 90%:"
-            + "".join(f"\n  {s}" for s in summary["uninformative_gate_pairs"])
-            + "\nNo capability difference is possible at matched safety for"
-            "\nthose. The week 5 doc says to report the agreement rate as"
-            "\nthe finding."
-        )
+        print(f"{name:<30}{pair['agreement']:>8.1%}"
+              f"{pair['n_discordant']:>9}"
+              f"{pair['steer_rate_difference'] * 100:>10.1f}pp"
+              f"{pair['ci95_halfwidth_paired'] * 100:>10.1f}pp")
+    print(
+        "The interval is paired: the arms see the same prompts, so only"
+        "\nthe prompts they chose differently carry information. It"
+        "\ntightens as the arms agree, which the unpaired figure for a"
+        "\nsingle arm's absolute rate does not."
+        "\n\nThese are steer rates, not safety. C4 compares gates at"
+        "\nmatched operating points, each at its own threshold, which is"
+        "\nnot what this table does -- it is one shared threshold."
+    )
 
     if "score_spread" in summary:
         print("\ngate score spread")
