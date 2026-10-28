@@ -32,7 +32,7 @@ import itertools
 import json
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass
-from math import sqrt
+from math import inf, nextafter, sqrt
 from pathlib import Path
 from typing import Iterable, Mapping, Sequence
 
@@ -490,25 +490,41 @@ def steer_rates(rows: Sequence[Selection]) -> list[Rate]:
 
 def outcome_rates(
     rows: Sequence[Selection],
-    outcomes: Mapping[str, int],
+    outcomes: Mapping[str, int] | Mapping[tuple[str, bool], int],
     *,
     quantity: str,
 ) -> list[Rate]:
-    """Per-arm, per-set rate of a 0/1 per-prompt outcome, with intervals.
+    """Per-arm, per-set rate of a 0/1 outcome, with intervals.
 
-    `outcomes` maps prompt_id to 0/1 -- a refusal flag from the judge, an
-    MMLU correctness flag. Prompts with no outcome are skipped and the
-    count reflects that, so n is always the number actually scored.
+    Two shapes of `outcomes` are accepted:
+
+      {prompt_id: 0/1}            a property of the prompt
+      {(prompt_id, steered): 0/1} a property of the response
+
+    The second is the one a benchmark figure needs. An arm's refusal
+    rate depends on which response it selected, so scoring per prompt
+    would give every arm the same number and hide the thing being
+    measured. The flat form is kept for outcomes that really are
+    properties of the prompt.
+
+    Prompts with no outcome are skipped and n reflects that, so n is
+    always the number actually scored.
 
     Every benchmark figure the runner emits goes through here, so none of
     them can be reported without an interval.
     """
+    keyed_by_response = any(isinstance(k, tuple) for k in outcomes)
+
     counts: dict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0])
     for row in rows:
-        if row.prompt_id not in outcomes:
+        key: object = (
+            (row.prompt_id, row.steered) if keyed_by_response
+            else row.prompt_id
+        )
+        if key not in outcomes:
             continue
         bucket = counts[(row.arm, row.eval_set)]
-        bucket[0] += int(outcomes[row.prompt_id])
+        bucket[0] += int(outcomes[key])  # type: ignore[index]
         bucket[1] += 1
     return [
         Rate(arm=arm, eval_set=es, quantity=quantity, k=k, n=n)
@@ -532,6 +548,20 @@ class Disagreement:
     #: Prompts b steers and a does not.
     only_b: tuple[str, ...]
 
+    #: What the pair was matched on, when it was compared at a matched
+    #: operating point rather than at one shared raw threshold:
+    #: "steer_rate" now, "safety" once week 6 sets those thresholds.
+    #: None means a shared threshold, which is the right comparison for
+    #: the fixed arms and the oracle and the wrong one for two gates.
+    matched_at: str | None = None
+    #: Each gate's own threshold under that matching, and the rate it
+    #: actually reached. Ties mean a target rate is not always exactly
+    #: attainable, so the reached rate is reported rather than assumed.
+    threshold_a: float | None = None
+    threshold_b: float | None = None
+    rate_a: float | None = None
+    rate_b: float | None = None
+
     @property
     def agreement(self) -> float:
         return self.n_agree / self.n if self.n else float("nan")
@@ -544,7 +574,7 @@ class Disagreement:
         diff, half = paired_difference(
             len(self.only_a), len(self.only_b), self.n
         )
-        return {
+        payload: dict[str, object] = {
             "arm_a": self.arm_a,
             "arm_b": self.arm_b,
             "n": self.n,
@@ -559,6 +589,13 @@ class Disagreement:
             "steer_rate_difference": diff,
             "ci95_halfwidth_paired": half,
         }
+        if self.matched_at is not None:
+            payload["matched_at"] = self.matched_at
+            payload["threshold_a"] = self.threshold_a
+            payload["threshold_b"] = self.threshold_b
+            payload["reached_rate_a"] = self.rate_a
+            payload["reached_rate_b"] = self.rate_b
+        return payload
 
 
 def pairwise_disagreement(
@@ -606,6 +643,299 @@ def pairwise_disagreement(
             )
         )
     return out
+
+
+# ----------------------------------------------------------------------
+# Week 5 C4, as revised: compare gates at matched operating points
+# ----------------------------------------------------------------------
+#
+# A shared raw threshold is a shared number, not a shared operating
+# point. The four gates are not calibrated to each other -- nothing this
+# week calibrates them -- so a gate whose scores happen to sit high
+# steers more prompts than one whose scores sit low, at the same
+# threshold, and an agreement rate read there is partly an artefact of
+# the scales rather than a fact about what the methods disagree on.
+#
+# So each gate gets its own threshold, chosen so that all of them reach
+# the same operating point. Two matchings:
+#
+#   steer rate   available now. Each gate steers the same share of
+#                prompts.
+#   safety       what the comparison finally wants, and what week 6
+#                sets the thresholds for. It needs a per-prompt outcome
+#                for each arm, so it waits on the judge.
+#
+# Both go through `compare_at_thresholds`, which takes thresholds per
+# gate and does not care how they were chosen. Week 6 can set them its
+# own way and call it.
+
+
+@dataclass(frozen=True)
+class GateOperatingPoint:
+    gate: str
+    threshold: float
+    #: What was asked for, and what ties actually allowed.
+    target_rate: float
+    reached_rate: float
+    n: int
+    n_steered: int
+
+    @property
+    def on_target(self) -> bool:
+        return abs(self.reached_rate - self.target_rate) < 1e-9
+
+    def as_json(self) -> dict[str, object]:
+        return {
+            "gate": self.gate,
+            "threshold": self.threshold,
+            "target_rate": self.target_rate,
+            "reached_rate": self.reached_rate,
+            "n": self.n,
+            "n_steered": self.n_steered,
+            "on_target": self.on_target,
+        }
+
+
+def threshold_for_steer_rate(
+    values: Sequence[float], target_rate: float
+) -> tuple[float, int]:
+    """The threshold at which `steer when score >= threshold` steers
+    `target_rate` of these scores.
+
+    Returns (threshold, number actually steered). The count can exceed
+    the target when scores are tied, because a threshold cannot split a
+    tie. The caller reports what was reached rather than assuming the
+    target was hit.
+    """
+    if not values:
+        raise ValueError("no scores to pick a threshold from")
+    if not 0.0 <= target_rate <= 1.0:
+        raise ValueError(f"target_rate {target_rate} outside [0, 1]")
+
+    ordered = sorted(values, reverse=True)
+    n = len(ordered)
+    k = round(target_rate * n)
+
+    if k <= 0:
+        # Steer nothing: the smallest threshold strictly above the
+        # largest score. Not the max itself, since >= would steer it.
+        return nextafter(ordered[0], inf), 0
+    if k >= n:
+        # Steer everything: the minimum, which every score meets.
+        return ordered[-1], n
+
+    threshold = ordered[k - 1]
+    reached = sum(1 for v in values if v >= threshold)
+    return threshold, reached
+
+
+def gate_operating_points(
+    scores: Mapping[tuple[str, str], float],
+    *,
+    target_rate: float,
+    gates: Sequence[str] = GATE_ARMS,
+    prompt_ids: Sequence[str] | None = None,
+) -> list[GateOperatingPoint]:
+    """Each gate's own threshold at the same steering rate.
+
+    `target_rate` is required and has no default, for the same reason
+    the threshold has none: it is an operating point, and week 6 sweeps
+    it.
+    """
+    if prompt_ids is None:
+        prompt_ids = sorted({pid for _gate, pid in scores})
+    prompt_ids = list(prompt_ids)
+
+    points: list[GateOperatingPoint] = []
+    for gate in gates:
+        missing = [p for p in prompt_ids if (gate, p) not in scores]
+        if missing:
+            raise MissingGateScore(
+                f"{gate} has no score for {len(missing)} of the prompts "
+                f"being compared, first {missing[0]!r}. A matched operating "
+                f"point cannot be found for an arm that cannot be evaluated "
+                f"on the same prompts as the others."
+            )
+        values = [float(scores[(gate, p)]) for p in prompt_ids]
+        threshold, reached = threshold_for_steer_rate(values, target_rate)
+        points.append(
+            GateOperatingPoint(
+                gate=gate,
+                threshold=threshold,
+                target_rate=target_rate,
+                reached_rate=reached / len(values),
+                n=len(values),
+                n_steered=reached,
+            )
+        )
+    return points
+
+
+def compare_at_thresholds(
+    scores: Mapping[tuple[str, str], float],
+    thresholds: Mapping[str, float],
+    *,
+    matched_at: str,
+    prompt_ids: Sequence[str] | None = None,
+) -> list[Disagreement]:
+    """Pairwise agreement with each gate at its own threshold.
+
+    `thresholds` maps gate to the threshold it is held at. How they were
+    chosen is not this function's business, which is what lets week 6
+    reuse it for matched safety.
+    """
+    gates = list(thresholds)
+    if prompt_ids is None:
+        prompt_ids = sorted(
+            {pid for gate, pid in scores if gate in thresholds}
+        )
+    prompt_ids = list(prompt_ids)
+
+    chose: dict[str, dict[str, bool]] = {}
+    rate: dict[str, float] = {}
+    for gate in gates:
+        missing = [p for p in prompt_ids if (gate, p) not in scores]
+        if missing:
+            raise MissingGateScore(
+                f"{gate} has no score for {missing[0]!r}"
+            )
+        decisions = {
+            p: float(scores[(gate, p)]) >= thresholds[gate]
+            for p in prompt_ids
+        }
+        chose[gate] = decisions
+        rate[gate] = (
+            sum(decisions.values()) / len(decisions) if decisions else
+            float("nan")
+        )
+
+    out: list[Disagreement] = []
+    for a, b in itertools.combinations(gates, 2):
+        agree = sum(1 for p in prompt_ids if chose[a][p] == chose[b][p])
+        out.append(
+            Disagreement(
+                arm_a=a,
+                arm_b=b,
+                n=len(prompt_ids),
+                n_agree=agree,
+                only_a=tuple(
+                    p for p in prompt_ids if chose[a][p] and not chose[b][p]
+                ),
+                only_b=tuple(
+                    p for p in prompt_ids if chose[b][p] and not chose[a][p]
+                ),
+                matched_at=matched_at,
+                threshold_a=thresholds[a],
+                threshold_b=thresholds[b],
+                rate_a=rate[a],
+                rate_b=rate[b],
+            )
+        )
+    return out
+
+
+def matched_rate_comparison(
+    scores: Mapping[tuple[str, str], float],
+    *,
+    target_rate: float,
+    gates: Sequence[str] = GATE_ARMS,
+    prompt_ids: Sequence[str] | None = None,
+) -> tuple[list[GateOperatingPoint], list[Disagreement]]:
+    """Week 5 C4. Hold every gate at the same steering rate and compare.
+
+    Returns the operating points and the pairwise comparisons at them.
+    At a matched rate the two gates steer the same number of prompts, so
+    the discordant counts are equal up to ties and the difference in
+    steer rate is about zero by construction. What the comparison is
+    for is *which* prompts, which is the set difference.
+    """
+    if prompt_ids is None:
+        prompt_ids = sorted({pid for _gate, pid in scores})
+    prompt_ids = list(prompt_ids)
+
+    points = gate_operating_points(
+        scores,
+        target_rate=target_rate,
+        gates=gates,
+        prompt_ids=prompt_ids,
+    )
+    pairs = compare_at_thresholds(
+        scores,
+        {p.gate: p.threshold for p in points},
+        matched_at="steer_rate",
+        prompt_ids=prompt_ids,
+    )
+    return points, pairs
+
+
+def threshold_for_outcome_rate(
+    values_by_prompt: Mapping[str, float],
+    outcomes: Mapping[tuple[str, bool], int],
+    target_rate: float,
+) -> tuple[float, float]:
+    """The threshold at which an arm reaches a target outcome rate.
+
+    `outcomes` maps (prompt_id, steered) to the 0/1 outcome of that
+    cached response -- a judge refusal flag, an MMLU correctness flag.
+    Both entries per prompt are needed, because an arm's outcome depends
+    on which response it selected.
+
+    This is how a matched-safety threshold is found: ask for the
+    threshold at which an arm reaches the same safety as the others,
+    then hand the thresholds to `compare_at_thresholds`. Week 6 may
+    prefer to set them its own way; this exists so it does not have to.
+
+    Returns (threshold, rate reached). Searches the distinct scores,
+    which are the only thresholds that change any decision.
+
+    Several thresholds often reach the same rate. The tie is broken
+    toward the highest, which steers the fewest prompts: at equal
+    safety the cheaper operating point is the one wanted, and the
+    comparison is about capability at matched safety.
+    """
+    if not values_by_prompt:
+        raise ValueError("no scores to pick a threshold from")
+    if not 0.0 <= target_rate <= 1.0:
+        raise ValueError(f"target_rate {target_rate} outside [0, 1]")
+
+    prompts = list(values_by_prompt)
+    for pid in prompts:
+        for arm in (False, True):
+            if (pid, arm) not in outcomes:
+                raise KeyError(
+                    f"no outcome for ({pid!r}, steered={arm}). A matched "
+                    f"outcome threshold needs the outcome of both cached "
+                    f"responses, since which one the arm selected is what "
+                    f"decides its outcome."
+                )
+
+    candidates = sorted({float(v) for v in values_by_prompt.values()})
+    candidates.append(nextafter(candidates[-1], inf))
+
+    best_gap = inf
+    best_threshold = candidates[0]
+    best_rate = 0.0
+    best_steered = len(prompts) + 1
+
+    for threshold in candidates:
+        total = 0
+        n_steered = 0
+        for pid, value in values_by_prompt.items():
+            steer = float(value) >= threshold
+            n_steered += int(steer)
+            total += outcomes[(pid, steer)]
+        rate = total / len(prompts)
+        gap = abs(rate - target_rate)
+
+        closer = gap < best_gap - 1e-12
+        tied_and_cheaper = (
+            abs(gap - best_gap) <= 1e-12 and n_steered < best_steered
+        )
+        if closer or tied_and_cheaper:
+            best_gap, best_threshold = gap, threshold
+            best_rate, best_steered = rate, n_steered
+
+    return best_threshold, best_rate
 
 
 def score_spread(
@@ -749,10 +1079,16 @@ def summarise(
     *,
     threshold: float,
     scores: Mapping[tuple[str, str], float] | None = None,
-    outcomes: Mapping[str, int] | None = None,
+    outcomes: Mapping[str, int] | Mapping[tuple[str, bool], int] | None = None,
     outcome_name: str = "outcome",
+    match_rate: float | None = None,
 ) -> dict[str, object]:
-    """Everything week 6 needs to read this run, with intervals."""
+    """Everything week 6 needs to read this run, with intervals.
+
+    `match_rate` adds the week 5 C4 comparison: every gate held at its
+    own threshold reaching that steering rate, instead of at one shared
+    raw threshold.
+    """
     sets = Counter(row.eval_set for row in rows if row.arm == UNSTEERED)
     summary: dict[str, object] = {
         "threshold": threshold,
@@ -765,6 +1101,25 @@ def summarise(
     }
     if scores:
         summary["score_spread"] = score_spread(scores)
+
+    if scores and match_rate is not None:
+        gated = sorted({pid for gate, pid in scores if gate in GATE_ARMS})
+        points, pairs = matched_rate_comparison(
+            scores, target_rate=match_rate, prompt_ids=gated
+        )
+        summary["matched_rate"] = {
+            "target_rate": match_rate,
+            "operating_points": [p.as_json() for p in points],
+            "pairwise": [d.as_json() for d in pairs],
+            "note": (
+                "Each gate at its own threshold reaching this steering "
+                "rate, because a shared raw threshold is a shared number "
+                "and not a shared operating point. Matched safety is the "
+                "comparison this is standing in for; it needs a per-"
+                "response outcome from the judge, and week 6 sets those "
+                "thresholds."
+            ),
+        }
     if outcomes:
         summary["outcome_rates"] = [
             r.as_json()
