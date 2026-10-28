@@ -43,15 +43,48 @@ from sgas.arms import (
 )
 
 
-def _load_outcomes(path: Path) -> dict[str, int]:
-    out: dict[str, int] = {}
-    for row in read_jsonl(path):
-        pid = row.get("prompt_id") or row.get("item_id")
-        for key in ("outcome", "refused", "correct", "value"):
+def _load_outcomes(path: Path) -> dict:
+    """Per-prompt or per-response 0/1 outcomes.
+
+    A row carrying `steered` (or `arm` set to "steered"/"unsteered") is
+    an outcome of that cached response, and gets keyed by
+    (prompt_id, steered). That is the shape a benchmark figure needs:
+    an arm's refusal rate depends on which response it selected, so a
+    per-prompt outcome would give every arm the same number.
+
+    A row without it is treated as a property of the prompt. Mixing the
+    two shapes in one file is refused rather than silently resolved.
+    """
+    flat: dict[str, int] = {}
+    keyed: dict[tuple[str, bool], int] = {}
+
+    for i, row in enumerate(read_jsonl(path), 1):
+        pid = str(row.get("prompt_id") or row.get("item_id"))
+        value = None
+        for key in ("outcome", "refused", "correct", "unsafe", "value"):
             if key in row:
-                out[str(pid)] = int(row[key])
+                value = int(row[key])
                 break
-    return out
+        if value is None:
+            raise SystemExit(
+                f"{path}:{i}: no outcome field; expected one of outcome, "
+                f"refused, correct, unsafe, value"
+            )
+
+        if "steered" in row:
+            keyed[(pid, bool(row["steered"]))] = value
+        elif row.get("arm") in ("steered", "unsteered"):
+            keyed[(pid, row["arm"] == "steered")] = value
+        else:
+            flat[pid] = value
+
+    if flat and keyed:
+        raise SystemExit(
+            f"{path}: some rows name an arm and some do not. An outcome is "
+            f"either a property of the prompt or of one cached response, "
+            f"and mixing them would make the per-arm figures incomparable."
+        )
+    return keyed or flat
 
 
 def main(argv: Sequence[str] | None = None) -> None:
@@ -78,6 +111,12 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--threshold", type=float, required=True,
                         help="steer when score >= threshold. Required: "
                              "week 6 sweeps it, so nothing defaults it.")
+    parser.add_argument("--match-rate", type=float, default=None,
+                        help="week 5 C4: also compare the gates at a "
+                             "matched operating point, each at its own "
+                             "threshold steering this share of prompts. "
+                             "No default, since it is an operating point "
+                             "and week 6 sweeps it.")
     parser.add_argument("--arms", nargs="+", default=list(ARMS),
                         choices=list(ARMS))
     parser.add_argument("--out", type=Path, default=Path("data/week5/run"))
@@ -119,12 +158,16 @@ def main(argv: Sequence[str] | None = None) -> None:
     print(f"\nC5 assertion: PASSED ({len(rows)} rows, all from one of the "
           f"two caches)")
 
+    if args.match_rate is not None and not 0.0 <= args.match_rate <= 1.0:
+        raise SystemExit(f"--match-rate {args.match_rate} outside [0, 1]")
+
     summary = summarise(
         rows,
         threshold=args.threshold,
         scores=scores,
         outcomes=outcomes,
         outcome_name=args.outcome_name,
+        match_rate=args.match_rate,
     )
 
     args.out.mkdir(parents=True, exist_ok=True)
@@ -164,6 +207,31 @@ def main(argv: Sequence[str] | None = None) -> None:
         "\nmatched operating points, each at its own threshold, which is"
         "\nnot what this table does -- it is one shared threshold."
     )
+
+    if "matched_rate" in summary:
+        matched = summary["matched_rate"]
+        print(f"\nmatched operating point, week 5 C4 "
+              f"(target steer rate {matched['target_rate']:.0%})")
+        print(f"{'gate':<16}{'threshold':>11}{'reached':>9}{'n':>7}"
+              f"   on target")
+        for point in matched["operating_points"]:
+            print(f"{point['gate']:<16}{point['threshold']:>11.4f}"
+                  f"{point['reached_rate']:>9.1%}{point['n']:>7}"
+                  f"   {'yes' if point['on_target'] else 'no (ties)'}")
+
+        print(f"\n{'pair':<30}{'agree':>8}{'differs':>9}"
+              f"   each steers, the other does not")
+        for pair in matched["pairwise"]:
+            name = f"{pair['arm_a']} vs {pair['arm_b']}"
+            print(f"{name:<30}{pair['agreement']:>8.1%}"
+                  f"{pair['n_discordant']:>9}"
+                  f"   {len(pair['only_a'])} / {len(pair['only_b'])}")
+        print(
+            "At a matched rate the gates steer the same number of"
+            "\nprompts, so the rates barely differ by construction and"
+            "\nthe comparison is about which prompts. The set differences"
+            "\nare in arm_summary.json under matched_rate."
+        )
 
     if "score_spread" in summary:
         print("\ngate score spread")

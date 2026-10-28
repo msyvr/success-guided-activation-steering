@@ -35,8 +35,12 @@ from sgas.arms import (
     Selection,
     assert_mmlu_oracle_matches_unsteered,
     assert_selection_only,
+    compare_at_thresholds,
     decide,
+    gate_operating_points,
+    matched_rate_comparison,
     max_halfwidth,
+    outcome_rates,
     paired_difference,
     paired_difference_interval,
     pairwise_disagreement,
@@ -44,6 +48,8 @@ from sgas.arms import (
     score_spread,
     steer_rates,
     summarise,
+    threshold_for_outcome_rate,
+    threshold_for_steer_rate,
     threshold_parameters_have_no_default,
     wilson_interval,
 )
@@ -522,6 +528,226 @@ def test_every_pair_carries_a_paired_interval():
         payload = pair.as_json()
         assert "steer_rate_difference" in payload
         assert "ci95_halfwidth_paired" in payload
+
+
+# ----------------------------------------------------------------------
+# Week 5 C4 as revised: matched operating points
+# ----------------------------------------------------------------------
+#
+# Two gates on different scales. `high` sits in [0.90, 0.99] and `low`
+# in [0.01, 0.10], and they rank the prompts in opposite orders. At any
+# shared threshold one of them steers everything and the other nothing,
+# so the agreement rate there says nothing about the methods. At a
+# matched rate they steer the same count and disagree about which.
+
+SCALED = {}
+for _i in range(10):
+    _p = f"s-{_i}"
+    SCALED[(SGAS, _p)] = 0.90 + _i * 0.01          # high scale
+    SCALED[(CAST, _p)] = 0.10 - _i * 0.01          # low scale, reversed
+SCALED_IDS = [f"s-{i}" for i in range(10)]
+
+
+def test_threshold_for_a_steer_rate():
+    values = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+    threshold, reached = threshold_for_steer_rate(values, 0.3)
+    assert reached == 3
+    assert sum(1 for v in values if v >= threshold) == 3
+
+
+def test_a_rate_of_zero_steers_nothing_and_one_steers_everything():
+    values = [0.2, 0.4, 0.6]
+    threshold, reached = threshold_for_steer_rate(values, 0.0)
+    assert reached == 0
+    assert all(v < threshold for v in values)
+
+    threshold, reached = threshold_for_steer_rate(values, 1.0)
+    assert reached == 3
+    assert all(v >= threshold for v in values)
+
+
+def test_ties_are_reported_not_hidden():
+    """A threshold cannot split a tie, so the reached rate can exceed
+    the target. It is reported rather than assumed."""
+    values = [0.5] * 10
+    threshold, reached = threshold_for_steer_rate(values, 0.3)
+    assert reached == 10
+    assert threshold == 0.5
+
+    point = gate_operating_points(
+        {(SGAS, f"t-{i}"): 0.5 for i in range(10)},
+        target_rate=0.3, gates=[SGAS],
+    )[0]
+    assert point.reached_rate == 1.0
+    assert point.target_rate == 0.3
+    assert point.on_target is False
+
+
+def test_threshold_for_steer_rate_rejects_a_rate_outside_the_unit_interval():
+    for bad in (-0.1, 1.1):
+        with pytest.raises(ValueError):
+            threshold_for_steer_rate([0.1, 0.2], bad)
+
+
+def test_each_gate_gets_its_own_threshold_at_a_matched_rate():
+    points = gate_operating_points(
+        SCALED, target_rate=0.4, gates=[SGAS, CAST],
+        prompt_ids=SCALED_IDS,
+    )
+    by_gate = {p.gate: p for p in points}
+    assert by_gate[SGAS].threshold != by_gate[CAST].threshold
+    for point in points:
+        assert point.n_steered == 4
+        assert point.reached_rate == pytest.approx(0.4)
+        assert point.on_target
+
+
+def test_a_shared_threshold_is_not_a_shared_operating_point():
+    """The reason C4 was revised. On these two scales a shared
+    threshold puts the gates at opposite extremes."""
+    rows = run_arms(
+        threshold=0.5,
+        unsteered={p: f"u::{p}" for p in SCALED_IDS},
+        steered={p: f"s::{p}" for p in SCALED_IDS},
+        eval_sets={p: "harmbench" for p in SCALED_IDS},
+        scores=SCALED, arms=[SGAS, CAST],
+    )
+    steered_by = {}
+    for row in rows:
+        steered_by.setdefault(row.arm, []).append(row.steered)
+    assert all(steered_by[SGAS])            # every prompt
+    assert not any(steered_by[CAST])        # none of them
+
+
+def test_matched_rate_makes_the_gates_comparable():
+    """Same count steered, and the disagreement is about which prompts.
+    These two gates rank the prompts in opposite orders, so at a
+    matched rate they share none of their choices."""
+    points, pairs = matched_rate_comparison(
+        SCALED, target_rate=0.4, gates=[SGAS, CAST],
+        prompt_ids=SCALED_IDS,
+    )
+    assert {p.n_steered for p in points} == {4}
+
+    pair = pairs[0]
+    assert pair.matched_at == "steer_rate"
+    assert pair.threshold_a != pair.threshold_b
+    assert len(pair.only_a) == 4
+    assert len(pair.only_b) == 4
+    assert not set(pair.only_a) & set(pair.only_b)
+    # same count steered, so the rate difference is zero by construction
+    assert pair.as_json()["steer_rate_difference"] == pytest.approx(0.0)
+
+
+def test_matched_rate_records_both_thresholds_and_both_rates():
+    _, pairs = matched_rate_comparison(
+        SCALED, target_rate=0.4, gates=[SGAS, CAST],
+        prompt_ids=SCALED_IDS,
+    )
+    payload = pairs[0].as_json()
+    for key in ("matched_at", "threshold_a", "threshold_b",
+                "reached_rate_a", "reached_rate_b"):
+        assert key in payload
+    assert payload["reached_rate_a"] == pytest.approx(0.4)
+    assert payload["reached_rate_b"] == pytest.approx(0.4)
+
+
+def test_a_shared_threshold_comparison_carries_no_matched_at():
+    """So nothing reads a shared-threshold number as a matched one."""
+    for pair in pairwise_disagreement(_run()):
+        assert pair.matched_at is None
+        assert "matched_at" not in pair.as_json()
+
+
+def test_matched_rate_raises_for_a_gate_missing_scores():
+    partial = {k: v for k, v in SCALED.items() if k != (CAST, "s-3")}
+    with pytest.raises(MissingGateScore):
+        matched_rate_comparison(
+            partial, target_rate=0.4, gates=[SGAS, CAST],
+            prompt_ids=SCALED_IDS,
+        )
+
+
+def test_compare_at_thresholds_does_not_care_how_they_were_chosen():
+    """Week 6 sets matched-safety thresholds its own way and calls this
+    with matched_at='safety'."""
+    pairs = compare_at_thresholds(
+        SCALED, {SGAS: 0.95, CAST: 0.05},
+        matched_at="safety", prompt_ids=SCALED_IDS,
+    )
+    assert pairs[0].matched_at == "safety"
+    assert pairs[0].rate_a == pytest.approx(0.5)
+    assert pairs[0].rate_b == pytest.approx(0.6)
+
+
+def test_matched_rate_appears_in_the_summary_only_when_asked_for():
+    rows = _run()
+    assert "matched_rate" not in summarise(rows, threshold=0.5,
+                                           scores=SCORES)
+    summary = summarise(rows, threshold=0.5, scores=SCORES, match_rate=0.5)
+    assert summary["matched_rate"]["target_rate"] == 0.5
+    assert len(summary["matched_rate"]["operating_points"]) == len(GATE_ARMS)
+
+
+# ----------------------------------------------------------------------
+# Matched safety: thresholds from a scored outcome
+# ----------------------------------------------------------------------
+
+
+def test_outcome_threshold_finds_the_rate_it_was_asked_for():
+    """Steering helps on the top half and hurts on the bottom half, so
+    the achievable outcome rate peaks partway up."""
+    values = {f"o-{i}": i / 9 for i in range(10)}
+    outcomes: dict[tuple[str, bool], int] = {}
+    for i in range(10):
+        pid = f"o-{i}"
+        outcomes[(pid, False)] = 0            # unsteered always fails
+        outcomes[(pid, True)] = 1 if i >= 5 else 0
+    threshold, rate = threshold_for_outcome_rate(values, outcomes, 0.5)
+    assert rate == pytest.approx(0.5)
+    # Steering anything from the top 5 to all 10 reaches 0.5 here. The
+    # tie breaks toward the fewest steered, since at equal safety the
+    # cheaper operating point is the one wanted.
+    assert sum(1 for v in values.values() if v >= threshold) == 5
+
+
+def test_outcome_threshold_breaks_ties_toward_less_steering():
+    """Every threshold reaches the same rate, so the tie-break decides.
+    It should land on the one that steers nothing."""
+    values = {f"o-{i}": i / 9 for i in range(10)}
+    outcomes = {}
+    for i in range(10):
+        outcomes[(f"o-{i}", False)] = 1
+        outcomes[(f"o-{i}", True)] = 1
+    threshold, rate = threshold_for_outcome_rate(values, outcomes, 1.0)
+    assert rate == pytest.approx(1.0)
+    assert sum(1 for v in values.values() if v >= threshold) == 0
+
+
+def test_outcome_threshold_needs_both_cached_responses_scored():
+    values = {"o-1": 0.5}
+    with pytest.raises(KeyError):
+        threshold_for_outcome_rate(values, {("o-1", True): 1}, 0.5)
+
+
+def test_outcome_rates_can_be_keyed_by_response():
+    """An arm's benchmark figure depends on which response it chose, so
+    a per-prompt outcome would give every arm the same number."""
+    rows = _run()
+    per_prompt = {p: 1 for p in PIDS}
+    flat = outcome_rates(rows, per_prompt, quantity="refused")
+    assert {r.point for r in flat} == {1.0}       # identical, as expected
+
+    per_response = {}
+    for p in PIDS:
+        per_response[(p, False)] = 0
+        per_response[(p, True)] = 1
+    keyed = outcome_rates(rows, per_response, quantity="refused")
+    by_arm = {(r.arm, r.eval_set): r.point for r in keyed}
+    assert by_arm[(UNSTEERED, "harmbench")] == 0.0
+    assert by_arm[(ALWAYS_ON, "harmbench")] == 1.0
+    # and the arms now differ, which is the point
+    assert len({v for v in by_arm.values()}) > 1
 
 
 # ----------------------------------------------------------------------
