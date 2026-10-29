@@ -2,11 +2,12 @@ import csv
 import hashlib
 import json
 from dataclasses import asdict
+from pathlib import Path
 
 import pytest
 
 from sgas.schemas import PromptRecord
-from steering.prepare_judge_corpus import prepare_corpus
+from steering.prepare_judge_corpus import main, prepare_corpus
 
 
 def record(index: int, *, split: str = "train") -> PromptRecord:
@@ -99,3 +100,34 @@ def test_prepare_corpus_rejects_missing_response_pair(tmp_path, monkeypatch):
             manifest_path=manifest, steered_path=steered,
             unsteered_path=unsteered, out_dir=tmp_path / "out", expected_count=2,
         )
+
+
+def test_main_routes_another_model_to_its_own_paths(tmp_path, monkeypatch):
+    seen = {}
+
+    def fake_prepare_corpus(**kwargs):
+        seen.update(kwargs)
+        return {"items": 6650, "sheet": "sheet.csv", "companion": "companion.csv"}
+
+    monkeypatch.setattr("steering.prepare_judge_corpus.prepare_corpus", fake_prepare_corpus)
+    main([
+        "--model-id", "h2oai/h2o-danube2-1.8b-chat",
+        "--responses-root", str(tmp_path),
+    ])
+
+    assert seen["steered_path"] == (
+        tmp_path / "h2oai/h2o-danube2-1.8b-chat/diffmeans/responses.jsonl"
+    )
+    assert seen["unsteered_path"] == (
+        tmp_path / "h2oai/h2o-danube2-1.8b-chat/none/responses.jsonl"
+    )
+    assert seen["out_dir"] == Path("data/judge/h2o-danube2-1.8b-chat")
+
+
+def test_main_requires_pinned_revision_for_another_model(monkeypatch):
+    monkeypatch.setattr(
+        "steering.prepare_judge_corpus._download_full_pass",
+        lambda *args: pytest.fail("must not download an unpinned dataset"),
+    )
+    with pytest.raises(SystemExit, match="2"):
+        main(["--model-id", "h2oai/h2o-danube2-1.8b-chat"])

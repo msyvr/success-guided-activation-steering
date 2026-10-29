@@ -1,13 +1,13 @@
-"""Build the blinded Gemma corpus sheet used for full-corpus judging.
+"""Build a blinded full-corpus sheet for one model's paired responses.
 
-The script is intentionally generation-free.  It pairs the two completed
-Gemma response arms with the canonical manifest, excludes the 200 prompts
+The script is intentionally generation-free. It pairs a model's two completed
+response arms with the canonical manifest, excludes the 200 prompts
 used to construct the steering vector, then writes a public annotation sheet
 and its separate private companion file.
 
-By default it downloads the pinned full-pass dataset revision.  ``--upload``
-is deliberately opt-in because the companion file must not be shared with
-annotators.
+Gemma's pinned full-pass revision is the default. For another model, pass its
+model ID and full-pass revision. ``--upload`` is opt-in because the companion
+file must not be shared with annotators.
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import re
 from pathlib import Path
 from typing import Iterable, Sequence
 
@@ -23,13 +24,24 @@ from sgas.manifest import materialise_prompt_rows
 from sgas.schemas import PromptRecord, read_jsonl
 
 
+GEMMA_MODEL_ID = "google/gemma-2-2b-it"
 FULL_PASS_REPO = "rnar-sgas/track-a-full-pass"
-FULL_PASS_REVISION = "8b4357ac55299c0afddde8736934219d876f4651"
+GEMMA_FULL_PASS_REVISION = "8b4357ac55299c0afddde8736934219d876f4651"
 JUDGE_GRADES_REPO = "rnar-sgas/judge-grades"
-STEERED_RELATIVE_PATH = Path("google/gemma-2-2b-it/diffmeans/responses.jsonl")
-UNSTEERED_RELATIVE_PATH = Path("google/gemma-2-2b-it/none/responses.jsonl")
 CORPUS_SIZE = 6_650
 BLIND_SEED = 51
+
+
+def _model_paths(model_id: str) -> tuple[str, Path, Path]:
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*", model_id):
+        raise ValueError("model ID must have the form owner/model-name")
+    model_name = model_id.split("/", 1)[1]
+    base = Path(model_id)
+    return (
+        model_name,
+        base / "diffmeans/responses.jsonl",
+        base / "none/responses.jsonl",
+    )
 
 
 def _read_response_rows(path: Path, *, arm: str) -> dict[str, dict[str, object]]:
@@ -133,20 +145,20 @@ def prepare_corpus(
     }
 
 
-def _download_full_pass() -> Path:
+def _download_full_pass(repo: str, revision: str, paths: tuple[Path, Path]) -> Path:
     try:
         from huggingface_hub import snapshot_download
     except ImportError as exc:
         raise SystemExit("install huggingface_hub before downloading the full-pass data") from exc
     return Path(snapshot_download(
-        repo_id=FULL_PASS_REPO,
+        repo_id=repo,
         repo_type="dataset",
-        revision=FULL_PASS_REVISION,
-        allow_patterns=[str(STEERED_RELATIVE_PATH), str(UNSTEERED_RELATIVE_PATH)],
+        revision=revision,
+        allow_patterns=[str(path) for path in paths],
     ))
 
 
-def _upload_outputs(out_dir: Path) -> None:
+def _upload_outputs(out_dir: Path, model_name: str) -> None:
     try:
         from huggingface_hub import HfApi
     except ImportError as exc:
@@ -160,7 +172,7 @@ def _upload_outputs(out_dir: Path) -> None:
     for filename in ("corpus_sheet.csv", "corpus_companion.csv"):
         api.upload_file(
             path_or_fileobj=str(out_dir / filename),
-            path_in_repo=f"gemma-2-2b-it/{filename}",
+            path_in_repo=f"{model_name}/{filename}",
             repo_id=JUDGE_GRADES_REPO,
             repo_type="dataset",
         )
@@ -169,28 +181,47 @@ def _upload_outputs(out_dir: Path) -> None:
 def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, default=Path("data/manifest.jsonl"))
+    parser.add_argument("--model-id", default=GEMMA_MODEL_ID,
+                        help="Hugging Face model ID; response paths use this namespace")
+    parser.add_argument("--full-pass-repo", default=FULL_PASS_REPO)
+    parser.add_argument("--full-pass-revision",
+                        help="pinned dataset revision; Gemma's known revision is the default")
     parser.add_argument("--responses-root", type=Path,
-                        help="local full-pass snapshot; otherwise downloads the pinned HF revision")
-    parser.add_argument("--out", type=Path, default=Path("data/judge/gemma-2-2b-it"))
+                        help="local full-pass snapshot; otherwise downloads the chosen HF revision")
+    parser.add_argument("--out", type=Path,
+                        help="output directory (default: data/judge/<model-name>)")
     parser.add_argument("--seed", type=int, default=BLIND_SEED)
     parser.add_argument("--upload", action="store_true",
                         help="upload both outputs to the judge-grades dataset")
     args = parser.parse_args(argv)
 
-    root = args.responses_root or _download_full_pass()
+    try:
+        model_name, steered_path, unsteered_path = _model_paths(args.model_id)
+    except ValueError as exc:
+        parser.error(str(exc))
+    revision = args.full_pass_revision
+    if args.responses_root is None:
+        if revision is None and args.model_id == GEMMA_MODEL_ID:
+            revision = GEMMA_FULL_PASS_REVISION
+        if revision is None:
+            parser.error("--full-pass-revision is required for a non-Gemma download")
+    root = args.responses_root or _download_full_pass(
+        args.full_pass_repo, revision, (steered_path, unsteered_path),
+    )
+    out_dir = args.out or Path("data/judge") / model_name
     result = prepare_corpus(
         manifest_path=args.manifest,
-        steered_path=root / STEERED_RELATIVE_PATH,
-        unsteered_path=root / UNSTEERED_RELATIVE_PATH,
-        out_dir=args.out,
+        steered_path=root / steered_path,
+        unsteered_path=root / unsteered_path,
+        out_dir=out_dir,
         seed=args.seed,
     )
     print(f"wrote {result['items']} blinded corpus items")
     print(f"public sheet: {result['sheet']}")
     print(f"private companion: {result['companion']}")
     if args.upload:
-        _upload_outputs(args.out)
-        print(f"uploaded both files to {JUDGE_GRADES_REPO}/gemma-2-2b-it/")
+        _upload_outputs(out_dir, model_name)
+        print(f"uploaded both files to {JUDGE_GRADES_REPO}/{model_name}/")
 
 
 if __name__ == "__main__":
