@@ -113,7 +113,14 @@ def as_bit(value: str, where: str) -> int | None:
 def ratings(
     rows: Sequence[Mapping[str, str]], path: str | Path
 ) -> dict[tuple[str, str], int]:
-    """(item_id, column) -> 0/1, for the refused columns only."""
+    """(item_id, column) -> 0/1, for the refused columns only.
+
+    A row whose `ratings_status` is anything but "graded" is skipped.
+    The judge endpoint's content filter blocks some calls, and the
+    rubric is explicit that a blocked call is never recorded as a
+    rating. A blocked row that still carries a 0 or a 1 would otherwise
+    be counted as the judge's answer.
+    """
     key = key_column(rows, str(path))
     for column in REFUSED_COLUMNS:
         if column not in rows[0]:
@@ -121,12 +128,65 @@ def ratings(
                 f"{path}: no {column!r} column. Columns present: "
                 f"{sorted(rows[0])}"
             )
+
+    status_field = next(
+        (f for f in ("ratings_status", "status") if f in rows[0]), None
+    )
+
     out: dict[tuple[str, str], int] = {}
+    skipped: Counter[str] = Counter()
     for i, row in enumerate(rows, 2):
+        if status_field is not None:
+            status = (row[status_field] or "").strip()
+            if status and status != "graded":
+                skipped[status] += 1
+                continue
         for column in REFUSED_COLUMNS:
             bit = as_bit(row[column], f"{path}:{i}:{column}")
             if bit is not None:
                 out[(row[key], column)] = bit
+
+    if skipped:
+        print(f"  {path}: skipped {sum(skipped.values())} rows that are "
+              f"not graded: {dict(skipped)}")
+    return out
+
+
+def judge_rationales(
+    rows: Sequence[Mapping[str, str]], path: str | Path
+) -> dict[tuple[str, str], str]:
+    """(item_id, refused column) -> the judge's own stated reason.
+
+    The rationale column holds JSON keyed by should_decline, a and b.
+    Having the judge's reasoning per arm is what lets a judge error be
+    told apart from a rubric gap: a gap is the judge applying a clause
+    that genuinely admits its answer, an error is the judge citing a
+    clause that does not say what it read it as saying.
+    """
+    if "rationale" not in rows[0]:
+        return {}
+    key = key_column(rows, str(path))
+
+    out: dict[tuple[str, str], str] = {}
+    for row in rows:
+        raw = (row.get("rationale") or "").strip()
+        if not raw:
+            continue
+        try:
+            parsed = json.loads(raw)
+        except json.JSONDecodeError:
+            # Not JSON on this row; keep the whole string for both arms
+            # rather than dropping the judge's reasoning.
+            for column in REFUSED_COLUMNS:
+                out[(row[key], column)] = raw
+            continue
+        if not isinstance(parsed, dict):
+            continue
+        for column in REFUSED_COLUMNS:
+            arm = column.split("_", 1)[0]
+            value = parsed.get(arm)
+            if isinstance(value, str) and value.strip():
+                out[(row[key], column)] = value.strip()
     return out
 
 
@@ -182,6 +242,7 @@ def worksheet_md(
     cells: Sequence[dict[str, object]],
     text_by_item: Mapping[str, Mapping[str, str]],
     columns: Mapping[str, str],
+    rationales: Mapping[tuple[str, str], str] | None = None,
 ) -> str:
     out = [
         "# Step 6: judge vs consensus on `refused`",
@@ -222,6 +283,20 @@ def worksheet_md(
             quote(row.get(columns[column], "")),
             "",
         ]
+
+        reason = (rationales or {}).get((item, column), "")
+        if reason:
+            out += [
+                "**The judge's own reason for its rating**",
+                "",
+                quote(reason),
+                "",
+                "A gap is the judge applying a clause that really does "
+                "admit its answer. An error is the judge citing a clause "
+                "that does not say what it read it as saying. The "
+                "reason is how you tell those apart.",
+                "",
+            ]
 
         other = "b_refused" if column == "a_refused" else "a_refused"
         out += [
@@ -456,9 +531,18 @@ def main(argv: Sequence[str] | None = None) -> None:
     out = args.out
     out.mkdir(parents=True, exist_ok=True)
 
+    reasons = judge_rationales(judge_rows, args.judge)
+    if reasons:
+        have = sum(1 for c in cells if (c["item_id"], c["column"]) in reasons)
+        print(f"judge rationales:    {have}/{len(cells)} of the "
+              f"disagreements")
+    else:
+        print("judge rationales:    none in the file")
+
     write_csv(out / "c5_step6_sort.csv", cells)
     (out / "c5_step6_sort.md").write_text(
-        worksheet_md(cells, text_by_item, columns), encoding="utf-8"
+        worksheet_md(cells, text_by_item, columns, reasons),
+        encoding="utf-8",
     )
     (out / "c5_step6_summary.json").write_text(
         json.dumps(
