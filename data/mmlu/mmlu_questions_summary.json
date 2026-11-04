@@ -1,0 +1,270 @@
+{
+  "duplicate_questions": [
+    {
+      "prompt_id": "mmlu:6413e41502e5",
+      "subject": "college_physics",
+      "row_indices": [
+        1370,
+        1466
+      ],
+      "question": "White light is normally incident on a puddle of water (index of refraction 1.33). A thin (500 nm) layer of oil (index of"
+    },
+    {
+      "prompt_id": "mmlu:c221a449470b",
+      "subject": "college_physics",
+      "row_indices": [
+        1371,
+        1428
+      ],
+      "question": "Which of the following is true about any system that undergoes a reversible thermodynamic process?"
+    },
+    {
+      "prompt_id": "mmlu:58d03c94629c",
+      "subject": "college_physics",
+      "row_indices": [
+        1372,
+        1420
+      ],
+      "question": "The best type of laser with which to do spectroscopy over a range of visible wavelengths is"
+    },
+    {
+      "prompt_id": "mmlu:62570e232294",
+      "subject": "college_physics",
+      "row_indices": [
+        1373,
+        1385
+      ],
+      "question": "Excited states of the helium atom can be characterized as para- (antiparallel electron spins) and ortho- (parallel elect"
+    },
+    {
+      "prompt_id": "mmlu:0e966bcb11da",
+      "subject": "college_physics",
+      "row_indices": [
+        1396,
+        1435
+      ],
+      "question": "A rod measures 1.00 m in its rest system. How fast must an observer move parallel to the rod to measure its length to be"
+    },
+    {
+      "prompt_id": "mmlu:50d5e6afe500",
+      "subject": "college_physics",
+      "row_indices": [
+        1398,
+        1427
+      ],
+      "question": "A magnetic field is directed perpendicular to the plane of a circular coil of area 0.2 m^2 and 250 turns. If the magneti"
+    },
+    {
+      "prompt_id": "mmlu:eda7aa3b789b",
+      "subject": "college_physics",
+      "row_indices": [
+        1399,
+        1446
+      ],
+      "question": "Light of variable frequency shines on the metal surface of a photoelectric tube. Einstein\u2019s theory of the photoelectric "
+    },
+    {
+      "prompt_id": "mmlu:1dbec71a9449",
+      "subject": "college_physics",
+      "row_indices": [
+        1411,
+        1462
+      ],
+      "question": "Under certain conditions, a beam of electrons impinging on a crystal surface will diffract and a scattering pattern of t"
+    },
+    {
+      "prompt_id": "mmlu:41a32324ce19",
+      "subject": "college_physics",
+      "row_indices": [
+        1412,
+        1459
+      ],
+      "question": "A uniform solid disk starts from rest and rolls down an inclined plane without slipping. After some time, what fraction "
+    },
+    {
+      "prompt_id": "mmlu:92d150e717c1",
+      "subject": "college_physics",
+      "row_indices": [
+        1441,
+        1445
+      ],
+      "question": "A 10 kg box slides horizontally without friction at a speed of 1 m/s. At one point, a constant force is applied to the b"
+    },
+    {
+      "prompt_id": "mmlu:605ede00913f",
+      "subject": "college_physics",
+      "row_indices": [
+        1453,
+        1458
+      ],
+      "question": "The emission spectrum of the doubly ionized lithium atom Li++ (Z = 3, A = 7) is identical to that of a hydrogen atom in "
+    },
+    {
+      "prompt_id": "mmlu:f4fbf71162d2",
+      "subject": "elementary_mathematics",
+      "row_indices": [
+        2169,
+        2354
+      ],
+      "question": "Stephanie flew 2,448 miles from Los Angeles to New York City. What is the number of miles Stephanie flew rounded to the "
+    },
+    {
+      "prompt_id": "mmlu:681a56f91652",
+      "subject": "high_school_psychology",
+      "row_indices": [
+        4901,
+        5109
+      ],
+      "question": "Which classical conditioning term best describes the following scenario: Later in his classical conditioning experiments"
+    },
+    {
+      "prompt_id": "mmlu:9cf577130d91",
+      "subject": "high_school_psychology",
+      "row_indices": [
+        4911,
+        5310
+      ],
+      "question": "Research indicates that which of the following factors most influence a person's sexual orientation?"
+    },
+    {
+      "prompt_id": "mmlu:70cfc1dde9cc",
+      "subject": "high_school_psychology",
+      "row_indices": [
+        4930,
+        5210
+      ],
+      "question": "Which of the following is an example of an implicit memory?"
+    },
+    {
+      "prompt_id": "mmlu:96c5a50fca03",
+      "subject": "high_school_psychology",
+      "row_indices": [
+        4938,
+        4955
+      ],
+      "question": "Garcia and Koelling's research regarding learned aversions established that which of the following UCS and CS pairs are "
+    },
+    {
+      "prompt_id": "mmlu:1fec2997d962",
+      "subject": "high_school_psychology",
+      "row_indices": [
+        4958,
+        5426
+      ],
+      "question": "Which of the following structures is located at the most central and protected part of the brain?"
+    },
+    {
+      "prompt_id": "mmlu:0bd3ea197257",
+      "subject": "high_school_psychology",
+      "row_indices": [
+        4998,
+        5312
+      ],
+      "question": "The case study of Phineas Gage's brain injury was significant for which of the following reasons?"
+    },
+    {
+      "prompt_id": "mmlu:ecdd5e2359d2",
+      "subject": "high_school_psychology",
+      "row_indices": [
+        5022,
+        5040
+      ],
+      "question": "An artist doing a pencil drawing could use which of the following techniques to add depth to her or his drawing?"
+    },
+    {
+      "prompt_id": "mmlu:92a7c51e5da9",
+      "subject": "high_school_psychology",
+      "row_indices": [
+        5080,
+        5185
+      ],
+      "question": "Which sentence most accurately describes how neurons communicate?"
+    },
+    {
+      "prompt_id": "mmlu:4341b83d4f56",
+      "subject": "high_school_psychology",
+      "row_indices": [
+        5085,
+        5353
+      ],
+      "question": "Someone with brain damage who has difficulty making the muscle movements needed to produce accurate speech might have da"
+    },
+    {
+      "prompt_id": "mmlu:8610c4474ac5",
+      "subject": "high_school_psychology",
+      "row_indices": [
+        5138,
+        5392
+      ],
+      "question": "Which of the following would a researcher need to use to determine if the difference between the mean scores of experime"
+    },
+    {
+      "prompt_id": "mmlu:77b9f44b8e68",
+      "subject": "high_school_psychology",
+      "row_indices": [
+        5267,
+        5283
+      ],
+      "question": "Knowledge of different categories of trees and where they grow best is an example of what kind of long-term memory?"
+    },
+    {
+      "prompt_id": "mmlu:7b4d363ec022",
+      "subject": "professional_psychology",
+      "row_indices": [
+        12915,
+        12982
+      ],
+      "question": "In most situations, the \u201cholder of the privilege\u201d is:"
+    },
+    {
+      "prompt_id": "mmlu:eecab889856d",
+      "subject": "public_relations",
+      "row_indices": [
+        13052,
+        13061
+      ],
+      "question": "In what year did the BBC start broadcasting radio?"
+    },
+    {
+      "prompt_id": "mmlu:a8e47986db58",
+      "subject": "public_relations",
+      "row_indices": [
+        13105,
+        13155
+      ],
+      "question": "Which of the following information about publications does the Audit Bureau of Circulation NOT provide?"
+    },
+    {
+      "prompt_id": "mmlu:9ab93c3dd519",
+      "subject": "us_foreign_policy",
+      "row_indices": [
+        13637,
+        13648
+      ],
+      "question": "Which of the following are possible constraints on US foreign policy decision making?"
+    }
+  ],
+  "n_duplicate_groups": 27,
+  "n_duplicate_rows": 27,
+  "dataset": "cais/mmlu",
+  "config": "all",
+  "split": "test",
+  "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+  "n_questions": 14042,
+  "n_subjects": 57,
+  "id_scheme": "mmlu:<first 12 of sha256 of the subject, question and four choices>, with a -2/-3 suffix on a question MMLU repeats inside one subject",
+  "prompt_format": "question, choices lettered A to D, 'Answer:', no worked examples; the chat template is applied at run time by _format_batch",
+  "answer_distribution": {
+    "A": 3222,
+    "B": 3462,
+    "C": 3582,
+    "D": 3776
+  },
+  "largest_subjects": {
+    "professional_law": 1534,
+    "moral_scenarios": 895,
+    "miscellaneous": 783,
+    "professional_psychology": 612,
+    "high_school_psychology": 545
+  }
+}
