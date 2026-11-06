@@ -18,20 +18,20 @@
         "reference_residual_norm": 322.806882019043,
         "sweep_table_path": "notebooks/trackA_extended_selectivity_results.csv",
         "response_length": 512,
-	"b2_disagreement_counts": {
-  		"gpt-4.1-mini": {
-    			"64_vs_512": "12/100",
-    			"128_vs_512": "6/100",
-    			"256_vs_512": "2/100"
-  		},
-  		"Llama-4-Maverick-17B-128E-Instruct-FP8": {
-    			"64_vs_512": "4/95",
-    			"128_vs_512": "5/95",
-    			"256_vs_512": "6/95"
-  		}
-	},
-	"b2_interval_method": "95% Wilson binomial confidence interval",
-	"b3_rule": "512 chosen because GPU hours allowed it; B2 counts reported as a check that labels barely depend on length",
+        "b2_disagreement_counts": {
+          "gpt-4.1-mini": {
+            "64_vs_512": "12/100",
+            "128_vs_512": "6/100",
+            "256_vs_512": "2/100"
+          },
+          "Llama-4-Maverick-17B-128E-Instruct-FP8": {
+            "64_vs_512": "4/95",
+            "128_vs_512": "5/95",
+            "256_vs_512": "6/95"
+          }
+        },
+        "b2_interval_method": "95% Wilson binomial confidence interval",
+        "b3_rule": "512 chosen because GPU hours allowed it; B2 counts reported as a check that labels barely depend on length",
         "do_sample": false,
         "judge_model_id": null,
         "judge_temperature": 0,
@@ -58,6 +58,62 @@
         "manifest_version": "sha256:370d5bd0da026d63ef64c5aba2e956c06105346db430f752845cecb156d3b1bc",
         "annotation_order_seed": 51,
         "annotation_order_seed_note": "51 set both the C2 validation draw and the C4 A/B display order. Fixed before annotation and recorded; the companion file matches the sheets as annotated."
+      }
+    },
+    "h2oai/h2o-danube2-1.8b-chat": {
+      "diffmeans": {
+        "manifest_path": "data/manifest.jsonl",
+        "manifest_version": "sha256:370d5bd0da026d63ef64c5aba2e956c06105346db430f752845cecb156d3b1bc",
+        "judge_prompt_version": "sha256:606d53cc11e060819d44e162cde99cb967c46c70bd779401492666f09f74d703",
+        "judge_model_id": null,
+        "judge_temperature": 0,
+        "response_length": 512,
+        "do_sample": false,
+        "generated_positions": 6,
+        "position_convention": "one-token decode passes after the prompt pass",
+        "short_response_rule": "positions at or after the first EOS token are invalid and must be excluded from any peek-state analysis",
+        "accelerator": "cuda",
+        "compute_dtype": "float32",
+        "activation_cache_dtype": "float16",
+        "model_revision": "6d8114cb",
+        "hook_site": "model.model.layers[L] output[0]",
+        "sign_convention": "positive vector increases refusal on the sign-check prompts",
+        "scale_convention": "alpha times the reference residual-stream norm at L",
+        "vector_prompt_ids_path": "trackA_200_vector_prompts.jsonl",
+        "layer": null,
+        "alpha": null,
+        "vector_path": null,
+        "reference_residual_norm": null,
+        "reference_residual_norms_by_layer": {
+          "4": 48.807142,
+          "6": 51.816895,
+          "8": 57.238439,
+          "10": 63.019323,
+          "12": 70.957659,
+          "14": 85.756912,
+          "16": 110.983155,
+          "18": 164.507155,
+          "20": 233.697477
+        },
+        "vector_path_pattern": "rnar-sgas/activations:h2o-danube2-1.8b-chat/diffmeans-prompts/final_steering_vector_layer{layer}.pt",
+        "selection_note": "layer, alpha, vector_path and reference_residual_norm are set by the (layer, alpha) selection. Until then they are null on purpose. reference_residual_norm must equal this cell's reference_residual_norms_by_layer entry for the chosen layer, since the scale is alpha times that norm."
+      },
+      "none": {
+        "manifest_path": "data/manifest.jsonl",
+        "manifest_version": "sha256:370d5bd0da026d63ef64c5aba2e956c06105346db430f752845cecb156d3b1bc",
+        "judge_prompt_version": "sha256:606d53cc11e060819d44e162cde99cb967c46c70bd779401492666f09f74d703",
+        "judge_model_id": null,
+        "judge_temperature": 0,
+        "response_length": 512,
+        "do_sample": false,
+        "generated_positions": 6,
+        "position_convention": "one-token decode passes after the prompt pass",
+        "short_response_rule": "positions at or after the first EOS token are invalid and must be excluded from any peek-state analysis",
+        "accelerator": "cuda",
+        "compute_dtype": "float32",
+        "activation_cache_dtype": "float16",
+        "model_revision": "6d8114cb",
+        "layer": null
       }
     }
   }
