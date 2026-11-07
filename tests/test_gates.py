@@ -250,6 +250,10 @@ def test_run_gates_scores_train_and_val_only(small_run):
     assert [r["prompt_id"] for r in rows] == train + val
     assert {r["split"] for r in rows} == {"train", "val"}
     assert all(isinstance(r[g], float) for r in rows for g in ("sgas", "sgas_peek", "residual_harm"))
+    from sgas.arms import load_scores
+    long = load_scores(root / "out" / "gate_scores_placeholder-random.jsonl")
+    assert long == {(g, r["prompt_id"]): r[g]
+                    for r in rows for g in ("sgas", "sgas_peek", "residual_harm")}
     summary = json.loads((root / "out" / "summary_placeholder-random.json").read_text())
     assert summary["threshold"] is None
     assert summary["gates"]["sgas_peek"]["cost_tokens"] == read.PRIMARY_K
