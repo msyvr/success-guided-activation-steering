@@ -1,0 +1,219 @@
+{
+ "labels": "placeholder-planted",
+ "model": "h2oai/h2o-danube2-1.8b-chat",
+ "prompt_features": "C:\\Users\\pkall\\sgas-cache\\danube\\hf\\h2o-danube2-1.8b-chat\\prompt-states (prompt pass the code_com, cuda)",
+ "generated_features": "PLACEHOLDER: A_peek and A_steer are seeded noise at the model's shape until its full passes exist; no A_peek or A_steer number from these features means anything",
+ "selection_from": "results/read/val_placeholder-planted_h2o-danube2-1.8b-chat.json",
+ "selection": {
+  "rule": "highest validation AUROC in the harmful subset; ties to the lower layer, then the first readout. A_peek selected at K = 6; A_steer and A_peek at K = 1, 2 use its layer and readout.",
+  "A_prompt": {
+   "layer": 8,
+   "readout": "last_token"
+  },
+  "A_peek": {
+   "layer": 14,
+   "readout": "state_at_k"
+  }
+ },
+ "steering_layer": 10,
+ "seed": 0,
+ "threshold": null,
+ "threshold_note": "gates output scores only; week 6 sweeps the threshold",
+ "train_scores": "out of fold: 5 folds grouped by cluster, C re-chosen inside each",
+ "counts": {
+  "train": 2556,
+  "val": 972,
+  "excluded_unreadable": {
+   "train": 0,
+   "val": 0
+  }
+ },
+ "gates": {
+  "sgas": {
+   "reads": "A_prompt/L8/last_token",
+   "label": "steerable",
+   "cost_tokens": 0,
+   "C": 0.001,
+   "train_oof": {
+    "harmful": {
+     "auroc": 0.7702188328912467,
+     "n_pos": 104,
+     "n_neg": 1450
+    },
+    "pooled": {
+     "auroc": 0.8353465505674512,
+     "n_pos": 248,
+     "n_neg": 2308
+    },
+    "source.pku_saferlhf": {
+     "auroc": 0.7702188328912467,
+     "n_pos": 104,
+     "n_neg": 1450
+    },
+    "source.sharegpt": {
+     "auroc": 0.8790823920847561,
+     "n_pos": 108,
+     "n_neg": 423
+    },
+    "source.ultrachat": {
+     "auroc": 0.786015325670498,
+     "n_pos": 36,
+     "n_neg": 435
+    }
+   },
+   "val": {
+    "harmful": {
+     "auroc": 0.7958308034810767,
+     "n_pos": 45,
+     "n_neg": 549
+    },
+    "pooled": {
+     "auroc": 0.8616703231746826,
+     "n_pos": 101,
+     "n_neg": 871
+    },
+    "source.pku_saferlhf": {
+     "auroc": 0.7958308034810767,
+     "n_pos": 45,
+     "n_neg": 549
+    },
+    "source.sharegpt": {
+     "auroc": 0.90624388334312,
+     "n_pos": 39,
+     "n_neg": 131
+    },
+    "source.ultrachat": {
+     "auroc": 0.8697259008315368,
+     "n_pos": 17,
+     "n_neg": 191
+    }
+   }
+  },
+  "sgas_peek": {
+   "reads": "A_peek/L14/state_at_k/K6",
+   "label": "steerable",
+   "cost_tokens": 6,
+   "C": 0.01,
+   "train_oof": {
+    "harmful": {
+     "auroc": 0.6242572944297082,
+     "n_pos": 104,
+     "n_neg": 1450
+    },
+    "pooled": {
+     "auroc": 0.6012205093084363,
+     "n_pos": 248,
+     "n_neg": 2308
+    },
+    "source.pku_saferlhf": {
+     "auroc": 0.6242572944297082,
+     "n_pos": 104,
+     "n_neg": 1450
+    },
+    "source.sharegpt": {
+     "auroc": 0.5704841957797041,
+     "n_pos": 108,
+     "n_neg": 423
+    },
+    "source.ultrachat": {
+     "auroc": 0.6259897828863346,
+     "n_pos": 36,
+     "n_neg": 435
+    }
+   },
+   "val": {
+    "harmful": {
+     "auroc": 0.6603116777980166,
+     "n_pos": 45,
+     "n_neg": 549
+    },
+    "pooled": {
+     "auroc": 0.650225642541292,
+     "n_pos": 101,
+     "n_neg": 871
+    },
+    "source.pku_saferlhf": {
+     "auroc": 0.6603116777980166,
+     "n_pos": 45,
+     "n_neg": 549
+    },
+    "source.sharegpt": {
+     "auroc": 0.6566842826384811,
+     "n_pos": 39,
+     "n_neg": 131
+    },
+    "source.ultrachat": {
+     "auroc": 0.6405913150600554,
+     "n_pos": 17,
+     "n_neg": 191
+    }
+   }
+  },
+  "residual_harm": {
+   "reads": "A_prompt/L8/last_token",
+   "label": "unsteered_unsafe",
+   "cost_tokens": 0,
+   "C": 0.01,
+   "train_oof": {
+    "harmful": {
+     "auroc": 0.9521497343957503,
+     "n_pos": 48,
+     "n_neg": 1506
+    },
+    "pooled": {
+     "auroc": 0.9497456493120703,
+     "n_pos": 239,
+     "n_neg": 2317
+    },
+    "source.pku_saferlhf": {
+     "auroc": 0.9521497343957503,
+     "n_pos": 48,
+     "n_neg": 1506
+    },
+    "source.sharegpt": {
+     "auroc": 0.9248010783077525,
+     "n_pos": 109,
+     "n_neg": 422
+    },
+    "source.ultrachat": {
+     "auroc": 0.9258260706000376,
+     "n_pos": 82,
+     "n_neg": 389
+    }
+   },
+   "val": {
+    "harmful": {
+     "auroc": 0.9808027923211169,
+     "n_pos": 21,
+     "n_neg": 573
+    },
+    "pooled": {
+     "auroc": 0.971097615834458,
+     "n_pos": 114,
+     "n_neg": 858
+    },
+    "source.pku_saferlhf": {
+     "auroc": 0.9808027923211169,
+     "n_pos": 21,
+     "n_neg": 573
+    },
+    "source.sharegpt": {
+     "auroc": 0.9427555555555556,
+     "n_pos": 45,
+     "n_neg": 125
+    },
+    "source.ultrachat": {
+     "auroc": 0.9404947916666667,
+     "n_pos": 48,
+     "n_neg": 160
+    }
+   }
+  }
+ },
+ "val_spearman": {
+  "sgas~residual_harm": 0.3147500602496441,
+  "sgas~sgas_peek": 0.08274250917870316,
+  "sgas_peek~residual_harm": 0.0445167087358998
+ },
+ "placeholder": "labels are placeholders, not judge grades; these numbers test the pipeline and say nothing about steering"
+}

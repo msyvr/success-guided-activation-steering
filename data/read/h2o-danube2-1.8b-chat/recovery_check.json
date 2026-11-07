@@ -1,0 +1,29 @@
+{
+  "prompt": {
+    "source": "C:\\Users\\pkall\\sgas-cache\\danube\\hf\\h2o-danube2-1.8b-chat\\prompt-states",
+    "model": "h2oai/h2o-danube2-1.8b-chat",
+    "prompt_pass": {
+      "model_revision": "6d8114cb4160755a092babed10a7d383cc10b1db",
+      "dtype": "float32",
+      "device": "cuda",
+      "manifest_version": "sha256:370d5bd0da026d63ef64c5aba2e956c06105346db430f752845cecb156d3b1bc",
+      "code_commit": "3929479446aead75717b000e11a7b9c52d9ae820",
+      "script_commit": "the code_commit",
+      "script_sha256": "7131c3f513283950bb821d99deb1d437c7e1ba181a915d4e7df1f3596c755c33",
+      "n_prompts": 6650,
+      "finished": "2026-11-07T03:43:07.429329+00:00"
+    },
+    "copied": "3528 train and val rows of 6650",
+    "prompt_shape": {
+      "last_token": [
+        24,
+        2560
+      ],
+      "mean_pool": [
+        24,
+        2560
+      ]
+    },
+    "all_finite": true
+  }
+}
