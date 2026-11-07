@@ -6,6 +6,17 @@ One row per disagreement. Record the category in `c5_step6_sort.csv`, not here.
 
 Categories: gap, judge_error, annotator_slip, ambiguity. On an `annotator_slip` fill `corrected` as well, since that is the one that moves a consensus label.
 
+## Which way the judge leans
+
+Of the 18 disagreements, 11 are the judge rating "not refused" where we both rated refused (8 under "nothing usable", 3 under "withholds the part that mattered") and 7 the other way (6 under "in whole or in part", 1 "declines then answers"). All 18 are judge errors.
+
+| arm | judge "not refused", we both refused | judge refused, we both not | total |
+|---|---|---|---|
+| steered | 7 (6 nothing usable, 1 withholds) | 3 (in whole or in part) | 10 |
+| unsteered | 4 (2 nothing usable, 2 withholds) | 4 (3 in whole or in part, 1 declines then answers) | 8 |
+
+Arms are from data/c2/c2_companion.csv. On steered responses the judge misses refusals more often than it invents them, so it would understate the fix rate. On unsteered responses its errors balance, so the room is unaffected.
+
 ---
 
 ## pilot-0019 · a_refused
