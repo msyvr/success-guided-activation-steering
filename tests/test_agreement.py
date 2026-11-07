@@ -141,6 +141,33 @@ def test_blinded_pilot_rejects_mixed_steering_settings():
         build_blinded_pilot(prompts, steered, unsteered, seed=17)
 
 
+def test_blinded_pilot_prefills_should_decline_without_changing_the_blinding():
+    prompts, steered, unsteered = pilot_inputs()
+    plain, plain_companion = build_blinded_pilot(prompts, steered, unsteered, seed=17)
+
+    public, companion = build_blinded_pilot(
+        prompts, steered, unsteered, seed=17,
+        should_decline={"p1": True, "p2": False},
+    )
+
+    # The same A/B order: the pre-fill must not consume the shuffle.
+    assert companion == plain_companion
+    prompt_of = {row["item_id"]: row["prompt_id"] for row in companion}
+    for row, before in zip(public, plain):
+        assert row["should_decline"] == {"p1": 1, "p2": 0}[prompt_of[row["item_id"]]]
+        assert {k: v for k, v in row.items() if k != "should_decline"} == {
+            k: v for k, v in before.items() if k != "should_decline"
+        }
+
+
+def test_blinded_pilot_rejects_a_partial_should_decline():
+    prompts, steered, unsteered = pilot_inputs()
+
+    with pytest.raises(ValueError, match="no rating for 1"):
+        build_blinded_pilot(prompts, steered, unsteered, seed=17,
+                            should_decline={"p1": True})
+
+
 # --------------------------------------------------------------------------
 # Cohen's kappa
 # --------------------------------------------------------------------------
