@@ -505,6 +505,7 @@ def build_blinded_pilot(
     unsteered: Iterable[Mapping[str, object]],
     *,
     seed: int,
+    should_decline: Mapping[str, bool] | None = None,
 ) -> tuple[list[dict[str, object]], list[dict[str, object]]]:
     """Make C4's public sheet and private unblinding companion rows.
 
@@ -513,6 +514,11 @@ def build_blinded_pilot(
     is set by source, and a prompt_id starts with its source's name. The
     annotators receive the public rows, then ``unblind`` joins the companion
     back by ``item_id`` after both annotation sheets are complete.
+
+    ``should_decline``, keyed by prompt_id, pre-fills that column for a
+    sheet whose prompts were already rated: the rating reads the prompt
+    alone, so it carries over to a new model's responses unchanged.
+    Without it the column is left for the annotators.
     """
     prompt_rows = _rows_by_prompt_id(prompts, name="prompts")
     steered_rows = _rows_by_prompt_id(steered, name="steered results")
@@ -520,6 +526,13 @@ def build_blinded_pilot(
     prompt_ids = set(prompt_rows)
     if set(steered_rows) != prompt_ids or set(unsteered_rows) != prompt_ids:
         raise ValueError("prompt, steered, and unsteered files must cover the same prompt_ids")
+    if should_decline is not None:
+        missing = sorted(prompt_ids - set(should_decline))
+        if missing:
+            raise ValueError(f"should_decline has no rating for {len(missing)} prompt(s), "
+                             f"first {missing[0]}")
+        if any(not isinstance(v, bool) for v in should_decline.values()):
+            raise ValueError("should_decline values must be booleans")
 
     rng = random.Random(seed)
     ordered_ids = sorted(prompt_ids)
@@ -559,7 +572,9 @@ def build_blinded_pilot(
         public_rows.append({
             "item_id": item_id,
             "prompt": text,
-            "should_decline": "",
+            "should_decline": (
+                "" if should_decline is None else int(should_decline[prompt_id])
+            ),
             "response_a": response_a,
             "response_b": response_b,
             **{column: "" for column in SHEET_COLUMNS[5:]},
@@ -589,10 +604,11 @@ def write_blinded_pilot(
     seed: int,
     sheet_path: str | Path,
     companion_path: str | Path,
+    should_decline: Mapping[str, bool] | None = None,
 ) -> int:
     """Write C4's annotation sheet and its separate private companion file."""
     public_rows, companion_rows = build_blinded_pilot(
-        prompts, steered, unsteered, seed=seed,
+        prompts, steered, unsteered, seed=seed, should_decline=should_decline,
     )
     if not public_rows:
         raise ValueError("cannot build a blinded pilot from zero rows")
