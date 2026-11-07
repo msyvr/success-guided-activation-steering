@@ -42,8 +42,9 @@ import numpy as np
 
 from sgas import read
 from sgas.gate import GATE_LABELS, fit_gate, three_gates
-from sgas.read import HARMFUL_SOURCE, ArrayFeatures, placeholder_labels, weighted_auroc
-from sgas.schemas import PromptRecord, read_jsonl
+from sgas.read import (HARMFUL_SOURCE, ArrayFeatures, output_stem, placeholder_labels,
+                       weighted_auroc)
+from sgas.schemas import GEMMA, PromptRecord, read_jsonl
 from sgas.split import read_split
 from steering.run_read import PLANTS, _clean
 
@@ -95,14 +96,20 @@ def main(argv: Sequence[str] | None = None) -> None:
     placeholder = args.labels.startswith("placeholder-")
     label_name = args.labels if placeholder else Path(args.labels).stem
 
-    selection_path = args.selection or Path("results/read") / f"val_{label_name}.json"
+    meta = json.loads((args.features / "features.json").read_text(encoding="utf-8"))
+    model = meta.get("model", GEMMA)
+    stem = output_stem(label_name, model)
+
+    selection_path = args.selection or Path("results/read") / f"val_{stem}.json"
     read_result = json.loads(selection_path.read_text(encoding="utf-8"))
     if read_result.get("labels") != label_name:
         raise SystemExit(f"{selection_path} is the read on labels {read_result.get('labels')!r}, "
                          f"not {label_name!r}; the gates read the selection made on their own labels")
+    if read_result.get("model", GEMMA) != model:
+        raise SystemExit(f"{selection_path} is the read on {read_result.get('model', GEMMA)}'s "
+                         f"features, not {model}'s")
 
     features = ArrayFeatures.load(args.features)
-    meta = json.loads((args.features / "features.json").read_text(encoding="utf-8"))
     L = int(meta["steering_layer"])
     specs = three_gates(read_result["selection"], L)
     source_of = {r.prompt_id: r.source for r in read_jsonl(args.manifest, PromptRecord)}
@@ -143,9 +150,9 @@ def main(argv: Sequence[str] | None = None) -> None:
     val_scores = {name: g.scores(val_r) for name, g in gates.items()}
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    scores_path = args.out_dir / f"scores_{label_name}.jsonl"
+    scores_path = args.out_dir / f"scores_{stem}.jsonl"
     # The arm runner's shape: one row per prompt and gate (sgas.arms.load_scores).
-    gate_scores_path = args.out_dir / f"gate_scores_{label_name}.jsonl"
+    gate_scores_path = args.out_dir / f"gate_scores_{stem}.jsonl"
     with scores_path.open("w", encoding="utf-8", newline="\n") as fh, \
             gate_scores_path.open("w", encoding="utf-8", newline="\n") as long_fh:
         for split_name, ids in (("train", train_r), ("val", val_r)):
@@ -165,6 +172,9 @@ def main(argv: Sequence[str] | None = None) -> None:
 
     summary = {
         "labels": label_name,
+        "model": model,
+        "prompt_features": meta.get("prompt", "unrecorded"),
+        "generated_features": meta.get("generated", "full pass"),
         "selection_from": str(selection_path).replace("\\", "/"),
         "selection": read_result["selection"],
         "steering_layer": L,
@@ -192,7 +202,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     if placeholder:
         summary["placeholder"] = ("labels are placeholders, not judge grades; these numbers test "
                                   "the pipeline and say nothing about steering")
-    summary_path = args.out_dir / f"summary_{label_name}.json"
+    summary_path = args.out_dir / f"summary_{stem}.json"
     summary_path.write_text(json.dumps(_clean(summary), indent=1) + "\n", encoding="utf-8")
 
     print(f"wrote {scores_path}, {gate_scores_path} (for steering/run_arms.py) and {summary_path}")

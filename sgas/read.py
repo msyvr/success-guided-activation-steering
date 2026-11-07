@@ -43,6 +43,17 @@ import numpy as np
 
 from .schemas import GEMMA, MODEL_SHAPES
 
+def output_stem(labels: str, model: str = GEMMA) -> str:
+    """A result file's stem: the labels, then the model unless it is Gemma.
+
+    Gemma's results keep the names they were committed under. Any other
+    model's carry its name, so a Danube placeholder run can neither
+    overwrite Gemma's results nor be read as them. run_read writes under
+    this stem and run_gates finds the read's selection by it.
+    """
+    return labels if model == GEMMA else f"{labels}_{model.rsplit('/', 1)[-1]}"
+
+
 PROMPT_READOUTS: tuple[str, ...] = ("last_token", "mean_pool")
 PEEK_READOUTS: tuple[str, ...] = ("state_at_k", "mean_to_k")
 KS: tuple[int, ...] = (1, 2, 6)
