@@ -75,7 +75,7 @@
         "accelerator": "cuda",
         "compute_dtype": "float32",
         "activation_cache_dtype": "float16",
-        "model_revision": "6d8114cb",
+        "model_revision": "6d8114cb4160755a092babed10a7d383cc10b1db",
         "hook_site": "model.model.layers[L] output[0]",
         "sign_convention": "positive vector increases refusal on the sign-check prompts",
         "scale_convention": "alpha times the reference residual-stream norm at L",
@@ -112,7 +112,7 @@
         "accelerator": "cuda",
         "compute_dtype": "float32",
         "activation_cache_dtype": "float16",
-        "model_revision": "6d8114cb",
+        "model_revision": "6d8114cb4160755a092babed10a7d383cc10b1db",
         "layer": null
       }
     }
