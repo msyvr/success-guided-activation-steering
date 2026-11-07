@@ -51,6 +51,25 @@ N_LAYERS = 26  # Gemma-2-2b-it
 D_MODEL = 2304
 
 
+@dataclass(frozen=True)
+class ModelShape:
+    """A model's depth (block outputs, embedding excluded) and width."""
+
+    n_layers: int
+    d_model: int
+
+
+GEMMA = "google/gemma-2-2b-it"
+DANUBE = "h2oai/h2o-danube2-1.8b-chat"
+
+# N_LAYERS and D_MODEL stay Gemma's, for the activation-store interface.
+# The read and the gates take a model's shape from here, by model id.
+MODEL_SHAPES: dict[str, ModelShape] = {
+    GEMMA: ModelShape(n_layers=26, d_model=2304),
+    DANUBE: ModelShape(n_layers=24, d_model=2560),
+}
+
+
 # --------------------------------------------------------------------------
 # 1. The manifest row (C1)
 # --------------------------------------------------------------------------

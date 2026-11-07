@@ -34,9 +34,9 @@ import numpy as np
 from sgas import read
 from sgas.read import (
     EVAL_ONLY_SOURCES, PRIMARY_K, ArrayFeatures, Config, N_RESAMPLES, ReadInputs,
-    placeholder_labels, run_read,
+    output_stem, placeholder_labels, run_read,
 )
-from sgas.schemas import PromptRecord, read_jsonl
+from sgas.schemas import GEMMA, PromptRecord, read_jsonl
 from sgas.split import read_split
 
 PLANTS = (Config("A_prompt", 8, "last_token"), Config("A_peek", 14, "state_at_k", PRIMARY_K))
@@ -136,10 +136,14 @@ def main(argv: Sequence[str] | None = None) -> None:
         n_resamples=args.n_resamples, seed=args.seed,
     )
     result = run_read(features, inputs)
+    model = meta.get("model", GEMMA)
     result["labels"] = label_name
+    result["model"] = model
     result["prompt_features"] = meta.get("prompt", "unrecorded")
-    if str(result["prompt_features"]).startswith("PLACEHOLDER"):
-        print(result["prompt_features"])
+    result["generated_features"] = meta.get("generated", "full pass")
+    for key in ("prompt_features", "generated_features"):
+        if str(result[key]).startswith("PLACEHOLDER"):
+            print(result[key])
     result["kappa_pairs"] = args.kappa_pairs
     if args.labels.startswith("placeholder-"):
         result["placeholder"] = ("labels are placeholders, not judge grades; these numbers "
@@ -147,7 +151,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         if args.labels == "placeholder-planted":
             result["plants"] = [c.key() for c in PLANTS]
 
-    out = args.out or Path("results/read") / f"{args.eval}_{label_name}.json"
+    out = args.out or Path("results/read") / f"{args.eval}_{output_stem(label_name, model)}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(_clean(result), indent=1) + "\n", encoding="utf-8")
     n = result["numbers"]

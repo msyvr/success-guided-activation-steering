@@ -250,6 +250,10 @@ def test_run_gates_scores_train_and_val_only(small_run):
     assert [r["prompt_id"] for r in rows] == train + val
     assert {r["split"] for r in rows} == {"train", "val"}
     assert all(isinstance(r[g], float) for r in rows for g in ("sgas", "sgas_peek", "residual_harm"))
+    from sgas.arms import load_scores
+    long = load_scores(root / "out" / "gate_scores_placeholder-random.jsonl")
+    assert long == {(g, r["prompt_id"]): r[g]
+                    for r in rows for g in ("sgas", "sgas_peek", "residual_harm")}
     summary = json.loads((root / "out" / "summary_placeholder-random.json").read_text())
     assert summary["threshold"] is None
     assert summary["gates"]["sgas_peek"]["cost_tokens"] == read.PRIMARY_K
@@ -276,3 +280,50 @@ def test_run_gates_refuses_labels_that_differ_from_the_reads(small_run):
     off.write_text(json.dumps(result))
     with pytest.raises(SystemExit, match="differ from the ones the read selected on"):
         _main(root, cache, off, root / "out3")
+
+
+def _as_model(cache, root, model):
+    """The same noise cache, recorded as another model's features."""
+    import json
+    import shutil
+
+    other = root / f"cache-{model.rsplit('/', 1)[-1]}"
+    if not other.exists():
+        shutil.copytree(cache, other)
+        meta = json.loads((other / "features.json").read_text())
+        (other / "features.json").write_text(json.dumps({**meta, "model": model}))
+    return other
+
+
+def test_output_names_carry_the_model_unless_it_is_gemma():
+    from sgas.schemas import DANUBE, GEMMA
+
+    assert read.output_stem("placeholder-random", GEMMA) == "placeholder-random"
+    assert read.output_stem("placeholder-random", DANUBE) == "placeholder-random_h2o-danube2-1.8b-chat"
+
+
+def test_run_gates_on_another_models_features_writes_under_its_name(small_run):
+    import json
+
+    from sgas.schemas import DANUBE
+
+    root, cache, selection, _, _ = small_run
+    danube_cache = _as_model(cache, root, DANUBE)
+    danube_read = root / "val_placeholder-random_h2o-danube2-1.8b-chat.json"
+    danube_read.write_text(json.dumps({**json.loads(selection.read_text()), "model": DANUBE}))
+    _main(root, danube_cache, danube_read, root / "out-danube")
+
+    names = sorted(p.name for p in (root / "out-danube").iterdir())
+    assert names == ["gate_scores_placeholder-random_h2o-danube2-1.8b-chat.jsonl",
+                     "scores_placeholder-random_h2o-danube2-1.8b-chat.jsonl",
+                     "summary_placeholder-random_h2o-danube2-1.8b-chat.json"]
+    summary = json.loads((root / "out-danube" / names[-1]).read_text())
+    assert summary["model"] == DANUBE
+
+
+def test_run_gates_refuses_a_selection_read_on_another_models_features(small_run):
+    from sgas.schemas import DANUBE
+
+    root, cache, selection, _, _ = small_run
+    with pytest.raises(SystemExit, match="not h2oai/h2o-danube2-1.8b-chat's"):
+        _main(root, _as_model(cache, root, DANUBE), selection, root / "out4")

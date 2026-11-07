@@ -41,6 +41,19 @@ from typing import Callable, Iterable, Mapping, Sequence
 
 import numpy as np
 
+from .schemas import GEMMA, MODEL_SHAPES
+
+def output_stem(labels: str, model: str = GEMMA) -> str:
+    """A result file's stem: the labels, then the model unless it is Gemma.
+
+    Gemma's results keep the names they were committed under. Any other
+    model's carry its name, so a Danube placeholder run can neither
+    overwrite Gemma's results nor be read as them. run_read writes under
+    this stem and run_gates finds the read's selection by it.
+    """
+    return labels if model == GEMMA else f"{labels}_{model.rsplit('/', 1)[-1]}"
+
+
 PROMPT_READOUTS: tuple[str, ...] = ("last_token", "mean_pool")
 PEEK_READOUTS: tuple[str, ...] = ("state_at_k", "mean_to_k")
 KS: tuple[int, ...] = (1, 2, 6)
@@ -151,10 +164,18 @@ class ArrayFeatures:
 
     @classmethod
     def random(
-        cls, ids: Sequence[str], *, n_layers: int = 26, gen_layers: Sequence[int] = range(10, 26),
+        cls, ids: Sequence[str], *, model: str = GEMMA, n_layers: int | None = None,
+        gen_layers: Sequence[int] | None = None, steering_layer: int = 10,
         positions: int = 6, d: int = 32, seed: int = 0,
     ) -> "ArrayFeatures":
-        """Noise, for exercising the read before the cache lands."""
+        """Noise, for exercising the read before the cache lands.
+
+        Depth comes from the model's shape unless given, and the generated
+        layers run from the steering layer to the top. d stays small by
+        default so tests are fast; pass the model's d_model for full size.
+        """
+        n_layers = MODEL_SHAPES[model].n_layers if n_layers is None else n_layers
+        gen_layers = range(steering_layer, n_layers) if gen_layers is None else gen_layers
         rng = np.random.default_rng(seed)
         n, g = len(ids), len(list(gen_layers))
         return cls(

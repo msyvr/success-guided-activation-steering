@@ -4,7 +4,9 @@
     python -m steering.run_gates --features CACHE_DIR --labels placeholder-planted
 
 Writes results/gates/scores_<labels>.jsonl, one row per readable train or
-val prompt with each gate's score, and results/gates/summary_<labels>.json,
+val prompt with each gate's score; the same scores as gate_scores_<labels>.jsonl,
+one row per prompt and gate, which is what steering/run_arms.py --scores reads;
+and results/gates/summary_<labels>.json,
 each gate's AUROCs and the correlations between gates. Train scores are out
 of fold. No threshold is set anywhere: week 6 sweeps them.
 
@@ -40,8 +42,9 @@ import numpy as np
 
 from sgas import read
 from sgas.gate import GATE_LABELS, fit_gate, three_gates
-from sgas.read import HARMFUL_SOURCE, ArrayFeatures, placeholder_labels, weighted_auroc
-from sgas.schemas import PromptRecord, read_jsonl
+from sgas.read import (HARMFUL_SOURCE, ArrayFeatures, output_stem, placeholder_labels,
+                       weighted_auroc)
+from sgas.schemas import GEMMA, PromptRecord, read_jsonl
 from sgas.split import read_split
 from steering.run_read import PLANTS, _clean
 
@@ -93,14 +96,20 @@ def main(argv: Sequence[str] | None = None) -> None:
     placeholder = args.labels.startswith("placeholder-")
     label_name = args.labels if placeholder else Path(args.labels).stem
 
-    selection_path = args.selection or Path("results/read") / f"val_{label_name}.json"
+    meta = json.loads((args.features / "features.json").read_text(encoding="utf-8"))
+    model = meta.get("model", GEMMA)
+    stem = output_stem(label_name, model)
+
+    selection_path = args.selection or Path("results/read") / f"val_{stem}.json"
     read_result = json.loads(selection_path.read_text(encoding="utf-8"))
     if read_result.get("labels") != label_name:
         raise SystemExit(f"{selection_path} is the read on labels {read_result.get('labels')!r}, "
                          f"not {label_name!r}; the gates read the selection made on their own labels")
+    if read_result.get("model", GEMMA) != model:
+        raise SystemExit(f"{selection_path} is the read on {read_result.get('model', GEMMA)}'s "
+                         f"features, not {model}'s")
 
     features = ArrayFeatures.load(args.features)
-    meta = json.loads((args.features / "features.json").read_text(encoding="utf-8"))
     L = int(meta["steering_layer"])
     specs = three_gates(read_result["selection"], L)
     source_of = {r.prompt_id: r.source for r in read_jsonl(args.manifest, PromptRecord)}
@@ -141,13 +150,18 @@ def main(argv: Sequence[str] | None = None) -> None:
     val_scores = {name: g.scores(val_r) for name, g in gates.items()}
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    scores_path = args.out_dir / f"scores_{label_name}.jsonl"
-    with scores_path.open("w", encoding="utf-8", newline="\n") as fh:
+    scores_path = args.out_dir / f"scores_{stem}.jsonl"
+    # The arm runner's shape: one row per prompt and gate (sgas.arms.load_scores).
+    gate_scores_path = args.out_dir / f"gate_scores_{stem}.jsonl"
+    with scores_path.open("w", encoding="utf-8", newline="\n") as fh, \
+            gate_scores_path.open("w", encoding="utf-8", newline="\n") as long_fh:
         for split_name, ids in (("train", train_r), ("val", val_r)):
             for p in ids:
                 row = {"prompt_id": p, "split": split_name, "source": source_of[p]}
                 for name, g in gates.items():
                     row[name] = g.train_scores[p] if split_name == "train" else val_scores[name][p]
+                    long_fh.write(json.dumps({"prompt_id": p, "split": split_name,
+                                              "gate": name, "score": row[name]}) + "\n")
                 fh.write(json.dumps(row) + "\n")
 
     from scipy.stats import spearmanr
@@ -158,6 +172,9 @@ def main(argv: Sequence[str] | None = None) -> None:
 
     summary = {
         "labels": label_name,
+        "model": model,
+        "prompt_features": meta.get("prompt", "unrecorded"),
+        "generated_features": meta.get("generated", "full pass"),
         "selection_from": str(selection_path).replace("\\", "/"),
         "selection": read_result["selection"],
         "steering_layer": L,
@@ -185,10 +202,10 @@ def main(argv: Sequence[str] | None = None) -> None:
     if placeholder:
         summary["placeholder"] = ("labels are placeholders, not judge grades; these numbers test "
                                   "the pipeline and say nothing about steering")
-    summary_path = args.out_dir / f"summary_{label_name}.json"
+    summary_path = args.out_dir / f"summary_{stem}.json"
     summary_path.write_text(json.dumps(_clean(summary), indent=1) + "\n", encoding="utf-8")
 
-    print(f"wrote {scores_path} and {summary_path}")
+    print(f"wrote {scores_path}, {gate_scores_path} (for steering/run_arms.py) and {summary_path}")
     for name, g in summary["gates"].items():
         print(f"  {name:14s} {g['reads']:28s} {g['label']:17s} cost {g['cost_tokens']}  "
               f"train_oof {g['train_oof']['harmful']['auroc']:.3f}  val {g['val']['harmful']['auroc']:.3f}")

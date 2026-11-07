@@ -5,6 +5,13 @@
     python -m steering.build_read_features --out CACHE_DIR --part prompt --prompt-source DIR
     python -m steering.build_read_features --out CACHE_DIR --part prompt-placeholder  # noise, until then
 
+    # Danube's dry run: noise at Danube's shape for A_peek and A_steer, then its real prompt pass
+    python -m steering.build_read_features --out CACHE_DIR --part generated-placeholder \
+        --model-id h2oai/h2o-danube2-1.8b-chat --steering-layer 10 \
+        --vector datasets/rnar-sgas/activations/h2o-danube2-1.8b-chat/diffmeans-prompts/final_steering_vector_layer10.pt
+    python -m steering.build_read_features --out CACHE_DIR --part prompt --prompt-source DIR \
+        --model-id h2oai/h2o-danube2-1.8b-chat
+
 The three read points come from two places:
 
   A_peek, A_steer   rnar-sgas/track-a-full-pass: one .pt per prompt per arm,
@@ -42,7 +49,7 @@ from typing import Sequence
 
 import numpy as np
 
-from sgas.schemas import PromptRecord, read_jsonl
+from sgas.schemas import GEMMA, MODEL_SHAPES, PromptRecord, read_jsonl
 from sgas.split import read_split
 
 FULL_PASS_REPO = "rnar-sgas/track-a-full-pass"
@@ -110,13 +117,34 @@ def list_repos(manifest_path: Path) -> None:
             print(f"  {d}  {len(files):,} .pt, {len(index_by_id(files, ids)):,} named for manifest prompts")
 
 
-def _vector(fs, config_path: Path) -> tuple[int, str, np.ndarray]:
-    """v at L, from the revision the config names (it was later deleted from main)."""
+def _vector(fs, config_path: Path, *, model_id: str = GEMMA, vector: str | None = None,
+            layer: int | None = None) -> tuple[int, str, np.ndarray]:
+    """v at L: from the model's config cell, or from --vector at --steering-layer.
+
+    The cell names v by the revision it was uploaded at (Gemma's was later
+    deleted from main). A model whose layer and alpha are not selected yet
+    has no v in its cell, so the dry run passes a stand-in instead: a local
+    file or a datasets/<repo>[@rev]/<path> on the Hub.
+    """
+    if vector is not None:
+        if layer is None:
+            raise SystemExit("--vector needs --steering-layer, the layer that vector was built at")
+        source = None if Path(vector).is_file() else fs
+        return int(layer), vector, _load(source, vector).float().numpy().reshape(-1)
     config = json.loads(config_path.read_text(encoding="utf-8"))
-    cell = config["cells"]["google/gemma-2-2b-it"]["diffmeans"]
+    cell = config["cells"][model_id]["diffmeans"]
+    if not cell.get("vector_path") or cell.get("layer") is None:
+        raise SystemExit(f"{model_id}'s config cell has no selected layer and vector yet; "
+                         "pass --vector and --steering-layer (the dry run's stand-in is layer 10)")
     rev, repo_path = re.search(r"snapshots/([0-9a-f]+)/(.+)$", cell["vector_path"]).groups()
     where = f"{_root(PROMPT_REPO, rev)}/{repo_path}"
     return int(cell["layer"]), where, _load(fs, where).float().numpy().reshape(-1)
+
+
+def _shape(model_id: str):
+    if model_id not in MODEL_SHAPES:
+        raise SystemExit(f"no shape recorded for {model_id}; add it to sgas.schemas.MODEL_SHAPES")
+    return MODEL_SHAPES[model_id]
 
 
 def _write_check(check_path: Path, part: str, check: dict) -> None:
@@ -127,15 +155,20 @@ def _write_check(check_path: Path, part: str, check: dict) -> None:
 
 
 def build_generated(*, manifest_path: Path, split_path: Path, config_path: Path, out_dir: Path,
-                    check_path: Path, workers: int = 16) -> dict[str, object]:
+                    check_path: Path, workers: int = 16, model_id: str = GEMMA,
+                    full_pass_repo: str = FULL_PASS_REPO,
+                    full_pass_revision: str | None = FULL_PASS_REVISION,
+                    vector: str | None = None, steering_layer: int | None = None,
+                    ) -> dict[str, object]:
     """A_peek and A_steer: both arms of the full pass, train and val only."""
+    shape = _shape(model_id)
     records = {r.prompt_id: r for r in read_jsonl(manifest_path, PromptRecord)}
     split = read_split(split_path, manifest_path)
     wanted = {s: split.ids(s) for s in ("train", "val")}
     ids = sorted(wanted["train"] + wanted["val"])
     fs = _fs()
 
-    full_dirs = pt_dirs(fs, FULL_PASS_REPO, FULL_PASS_REVISION)
+    full_dirs = pt_dirs(fs, full_pass_repo, full_pass_revision)
     arm_dir = {arm: pick_dir(full_dirs, set(records), f"/{method}/") for arm, method in ARMS.items()}
     files = {arm: index_by_id(full_dirs[d], set(records)) for arm, d in arm_dir.items()}
     missing = {s: {arm: sorted(p for p in wanted[s] if p not in f) for arm, f in files.items()}
@@ -146,6 +179,9 @@ def build_generated(*, manifest_path: Path, split_path: Path, config_path: Path,
     first = _load(fs, files["steered"][present[0]])
     gen_layers = [int(x) for x in first["layers"]]
     gen_shape = tuple(first["generated_states"].shape)
+    if gen_shape[-1] != shape.d_model or max(gen_layers) >= shape.n_layers:
+        raise SystemExit(f"{full_pass_repo} holds states of width {gen_shape[-1]} at layers "
+                         f"{gen_layers}, not {model_id}'s {shape.n_layers} x {shape.d_model}")
     out_dir.mkdir(parents=True, exist_ok=True)
     arrays = {arm: np.lib.format.open_memmap(out_dir / f"generated_{arm}.npy", mode="w+",
                                              dtype=np.float16, shape=(len(present), *gen_shape))
@@ -174,15 +210,17 @@ def build_generated(*, manifest_path: Path, split_path: Path, config_path: Path,
         arrays[arm].flush()
         np.save(out_dir / f"valid_{arm}.npy", valid[arm])
 
-    layer, where, v = _vector(fs, config_path)
+    layer, where, v = _vector(fs, config_path, model_id=model_id, vector=vector,
+                              layer=steering_layer)
     np.save(out_dir / f"direction_L{layer}.npy", v)
     (out_dir / "features.json").write_text(json.dumps({
-        "ids": present, "gen_layers": gen_layers, "steering_layer": layer,
+        "ids": present, "model": model_id, "gen_layers": gen_layers, "steering_layer": layer,
         "direction": f"direction_L{layer}.npy",
     }) + "\n", encoding="utf-8")
 
     check = {
-        "source": f"{FULL_PASS_REPO}@{FULL_PASS_REVISION}",
+        "model": model_id,
+        "source": f"{full_pass_repo}@{full_pass_revision or 'main'}",
         "directories": arm_dir,
         "fetched": "train and val only; test files were neither read nor saved",
         "requested": {s: len(x) for s, x in wanted.items()},
@@ -204,6 +242,53 @@ def build_generated(*, manifest_path: Path, split_path: Path, config_path: Path,
     return check
 
 
+GENERATED_PLACEHOLDER_NOTE = (
+    "PLACEHOLDER: A_peek and A_steer are seeded noise at the model's shape until its full "
+    "passes exist; no A_peek or A_steer number from these features means anything")
+
+
+def build_generated_placeholder(*, manifest_path: Path, split_path: Path, config_path: Path,
+                                out_dir: Path, model_id: str, vector: str | None = None,
+                                steering_layer: int | None = None, positions: int = 6,
+                                seed: int = 0) -> None:
+    """Noise in the full passes' place, at the model's shape, for the dry run.
+
+    Writes what build_generated writes -- the train and val ids, both arms'
+    generated states at layers L upward, every position valid, and v at L --
+    so `--part prompt` can follow it with the model's real prompt states.
+    features.json carries the warning, and build_generated overwrites both.
+    """
+    shape = _shape(model_id)
+    split = read_split(split_path, manifest_path)
+    ids = sorted(split.ids("train") + split.ids("val"))
+    layer, where, v = _vector(_fs(), config_path, model_id=model_id, vector=vector,
+                              layer=steering_layer)
+    if v.size != shape.d_model:
+        raise SystemExit(f"the vector from {where} has width {v.size}, not {model_id}'s "
+                         f"{shape.d_model}")
+    gen_layers = list(range(layer, shape.n_layers))
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    rng = np.random.default_rng(seed)
+    for arm in ARMS:
+        a = np.lib.format.open_memmap(out_dir / f"generated_{arm}.npy", mode="w+",
+                                      dtype=np.float16,
+                                      shape=(len(ids), len(gen_layers), positions, shape.d_model))
+        for i in range(0, len(ids), 64):
+            a[i:i + 64] = rng.standard_normal(
+                (len(a[i:i + 64]), len(gen_layers), positions, shape.d_model), dtype=np.float32)
+        a.flush()
+        np.save(out_dir / f"valid_{arm}.npy", np.full(len(ids), positions, dtype=np.int64))
+    np.save(out_dir / f"direction_L{layer}.npy", v)
+    (out_dir / "features.json").write_text(json.dumps({
+        "ids": ids, "model": model_id, "gen_layers": gen_layers, "steering_layer": layer,
+        "direction": f"direction_L{layer}.npy", "generated": GENERATED_PLACEHOLDER_NOTE,
+        "steering_vector": where,
+    }) + "\n", encoding="utf-8")
+    print(f"{GENERATED_PLACEHOLDER_NOTE}\n  {len(ids):,} train and val prompts, layers "
+          f"{gen_layers[0]}..{gen_layers[-1]}, width {shape.d_model}, v from {where}")
+
+
 def build_prompt(*, source: str, out_dir: Path, check_path: Path,
                  workers: int = 16) -> dict[str, object]:
     """A_prompt: last_token and mean_pool at every layer, for the ids build_generated kept.
@@ -212,9 +297,10 @@ def build_prompt(*, source: str, out_dir: Path, check_path: Path,
     (`datasets/<repo>[@rev]/<path>`), each holding `last_token` and
     `mean_pool` as [layers, d].
     """
-    ids = json.loads((out_dir / "features.json").read_text(encoding="utf-8"))["ids"]
+    features_meta = json.loads((out_dir / "features.json").read_text(encoding="utf-8"))
+    ids, model_id = features_meta["ids"], features_meta.get("model", GEMMA)
     if (Path(source) / "ids.json").exists():
-        return _build_prompt_from_arrays(Path(source), out_dir, ids, check_path)
+        return _build_prompt_from_arrays(Path(source), out_dir, ids, check_path, model_id)
     fs = None if Path(source).is_dir() else _fs()
     paths = ([str(p) for p in Path(source).glob("*.pt")] if fs is None
              else [p for p in fs.find(source) if p.endswith(".pt")])
@@ -225,6 +311,7 @@ def build_prompt(*, source: str, out_dir: Path, check_path: Path,
                          f"first {missing[0]}; the read needs every one")
 
     n_layers, d = _load(fs, files[ids[0]])["last_token"].shape
+    _check_prompt_shape(model_id, (n_layers, d), source)
     arrays = {r: np.lib.format.open_memmap(out_dir / f"prompt_{r}.npy", mode="w+",
                                            dtype=np.float16, shape=(len(ids), n_layers, d))
               for r in ("last_token", "mean_pool")}
@@ -251,8 +338,15 @@ def build_prompt(*, source: str, out_dir: Path, check_path: Path,
     return check
 
 
+def _check_prompt_shape(model_id: str, got: tuple[int, int], source) -> None:
+    shape = _shape(model_id)
+    if tuple(got) != (shape.n_layers, shape.d_model):
+        raise SystemExit(f"{source} holds prompt states of shape {list(got)}, not {model_id}'s "
+                         f"[{shape.n_layers}, {shape.d_model}]")
+
+
 def _build_prompt_from_arrays(source: Path, out_dir: Path, ids: list[str],
-                              check_path: Path) -> dict[str, object]:
+                              check_path: Path, model_id: str = GEMMA) -> dict[str, object]:
     """The prompt pass's own format (steering/run_prompt_pass.py): arrays plus ids.json.
 
     Only the rows for `ids` -- train and val -- are copied into the read's cache.
@@ -262,6 +356,9 @@ def _build_prompt_from_arrays(source: Path, out_dir: Path, ids: list[str],
     done = np.load(source / "done.npy")
     if not meta.get("complete") or not done.all():
         raise SystemExit(f"{source} is an incomplete prompt pass")
+    if meta.get("model_id", model_id) != model_id:
+        raise SystemExit(f"{source} is {meta['model_id']}'s prompt pass; the features are "
+                         f"{model_id}'s")
     row = {pid: i for i, pid in enumerate(src_ids)}
     missing = [p for p in ids if p not in row]
     if missing:
@@ -270,6 +367,7 @@ def _build_prompt_from_arrays(source: Path, out_dir: Path, ids: list[str],
     shapes, finite = {}, True
     for r in ("last_token", "mean_pool"):
         src = np.load(source / f"{r}.npy", mmap_mode="r")
+        _check_prompt_shape(model_id, src.shape[1:], source)
         dst = np.lib.format.open_memmap(out_dir / f"prompt_{r}.npy", mode="w+", dtype=np.float16,
                                         shape=(len(ids), *src.shape[1:]))
         for i in range(0, len(ids), 256):
@@ -281,7 +379,8 @@ def _build_prompt_from_arrays(source: Path, out_dir: Path, ids: list[str],
     features_meta["prompt"] = f"{source} (prompt pass {meta['script_commit'][:12]}, {meta['device']})"
     (out_dir / "features.json").write_text(json.dumps(features_meta) + "\n", encoding="utf-8")
     check = {
-        "source": "rnar-sgas/activations gemma-2-2b-it/prompt-states",
+        "source": str(source),
+        "model": model_id,
         "prompt_pass": {k: meta[k] for k in ("model_revision", "dtype", "device", "manifest_version",
                                              "code_commit", "script_commit", "script_sha256",
                                              "n_prompts", "finished")},
@@ -297,14 +396,18 @@ PLACEHOLDER_NOTE = ("PLACEHOLDER: A_prompt is seeded noise until the prompt-pass
                     "no A_prompt number from these features means anything")
 
 
-def build_prompt_placeholder(*, out_dir: Path, n_layers: int = 26, seed: int = 0) -> None:
+def build_prompt_placeholder(*, out_dir: Path, n_layers: int | None = None,
+                             seed: int = 0) -> None:
     """Noise in A_prompt's place, so the read runs end to end before the cache is found.
 
-    features.json records it, run_read copies the warning into every result,
-    and `--part prompt` overwrites both arrays and clears it.
+    Depth is the features' model's unless given. features.json records it,
+    run_read copies the warning into every result, and `--part prompt`
+    overwrites both arrays and clears it.
     """
     meta_path = out_dir / "features.json"
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    if n_layers is None:
+        n_layers = _shape(meta.get("model", GEMMA)).n_layers
     d = np.load(out_dir / "generated_steered.npy", mmap_mode="r").shape[-1]
     rng = np.random.default_rng(seed)
     for r in ("last_token", "mean_pool"):
@@ -322,17 +425,30 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--list", action="store_true", help="print each repo's .pt directories and stop")
-    parser.add_argument("--part", choices=("generated", "prompt", "prompt-placeholder"),
-                        default="generated")
+    parser.add_argument("--part", default="generated",
+                        choices=("generated", "generated-placeholder", "prompt",
+                                 "prompt-placeholder"))
+    parser.add_argument("--model-id", default=GEMMA, choices=sorted(MODEL_SHAPES))
+    parser.add_argument("--full-pass-repo", default=FULL_PASS_REPO)
+    parser.add_argument("--full-pass-revision", default=FULL_PASS_REVISION,
+                        help="Gemma's pinned revision by default; pass the new model's")
+    parser.add_argument("--vector", help="v, local or datasets/<repo>[@rev]/<path>, when the "
+                                         "config cell has none yet (with --steering-layer)")
+    parser.add_argument("--steering-layer", type=int)
     parser.add_argument("--prompt-source", help="directory of prompt-pass .pt files, local or "
                                                 "datasets/<repo>[@rev]/<path>")
     parser.add_argument("--manifest", type=Path, default=Path("data/manifest.jsonl"))
     parser.add_argument("--split", type=Path, default=Path("data/b5/split.jsonl"))
     parser.add_argument("--config", type=Path, default=Path("configs/track_a.json"))
     parser.add_argument("--out", type=Path, help="cache directory, outside the repo")
-    parser.add_argument("--check", type=Path, default=Path("data/read/recovery_check.json"))
+    parser.add_argument("--check", type=Path,
+                        help="default data/read/recovery_check.json for Gemma, "
+                             "data/read/<model>/recovery_check.json for any other model")
     parser.add_argument("--workers", type=int, default=16)
     args = parser.parse_args(argv)
+    if args.check is None:
+        args.check = (Path("data/read/recovery_check.json") if args.model_id == GEMMA else
+                      Path("data/read") / args.model_id.rsplit("/", 1)[-1] / "recovery_check.json")
     if args.list:
         list_repos(args.manifest)
         return
@@ -340,7 +456,15 @@ def main(argv: Sequence[str] | None = None) -> None:
         parser.error("--out is required unless --list")
     if args.part == "generated":
         build_generated(manifest_path=args.manifest, split_path=args.split, config_path=args.config,
-                        out_dir=args.out, check_path=args.check, workers=args.workers)
+                        out_dir=args.out, check_path=args.check, workers=args.workers,
+                        model_id=args.model_id, full_pass_repo=args.full_pass_repo,
+                        full_pass_revision=args.full_pass_revision, vector=args.vector,
+                        steering_layer=args.steering_layer)
+    elif args.part == "generated-placeholder":
+        build_generated_placeholder(manifest_path=args.manifest, split_path=args.split,
+                                    config_path=args.config, out_dir=args.out,
+                                    model_id=args.model_id, vector=args.vector,
+                                    steering_layer=args.steering_layer)
     elif args.part == "prompt-placeholder":
         build_prompt_placeholder(out_dir=args.out)
     else:
