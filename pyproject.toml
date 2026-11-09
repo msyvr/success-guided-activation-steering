@@ -24,7 +24,7 @@ dependencies = ["numpy>=1.24"]
 # The manifest is already built and committed at data/manifest.jsonl, so you
 # only need this to rebuild it -- and rebuilding it redraws the corpus.
 [project.optional-dependencies]
-build = ["datasets==5.0.1", "transformers>=4.40"]
+build = ["datasets==5.0.1", "transformers==5.20.2"]
 # Fitting the predictor read's probes (sgas.read). Its bookkeeping and
 # bootstrap need numpy only.
 read = ["scikit-learn>=1.3"]
