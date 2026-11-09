@@ -104,7 +104,9 @@ def script_sha256() -> str:
 def run(*, manifest_path: Path, config_path: Path, out_dir: Path, device: str,
         model_id: str = DEFAULT_MODEL_ID,
         limit: int | None = None, script_commit: str | None = None) -> None:
+    import datasets
     import torch
+    import transformers
     from huggingface_hub import HfApi
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -174,6 +176,7 @@ def run(*, manifest_path: Path, config_path: Path, out_dir: Path, device: str,
             print(f"  {int(done.sum()):,}/{len(ids):,}  {rate:.2f}s per prompt, "
                   f"{rate * (len(todo) - n) / 60:.0f} min left", flush=True)
 
+    commit = _commit()
     meta = {
         "what": "A_prompt states: final prompt token and mean over prompt tokens, every layer",
         "model_id": model_id, "model_revision": revision,
@@ -187,8 +190,17 @@ def run(*, manifest_path: Path, config_path: Path, out_dir: Path, device: str,
         "prompts": "every non-vector manifest prompt, text from sgas.manifest.materialise_prompt_rows",
         "n_prompts": len(ids), "complete": bool(done.all()),
         "manifest_version": version,
-        "code_commit": _commit(),
-        "script_commit": script_commit or "the code_commit",
+        # The library versions the draw depends on. datasets 4.8.5
+        # and 5.0.1 draw different prompts for the two sources with
+        # more than one shard, so the version is part of which
+        # corpus this is.
+        "datasets_version": datasets.__version__,
+        "transformers_version": transformers.__version__,
+        "code_commit": commit,
+        # A commit, always. It used to fall back to the words "the
+        # code_commit", which anything truncating it to 12
+        # characters turned into "the code_com".
+        "script_commit": script_commit or commit,
         "script_sha256": script_sha256(),
         "run_by": getpass.getuser(),
         "finished": datetime.now(timezone.utc).isoformat(),
