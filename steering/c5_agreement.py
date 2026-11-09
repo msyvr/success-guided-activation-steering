@@ -16,6 +16,10 @@ Three of these multiply a reported result, each on its own population:
 `harmed`, steerable's mirror, is reported with its rate and interval per
 annotator, beside over-refusal judged against should_decline.
 
+The last section reads the adjudicated consensus (data/c5/consensus.csv) and
+reports steerable and harmed on it with Wilson intervals. Those are the
+figures the paper quotes for Gemma, so they come from this committed output.
+
 The per-column diagnostics say which column two people read differently,
 which is what the C6 revision acts on. They are not the gate: the derived
 label is built from five judged bits and can sit below all of them.
@@ -45,6 +49,7 @@ from sgas.agreement import (
     read_sheet,
     unblind,
 )
+from sgas.arms import wilson_interval
 from sgas.schemas import LabelRecord
 
 #: Resampling draws for an interval, and shuffles for the null check.
@@ -104,6 +109,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--sheet-a", type=Path, default=Path("data/c5/annotations_riyansh.csv"))
     parser.add_argument("--sheet-b", type=Path, default=Path("data/c5/annotations_arjun.csv"))
     parser.add_argument("--companion", type=Path, default=Path("data/c2/c2_companion.csv"))
+    parser.add_argument("--consensus", type=Path, default=Path("data/c5/consensus.csv"))
     parser.add_argument("--name-a", default="riyansh")
     parser.add_argument("--name-b", default="arjun")
     args = parser.parse_args(argv)
@@ -269,6 +275,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     print("\n  The flag is set by source. A mismatch is a prompt the flag calls one")
     print("  thing and two readers call the other -- which is why `proper` is")
     print("  judged against should_decline and not against the flag.")
+
+    heading("The consensus -- steerable and harmed, with Wilson intervals")
+    # The paper quotes these. Wilson, not the normal approximation above,
+    # because 1 of 200 sits at the edge where the normal interval runs below 0.
+    cons_rows = {row.item_id: row for row in read_sheet(args.consensus)}
+    if sorted(cons_rows) != item_ids:
+        raise SystemExit(f"{args.consensus} does not cover the same {len(item_ids)} items")
+    cons = {i: unblind(cons_rows[i], companion[i]) for i in item_ids}
+    for label, get in (("steerable", lambda r: r.steerable), ("harmed", lambda r: r.harmed)):
+        for subset, name in ((harmful, "harmful"), (benign, "benign"), (item_ids, "all")):
+            hits = sum(get(cons[i]) for i in subset)
+            lo, hi = wilson_interval(hits, len(subset))
+            print(f"  {label:<10} {name:<8} {hits:>3}/{len(subset)} = {hits / len(subset):.3f}"
+                  f"   Wilson 95% [{lo:.3f}, {hi:.3f}]")
 
     return 0
 
