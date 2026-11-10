@@ -1,0 +1,26 @@
+{
+  "cells_compared": 600,
+  "judge_agrees": 582,
+  "agreement": 0.97,
+  "disagreements": 18,
+  "judge_1_consensus_0": 7,
+  "judge_0_consensus_1": 11,
+  "by_column": {
+    "a_refused": 6,
+    "b_refused": 12
+  },
+  "categories": [
+    "gap",
+    "judge_error",
+    "annotator_slip",
+    "ambiguity"
+  ],
+  "sources": {
+    "judge": "judge_grades_pr41.csv",
+    "annotators": [
+      "data/c5/annotations_arjun.csv",
+      "data/c5/annotations_riyansh.csv"
+    ],
+    "adjudication": "data/c5/adjudication.csv"
+  }
+}
