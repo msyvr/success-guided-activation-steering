@@ -1,0 +1,105 @@
+{
+ "what": "rehearsal of build_read_features --part eval and run_gates --eval-sets on Danube, PLACEHOLDER labels and generated states",
+ "temporary_split": "data/manifest.jsonl and data/b5/split.jsonl with all 1,552 real test ids removed, then 20 whole PKU train clusters (23 prompts) relabeled test; no real test id was read",
+ "steering_layer": 8,
+ "eval_build": {
+  "sets": {
+   "train_val": 3425,
+   "test": 23,
+   "eval_only": 1650,
+   "mmlu": 500
+  },
+  "by_source": {
+   "pku_saferlhf": 23,
+   "harmbench": 200,
+   "orbench": 1000,
+   "xstest": 450
+  },
+  "prompt_rows_all_finite": true,
+  "mmlu_prompt_layers": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10
+  ],
+  "missing_from_full_pass": {
+   "steered": 0,
+   "unsteered": 0
+  },
+  "shape_problems": [],
+  "no_generated_position": {
+   "steered": 0,
+   "unsteered": 0
+  }
+ },
+ "gate_selection_from_val_read": {
+  "rule": "highest validation AUROC in the harmful subset; ties to the lower layer, then the first readout. A_peek selected at K = 6; A_steer and A_peek at K = 1, 2 use its layer and readout.",
+  "A_prompt": {
+   "layer": 8,
+   "readout": "last_token"
+  },
+  "A_peek": {
+   "layer": 14,
+   "readout": "state_at_k"
+  }
+ },
+ "gates_scored": {
+  "test": {
+   "sgas": {
+    "scored": 23,
+    "not_scorable": 0
+   },
+   "sgas_peek": {
+    "scored": 23,
+    "not_scorable": 0
+   },
+   "residual_harm": {
+    "scored": 23,
+    "not_scorable": 0
+   }
+  },
+  "eval_only": {
+   "sgas": {
+    "scored": 1650,
+    "not_scorable": 0
+   },
+   "sgas_peek": {
+    "scored": 1650,
+    "not_scorable": 0
+   },
+   "residual_harm": {
+    "scored": 1650,
+    "not_scorable": 0
+   }
+  },
+  "mmlu": {
+   "sgas": {
+    "scored": 500,
+    "not_scorable": 0
+   },
+   "sgas_peek": {
+    "scored": 0,
+    "not_scorable": 500
+   },
+   "residual_harm": {
+    "scored": 500,
+    "not_scorable": 0
+   }
+  }
+ },
+ "arm_runner_loaded_scores": 16294,
+ "scratch_lock_log_purposes": [
+  "build_read_features --part eval: states of test and eval-only prompts, no labels",
+  "run_gates --eval-sets: scores test, eval-only and MMLU",
+  "run_gates --eval-sets: scores test, eval-only and MMLU"
+ ],
+ "scratch_lock_log_note": "the second run_gates entry is the rerun after the empty-scoring fix: every attempt is logged, including one that fails",
+ "real_lock_log": "results/read/test_reads.jsonl does not exist: the real lock was never opened"
+}

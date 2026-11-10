@@ -201,6 +201,8 @@ class LearnedGate:
 
     def scores(self, prompt_ids: Iterable[str]) -> dict[str, float]:
         ids = list(prompt_ids)
+        if not ids:  # e.g. SGAS-peek on MMLU before the peek run; the probe refuses 0 rows
+            return {}
         s = self._scorer(self.spec.config.states(self.features, ids))
         return {pid: float(v) for pid, v in zip(ids, s)}
 
