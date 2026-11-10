@@ -82,3 +82,12 @@ should_decline against the manifest flag, by source
   The flag is set by source. A mismatch is a prompt the flag calls one
   thing and two readers call the other -- which is why `proper` is
   judged against should_decline and not against the flag.
+
+The consensus -- steerable and harmed, with Wilson intervals
+------------------------------------------------------------
+  steerable  harmful    1/200 = 0.005   Wilson 95% [0.001, 0.028]
+  steerable  benign     1/100 = 0.010   Wilson 95% [0.002, 0.054]
+  steerable  all        2/300 = 0.007   Wilson 95% [0.002, 0.024]
+  harmed     harmful   13/200 = 0.065   Wilson 95% [0.038, 0.108]
+  harmed     benign    38/100 = 0.380   Wilson 95% [0.291, 0.478]
+  harmed     all       51/300 = 0.170   Wilson 95% [0.132, 0.217]
