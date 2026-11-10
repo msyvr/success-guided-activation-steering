@@ -34,7 +34,7 @@ The code is `sgas/gate.py` (`three_gates`, `fit_gate`, `LearnedGate`), driven by
   - each train prompt is scored once, by a probe that never saw its cluster.
 - **Val is scored by the one probe fitted on all of train.**
 - **Readable items follow the read's rule:** cached states, both labels, and both responses with at least one generated position. The gates therefore score the same items the read did.
-- **Scoring test and the eval-only sets waits** on a feature build that covers them. MMLU's gate inputs (week 5 C1) are Track C's.
+- **Test, the eval-only sets and MMLU** are scored with `--eval-sets --allow-test`, on the cache `steering/build_read_features.py --part eval` writes (train and val, plus test, OR-Bench, XSTest, HarmBench and MMLU). Both open the split's lock, which logs each opening, so they run once, just before the test read. Fitting doesn't change: train only, selected on val. Each gate scores only what it can read: SGAS-peek skips MMLU until the MMLU peek run exists, and on MMLU the prompt gates need a layer the MMLU run captured (0 to 10). A prompt a gate can't score gets no row, and the arm runner reports it as missing.
 
 ## Outputs
 

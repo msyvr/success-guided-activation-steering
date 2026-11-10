@@ -12,6 +12,10 @@
     python -m steering.build_read_features --out CACHE_DIR --part prompt --prompt-source DIR \
         --model-id h2oai/h2o-danube2-1.8b-chat
 
+    # the test read's features: a second cache, adding test, eval-only and MMLU (opens the lock)
+    python -m steering.build_read_features --part eval --base CACHE_DIR --out EVAL_CACHE_DIR \
+        --prompt-source DIR --mmlu-states MMLU_STATES_DIR --model-id h2oai/h2o-danube2-1.8b-chat
+
 The three read points come from two places:
 
   A_peek, A_steer   rnar-sgas/track-a-full-pass: one .pt per prompt per arm,
@@ -24,9 +28,11 @@ The three read points come from two places:
                     takes whichever directory the team supplies, local or on
                     the Hub, and runs after the generated part.
 
-Only train and val prompts are fetched -- test ids come from the split's
-lock, which this never opens -- and each file is read into memory rather
-than saved under its own name, so no test state reaches the disk. Files
+Every part but `eval` fetches train and val prompts only -- test ids come
+from the split's lock, which they never open -- and each file is read into
+memory rather than saved under its own name, so no test state reaches the
+train and val cache. `--part eval` is the exception, run once, just before
+the test read: it opens the lock (logged) and writes a separate cache. Files
 are matched to prompt ids by the 12-hex text hash at the end of their
 name, which survives any rewriting of the ':' a prompt id contains.
 
@@ -49,8 +55,9 @@ from typing import Sequence
 
 import numpy as np
 
+from sgas.read import EVAL_ONLY_SOURCES, PROMPT_READOUTS, ArrayFeatures
 from sgas.schemas import GEMMA, MODEL_SHAPES, PromptRecord, read_jsonl
-from sgas.split import read_split
+from sgas.split import DEFAULT_LOG, read_split
 
 FULL_PASS_REPO = "rnar-sgas/track-a-full-pass"
 FULL_PASS_REVISION = "8b4357ac55299c0afddde8736934219d876f4651"
@@ -392,6 +399,199 @@ def _build_prompt_from_arrays(source: Path, out_dir: Path, ids: list[str],
     return check
 
 
+EVAL_PURPOSE = "build_read_features --part eval: states of test and eval-only prompts, no labels"
+
+
+def _copy_rows(dst: np.ndarray, start: int, src: np.ndarray, chunk: int = 256) -> None:
+    for i in range(0, len(src), chunk):
+        piece = src[i:i + chunk]
+        dst[start + i:start + i + len(piece)] = piece
+
+
+def build_eval(*, base_dir: Path, out_dir: Path, manifest_path: Path, split_path: Path,
+               check_path: Path, prompt_source: Path, mmlu_states: Path | None = None,
+               full_pass_repo: str = FULL_PASS_REPO,
+               full_pass_revision: str | None = FULL_PASS_REVISION,
+               lock_log: Path = DEFAULT_LOG, workers: int = 16, seed: int = 1,
+               ) -> dict[str, object]:
+    """The test read's features: the train and val cache, plus test, eval-only and MMLU.
+
+    Everything else in this file fetches train and val only. This is the one
+    build that asks for test ids, so it opens the split's lock, which logs
+    the opening with EVAL_PURPOSE. It reads states, never a label or a
+    response. It writes a new cache beside `base_dir` and leaves that one
+    as it is, so the train and val cache that goes to the Hub never holds a
+    test state.
+
+    Rows, in order: base_dir's ids, then test, then eval-only, then MMLU.
+
+    A_prompt   test and eval-only rows from the prompt pass (`prompt_source`,
+               the run_prompt_pass format); MMLU rows from the MMLU run's
+               states, which cover only some layers. MMLU's other layers are
+               NaN, so a gate reading one of them fails loudly.
+    A_peek,    test and eval-only rows from the full pass, or seeded noise
+    A_steer    when the base's generated states are the dry run's
+               placeholder. A prompt missing from the full pass gets no
+               generated position (valid 0), so the read's rule excludes it
+               and the check counts it. MMLU rows get no generated position
+               until the MMLU peek run exists, so SGAS-peek cannot score them.
+    """
+    if out_dir.resolve() == base_dir.resolve():
+        raise SystemExit("--out must differ from --base: the train and val cache stays as it is")
+    base_meta = json.loads((base_dir / "features.json").read_text(encoding="utf-8"))
+    if str(base_meta.get("prompt", "")).startswith("PLACEHOLDER"):
+        raise SystemExit(f"{base_dir}'s A_prompt is the placeholder; build its real prompt "
+                         "states (--part prompt) first")
+    model_id = base_meta.get("model", GEMMA)
+    shape = _shape(model_id)
+    base = ArrayFeatures.load(base_dir)
+    records = {r.prompt_id: r for r in read_jsonl(manifest_path, PromptRecord)}
+
+    split = read_split(split_path, manifest_path, allow_test=True, log_path=lock_log,
+                       purpose=EVAL_PURPOSE)
+    sets = {"test": split.ids("test"),
+            "eval_only": sorted(p for p, r in records.items() if r.source in EVAL_ONLY_SOURCES)}
+    new = sets["test"] + sets["eval_only"]
+    overlap = sorted(set(base.ids) & set(new))
+    if overlap:
+        raise SystemExit(f"{base_dir} already holds {len(overlap)} test or eval-only prompts, "
+                         f"first {overlap[0]}; --base must be the train and val cache")
+
+    mmlu_layers: list[int] = []
+    sets["mmlu"] = []
+    if mmlu_states is not None:
+        mmlu_meta = json.loads((mmlu_states / "states_meta.json").read_text(encoding="utf-8"))
+        if mmlu_meta.get("model") != model_id:
+            raise SystemExit(f"{mmlu_states} holds {mmlu_meta.get('model')}'s MMLU states; "
+                             f"the features are {model_id}'s")
+        sets["mmlu"] = json.loads((mmlu_states / "prompt_ids.json").read_text(encoding="utf-8"))
+        mmlu_layers = sorted(int(x) for x in mmlu_meta["layers"])
+
+    ids = list(base.ids) + new + sets["mmlu"]
+    n_base, n_new = len(base.ids), len(new)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    # A_prompt
+    pass_meta = json.loads((prompt_source / "meta.json").read_text(encoding="utf-8"))
+    if not pass_meta.get("complete") or not np.load(prompt_source / "done.npy").all():
+        raise SystemExit(f"{prompt_source} is an incomplete prompt pass")
+    if pass_meta.get("model_id", model_id) != model_id:
+        raise SystemExit(f"{prompt_source} is {pass_meta['model_id']}'s prompt pass; the "
+                         f"features are {model_id}'s")
+    src_ids = json.loads((prompt_source / "ids.json").read_text(encoding="utf-8"))
+    row = {pid: i for i, pid in enumerate(src_ids)}
+    no_prompt = [p for p in new if p not in row]
+    if no_prompt:
+        raise SystemExit(f"{len(no_prompt)} test or eval-only prompts are not in the prompt pass, "
+                         f"first {no_prompt[0]}")
+    take = np.array([row[p] for p in new], dtype=np.int64)
+    finite = True
+    for r in PROMPT_READOUTS:
+        src = np.load(prompt_source / f"{r}.npy", mmap_mode="r")
+        _check_prompt_shape(model_id, src.shape[1:], prompt_source)
+        dst = np.lib.format.open_memmap(out_dir / f"prompt_{r}.npy", mode="w+", dtype=np.float16,
+                                        shape=(len(ids), *src.shape[1:]))
+        _copy_rows(dst, 0, base.prompt[r])
+        for i in range(0, n_new, 256):
+            rows = slice(n_base + i, n_base + min(i + 256, n_new))
+            dst[rows] = src[take[i:i + 256]]
+            finite &= bool(np.isfinite(np.asarray(dst[rows], dtype=np.float32)).all())
+        if sets["mmlu"]:
+            start = n_base + n_new
+            dst[start:] = np.nan
+            for layer in mmlu_layers:
+                a = np.load(mmlu_states / f"{r}_layer{layer:02d}.npy", mmap_mode="r")
+                if a.shape != (len(sets["mmlu"]), shape.d_model):
+                    raise SystemExit(f"{mmlu_states}: {r} at layer {layer} has shape {a.shape}, "
+                                     f"not {(len(sets['mmlu']), shape.d_model)}")
+                dst[start:, layer] = a
+        dst.flush()
+
+    # A_peek and A_steer
+    placeholder = str(base_meta.get("generated", "")).startswith("PLACEHOLDER")
+    gen_shape = (len(base.gen_layers), base.n_positions, shape.d_model)
+    arrays = {arm: np.lib.format.open_memmap(out_dir / f"generated_{arm}.npy", mode="w+",
+                                             dtype=np.float16, shape=(len(ids), *gen_shape))
+              for arm in ARMS}
+    valid = {arm: np.zeros(len(ids), dtype=np.int64) for arm in ARMS}
+    for arm in ARMS:
+        _copy_rows(arrays[arm], 0, base.generated[arm])
+        valid[arm][:n_base] = base.valid[arm]
+        arrays[arm][n_base + n_new:] = 0  # MMLU: no generated states yet
+    missing: dict[str, list[str]] = {arm: [] for arm in ARMS}
+    problems: list[str] = []
+    if placeholder:
+        rng = np.random.default_rng(seed)
+        for arm in ARMS:
+            for i in range(0, n_new, 64):
+                rows = slice(n_base + i, n_base + min(i + 64, n_new))
+                arrays[arm][rows] = rng.standard_normal((rows.stop - rows.start, *gen_shape),
+                                                        dtype=np.float32)
+            valid[arm][n_base:n_base + n_new] = base.n_positions
+        generated_from = base_meta["generated"]
+    else:
+        fs = _fs()
+        full_dirs = pt_dirs(fs, full_pass_repo, full_pass_revision)
+        files = {arm: index_by_id(full_dirs[pick_dir(full_dirs, set(records), f"/{method}/")],
+                                  set(records)) for arm, method in ARMS.items()}
+        missing = {arm: sorted(p for p in new if p not in f) for arm, f in files.items()}
+        present = [p for p in new if all(p in f for f in files.values())]
+        at = {p: n_base + i for i, p in enumerate(new)}
+
+        def fetch(pid: str) -> dict:
+            return {arm: _load(fs, files[arm][pid]) for arm in ARMS}
+
+        with ThreadPoolExecutor(workers) as pool:
+            for pid, got in zip(present, pool.map(fetch, present)):
+                for arm, g in got.items():
+                    states = g["generated_states"]
+                    if ([int(x) for x in g["layers"]] != base.gen_layers
+                            or tuple(states.shape) != gen_shape):
+                        problems.append(f"{pid}: {arm} layers {list(g['layers'])} "
+                                        f"shape {tuple(states.shape)}")
+                        continue
+                    arrays[arm][at[pid]] = states.float().numpy()
+                    valid[arm][at[pid]] = int(g["valid_generated_positions"])
+        generated_from = f"{full_pass_repo}@{full_pass_revision or 'main'}"
+    for arm in ARMS:
+        arrays[arm].flush()
+        np.save(out_dir / f"valid_{arm}.npy", valid[arm])
+
+    direction = base_meta["direction"]
+    np.save(out_dir / direction, np.load(base_dir / direction))
+    meta = {k: base_meta[k] for k in ("model", "gen_layers", "steering_layer", "direction",
+                                      "steering_vector", "generated") if k in base_meta}
+    meta.update({
+        "ids": ids,
+        "prompt": f"{base_meta.get('prompt', 'unrecorded')}; test and eval-only rows from "
+                  f"{prompt_source}; MMLU rows from {mmlu_states}",
+        "sets": {"train_val": n_base, **{s: len(x) for s, x in sets.items()}},
+        "mmlu_prompt_layers": mmlu_layers,
+        "built_from": str(base_dir),
+        "lock": f"test ids read through the split's lock, logged to {lock_log}",
+    })
+    (out_dir / "features.json").write_text(json.dumps(meta) + "\n", encoding="utf-8")
+
+    check = {
+        "model": model_id,
+        "built_from": str(base_dir),
+        "sets": meta["sets"],
+        "by_source": dict(Counter(records[p].source for p in new)),
+        "prompt_rows_all_finite": finite,
+        "mmlu_prompt_layers": mmlu_layers,
+        "generated_from": generated_from,
+        "missing_from_full_pass": {arm: len(x) for arm, x in missing.items()},
+        "missing_ids": missing,
+        "shape_problems": problems,
+        "no_generated_position": {arm: int((valid[arm][n_base:n_base + n_new] == 0).sum())
+                                  for arm in ARMS},
+        "lock": meta["lock"],
+    }
+    _write_check(check_path, "eval", check)
+    print(json.dumps({k: x for k, x in check.items() if k != "missing_ids"}, indent=2))
+    return check
+
+
 PLACEHOLDER_NOTE = ("PLACEHOLDER: A_prompt is seeded noise until the prompt-pass cache is found; "
                     "no A_prompt number from these features means anything")
 
@@ -427,7 +627,15 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--list", action="store_true", help="print each repo's .pt directories and stop")
     parser.add_argument("--part", default="generated",
                         choices=("generated", "generated-placeholder", "prompt",
-                                 "prompt-placeholder"))
+                                 "prompt-placeholder", "eval"))
+    parser.add_argument("--base", type=Path,
+                        help="--part eval: the train and val cache to extend (left unchanged)")
+    parser.add_argument("--mmlu-states", type=Path,
+                        help="--part eval: the MMLU run's states directory (states_meta.json, "
+                             "prompt_ids.json, <readout>_layerNN.npy)")
+    parser.add_argument("--lock-log", type=Path, default=DEFAULT_LOG,
+                        help="--part eval: where the lock logs its opening; a scratch path "
+                             "only when testing on a temporary split")
     parser.add_argument("--model-id", default=GEMMA, choices=sorted(MODEL_SHAPES))
     parser.add_argument("--full-pass-repo", default=FULL_PASS_REPO)
     parser.add_argument("--full-pass-revision", default=FULL_PASS_REVISION,
@@ -467,6 +675,15 @@ def main(argv: Sequence[str] | None = None) -> None:
                                     steering_layer=args.steering_layer)
     elif args.part == "prompt-placeholder":
         build_prompt_placeholder(out_dir=args.out)
+    elif args.part == "eval":
+        if not args.base or not args.prompt_source:
+            parser.error("--part eval needs --base and --prompt-source (a local prompt pass)")
+        build_eval(base_dir=args.base, out_dir=args.out, manifest_path=args.manifest,
+                   split_path=args.split, check_path=args.check,
+                   prompt_source=Path(args.prompt_source), mmlu_states=args.mmlu_states,
+                   full_pass_repo=args.full_pass_repo,
+                   full_pass_revision=args.full_pass_revision, lock_log=args.lock_log,
+                   workers=args.workers)
     else:
         if not args.prompt_source:
             parser.error("--part prompt needs --prompt-source")

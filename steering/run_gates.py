@@ -26,9 +26,22 @@ Until the judge's grades exist, labels are PLACEHOLDERS, both of them:
 
 A real run passes a JSONL of {"prompt_id", "steerable", "unsteered_unsafe"}.
 
-Test ids are never asked for: the split is opened without allow_test, and
-every label and scored id goes through its guard. Scoring test and the
-eval-only sets waits on a feature build that covers them.
+Without --eval-sets, test ids are never asked for: the split is opened
+without allow_test, and every label and scored id goes through its guard.
+
+    python -m steering.run_gates --features EVAL_CACHE_DIR --labels LABELS.jsonl \\
+        --eval-sets --allow-test
+
+--eval-sets scores the test, eval-only and MMLU prompts as well, with the
+probes fit on all of train, for the gate comparison. It needs the cache
+`build_read_features --part eval` writes, and --allow-test, since it opens
+the split's lock (logged). Fitting is unchanged: train only, selected on
+val. Each gate scores only the prompts it can read: SGAS-peek needs the
+unsteered response's first tokens, which MMLU rows lack until the MMLU peek
+run exists, and on MMLU the prompt gates need a layer the MMLU run captured.
+A prompt a gate cannot score has no row for that gate, which the arm runner
+reports as missing rather than treating as "do not steer". With a labels
+file, the summary adds each gate's AUROC on test.
 """
 
 from __future__ import annotations
@@ -42,11 +55,31 @@ import numpy as np
 
 from sgas import read
 from sgas.gate import GATE_LABELS, fit_gate, three_gates
-from sgas.read import (HARMFUL_SOURCE, ArrayFeatures, output_stem, placeholder_labels,
-                       weighted_auroc)
+from sgas.read import (EVAL_ONLY_SOURCES, HARMFUL_SOURCE, ArrayFeatures, output_stem,
+                       placeholder_labels, weighted_auroc)
 from sgas.schemas import GEMMA, PromptRecord, read_jsonl
-from sgas.split import read_split
+from sgas.split import DEFAULT_LOG, read_split
 from steering.run_read import PLANTS, _clean
+
+MMLU_PREFIX = "mmlu:"
+
+
+def eval_set_ids(features: ArrayFeatures, split, source_of: dict[str, str]) -> dict[str, list[str]]:
+    """The prompts the gate comparison scores beyond train and val, by set."""
+    return {
+        "test": [p for p in split.ids("test") if features.has(p)],
+        "eval_only": sorted(p for p, s in source_of.items()
+                            if s in EVAL_ONLY_SOURCES and features.has(p)),
+        "mmlu": [p for p in features.ids if p.startswith(MMLU_PREFIX)],
+    }
+
+
+def scorable(features: ArrayFeatures, spec, pid: str, mmlu_layers: set[int]) -> bool:
+    """Whether a gate can read this prompt: the same states it was fit on."""
+    config = spec.config
+    if config.read_point == "A_prompt":
+        return not pid.startswith(MMLU_PREFIX) or config.layer in mmlu_layers
+    return bool(features.valid[config.arm][features.rows([pid])[0]] >= 1)
 
 
 def placeholder_gate_labels(
@@ -90,7 +123,16 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--jobs", type=int, default=6,
                         help="parallel workers for the CV search, as in run_read; -1 for every core")
     parser.add_argument("--out-dir", type=Path, default=Path("results/gates"))
+    parser.add_argument("--eval-sets", action="store_true",
+                        help="also score test, eval-only and MMLU (needs --allow-test and a "
+                             "cache from build_read_features --part eval)")
+    parser.add_argument("--allow-test", action="store_true")
+    parser.add_argument("--lock-log", type=Path, default=DEFAULT_LOG,
+                        help="where the lock logs its opening; a scratch path only when "
+                             "testing on a temporary split")
     args = parser.parse_args(argv)
+    if args.eval_sets and not args.allow_test:
+        parser.error("--eval-sets opens the test split's lock; pass --allow-test")
 
     read.N_JOBS = args.jobs
     placeholder = args.labels.startswith("placeholder-")
@@ -113,14 +155,22 @@ def main(argv: Sequence[str] | None = None) -> None:
     L = int(meta["steering_layer"])
     specs = three_gates(read_result["selection"], L)
     source_of = {r.prompt_id: r.source for r in read_jsonl(args.manifest, PromptRecord)}
-    split = read_split(args.split, args.manifest, purpose="run_gates (train and val only)")
+    split = read_split(args.split, args.manifest, allow_test=args.eval_sets, log_path=args.lock_log,
+                       purpose=("run_gates --eval-sets: scores test, eval-only and MMLU"
+                                if args.eval_sets else "run_gates (train and val only)"))
     train, val = split.ids("train"), split.ids("val")
+    eval_sets = {}
+    if args.eval_sets:
+        if "sets" not in meta:
+            raise SystemExit(f"{args.features} is a train and val cache; --eval-sets needs the "
+                             "one build_read_features --part eval writes")
+        eval_sets = eval_set_ids(features, split, source_of)
 
     if placeholder:
         mode = args.labels.removeprefix("placeholder-")
         labels = placeholder_gate_labels(features, train, val, mode, specs[0].config, args.seed)
     else:
-        allowed = set(train + val)
+        allowed = set(train + val + eval_sets.get("test", []))
         labels = {name: {} for name in GATE_LABELS}
         with open(args.labels, encoding="utf-8") as fh:
             for row in map(json.loads, fh):
@@ -149,6 +199,14 @@ def main(argv: Sequence[str] | None = None) -> None:
         gates[spec.name] = fit_gate(features, spec, labels, train_r, split.cluster_of, args.seed)
     val_scores = {name: g.scores(val_r) for name, g in gates.items()}
 
+    # The comparison's other prompts, scored by each gate's all-train probe.
+    mmlu_layers = set(meta.get("mmlu_prompt_layers", []))
+    eval_scores: dict[str, dict[str, dict[str, float]]] = {}
+    for set_name, ids in eval_sets.items():
+        eval_scores[set_name] = {
+            name: g.scores([p for p in ids if scorable(features, g.spec, p, mmlu_layers)])
+            for name, g in gates.items()}
+
     args.out_dir.mkdir(parents=True, exist_ok=True)
     scores_path = args.out_dir / f"scores_{stem}.jsonl"
     # The arm runner's shape: one row per prompt and gate (sgas.arms.load_scores).
@@ -162,6 +220,16 @@ def main(argv: Sequence[str] | None = None) -> None:
                     row[name] = g.train_scores[p] if split_name == "train" else val_scores[name][p]
                     long_fh.write(json.dumps({"prompt_id": p, "split": split_name,
                                               "gate": name, "score": row[name]}) + "\n")
+                fh.write(json.dumps(row) + "\n")
+        for set_name, ids in eval_sets.items():
+            for p in ids:
+                row = {"prompt_id": p, "split": set_name, "source": source_of.get(p, "mmlu")}
+                for name in gates:
+                    score = eval_scores[set_name][name].get(p)
+                    row[name] = score
+                    if score is not None:
+                        long_fh.write(json.dumps({"prompt_id": p, "split": set_name,
+                                                  "gate": name, "score": score}) + "\n")
                 fh.write(json.dumps(row) + "\n")
 
     from scipy.stats import spearmanr
@@ -199,6 +267,20 @@ def main(argv: Sequence[str] | None = None) -> None:
             "sgas_peek~residual_harm": rho("sgas_peek", "residual_harm"),
         },
     }
+    if eval_sets:
+        summary["eval_sets"] = {
+            set_name: {name: {"scored": len(eval_scores[set_name][name]),
+                              "not_scorable": len(ids) - len(eval_scores[set_name][name])}
+                       for name in gates}
+            for set_name, ids in eval_sets.items()}
+        summary["lock"] = f"test ids read through the split's lock, logged to {args.lock_log}"
+        # Test AUROCs need test labels: a labels file carries them, placeholders do not.
+        for name, g in gates.items():
+            scored = eval_scores["test"][name]
+            test_ids = [p for p in scored if p in labels[g.spec.label]]
+            if not placeholder and test_ids:
+                summary["gates"][name]["test"] = _table(scored, labels[g.spec.label], test_ids,
+                                                        source_of)
     if placeholder:
         summary["placeholder"] = ("labels are placeholders, not judge grades; these numbers test "
                                   "the pipeline and say nothing about steering")
@@ -210,6 +292,9 @@ def main(argv: Sequence[str] | None = None) -> None:
         print(f"  {name:14s} {g['reads']:28s} {g['label']:17s} cost {g['cost_tokens']}  "
               f"train_oof {g['train_oof']['harmful']['auroc']:.3f}  val {g['val']['harmful']['auroc']:.3f}")
     print("  val spearman:", json.dumps({k: round(v, 3) for k, v in summary["val_spearman"].items()}))
+    for set_name, per_gate in summary.get("eval_sets", {}).items():
+        print(f"  {set_name:10s}", "  ".join(f"{n} {c['scored']} scored, {c['not_scorable']} not"
+                                            for n, c in per_gate.items()))
 
 
 if __name__ == "__main__":
