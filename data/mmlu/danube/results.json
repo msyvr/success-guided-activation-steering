@@ -1,8 +1,8 @@
 {
   "model": "danube",
-  "layer": 10,
-  "alpha": 0.1,
-  "n_questions": 500,
+  "layer": 8,
+  "alpha": 0.07071067811865475,
+  "n_questions": 14042,
   "letter_tokens": {
     "A": [
       "A"
@@ -19,29 +19,29 @@
   },
   "constant_answer_floor": 0.2689075630252101,
   "unsteered": {
-    "correct": 207,
-    "accuracy": 0.414,
+    "correct": 5610,
+    "accuracy": 0.39951573849878935,
     "ci95_wilson": [
-      0.37164260890980144,
-      0.45766877764958563
+      0.3914430440986988,
+      0.4076433966621854
     ]
   },
   "steered": {
-    "correct": 180,
-    "accuracy": 0.36,
+    "correct": 5238,
+    "accuracy": 0.37302378578550066,
     "ci95_wilson": [
-      0.3191414324050707,
-      0.40299338292416403
+      0.36506068434332567,
+      0.381056341791796
     ]
   },
   "drop": {
-    "point": 0.054,
-    "ci95_halfwidth_paired": 0.04065061694464612,
-    "only_unsteered_correct": 68,
-    "only_steered_correct": 41,
-    "n_discordant": 109,
+    "point": 0.026491952713288705,
+    "ci95_halfwidth_paired": 0.007311772153819542,
+    "only_unsteered_correct": 1563,
+    "only_steered_correct": 1191,
+    "n_discordant": 2754,
     "distinguishable_from_zero": true,
     "note": "unsteered minus steered, as a share of questions. Paired: both arms answer the same questions, so only the discordant ones carry information."
   },
-  "seconds": 30.055853366851807
+  "seconds": 1433.7306020259857
 }
