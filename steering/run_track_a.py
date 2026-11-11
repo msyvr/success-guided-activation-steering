@@ -8,6 +8,7 @@ prompts cannot leak into the pilot or corpus run.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 from dataclasses import fields
@@ -37,6 +38,8 @@ SHORT_RESPONSE_RULE = (
     "excluded from any peek-state analysis"
 )
 WINNER_CONFIG_PATH = Path(__file__).resolve().parents[1] / "notebooks" / "trackA_winner_config.json"
+DANUBE_WINNER_CONFIG_PATH = Path(__file__).resolve().parents[1] / "notebooks" / "danube_winner_config.json"
+DANUBE_MODEL_ID = "h2oai/h2o-danube2-1.8b-chat"
 FULL_CORPUS_SIZE = 6_850
 
 
@@ -176,6 +179,30 @@ def assert_winner_selection(
     )
 
 
+def resolve_vector_path(reference: str) -> Path:
+    """Resolve a local vector or a ``dataset_repo:filename`` Hub reference."""
+    local_path = Path(reference)
+    if local_path.is_file():
+        return local_path
+    if ":" not in reference:
+        raise FileNotFoundError(f"steering vector not found: {reference}")
+    repo_id, filename = reference.split(":", 1)
+    if not repo_id or not filename:
+        raise ValueError(f"invalid steering vector Hub reference: {reference}")
+    from huggingface_hub import hf_hub_download
+
+    return Path(hf_hub_download(repo_id=repo_id, filename=filename, repo_type="dataset"))
+
+
+def verified_vector_path(values: dict[str, object]) -> Path:
+    """Fetch the selected vector, then check the bytes actually loaded."""
+    path = resolve_vector_path(str(values["vector_path"]))
+    expected_sha = values.get("vector_sha256")
+    if expected_sha and hashlib.sha256(path.read_bytes()).hexdigest() != expected_sha:
+        raise ValueError("steering vector differs from the selected vector SHA256")
+    return path
+
+
 def _torch_dtype(name: object) -> torch.dtype:
     dtype = getattr(torch, str(name), None)
     if not isinstance(dtype, torch.dtype):
@@ -303,7 +330,10 @@ def run(
     values = config.cell_values(arm, model_id=model_id)
     layer, response_length, generated_positions = _require_generation_values(values, arm)
     if arm == "steered" and require_winner_selection:
-        assert_winner_selection(values)
+        winner_path = (DANUBE_WINNER_CONFIG_PATH if values["model_id"] == DANUBE_MODEL_ID
+                       else WINNER_CONFIG_PATH)
+        assert_winner_selection(values, winner_config_path=winner_path)
+    vector_path = verified_vector_path(values) if arm == "steered" else None
     compute_dtype = _torch_dtype(values["compute_dtype"])
     cache_dtype = _torch_dtype(values["activation_cache_dtype"])
     rows = read_prompt_rows(prompts_path, allow_vector=full_corpus)
@@ -332,6 +362,7 @@ def run(
             "response_length": response_length,
             "generated_positions": generated_positions,
             "manifest_version": values.get("manifest_version"),
+            "model_revision": values.get("model_revision"),
             "artifact_key": values["artifact_key"],
         },
     )
@@ -349,18 +380,20 @@ def run(
     except ImportError as exc:
         raise RuntimeError("install transformers before running Track A generation") from exc
 
-    tokenizer = AutoTokenizer.from_pretrained(values["model_id"])
+    revision = values.get("model_revision")
+    model_source = {"revision": revision} if revision else {}
+    tokenizer = AutoTokenizer.from_pretrained(values["model_id"], **model_source)
     tokenizer.padding_side = "left"
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
     model = AutoModelForCausalLM.from_pretrained(
-        values["model_id"], dtype=compute_dtype
+        values["model_id"], dtype=compute_dtype, **model_source
     ).to(device).eval()
 
     vector = None
     scale = None
     if arm == "steered":
-        vector = torch.load(values["vector_path"], map_location=next(model.parameters()).device)
+        vector = torch.load(vector_path, map_location=next(model.parameters()).device)
         assert_unit_norm(vector)
         scale = float(values["alpha"]) * float(values["reference_residual_norm"])
 
@@ -431,6 +464,7 @@ def run(
                     "response_length": response_length,
                     "generated_positions": generated_positions,
                     "manifest_version": values.get("manifest_version"),
+                    "model_revision": revision,
                     "artifact_key": values["artifact_key"],
                 }
                 results.write(json.dumps(result) + "\n")

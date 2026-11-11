@@ -80,10 +80,12 @@
         "sign_convention": "positive vector increases refusal on the sign-check prompts",
         "scale_convention": "alpha times the reference residual-stream norm at L",
         "vector_prompt_ids_path": "trackA_200_vector_prompts.jsonl",
-        "layer": null,
-        "alpha": null,
-        "vector_path": null,
-        "reference_residual_norm": null,
+        "layer": 8,
+        "alpha": 0.07071067811865475,
+        "vector_path": "rnar-sgas/activations:h2o-danube2-1.8b-chat/diffmeans-prompts/final_steering_vector_layer8.pt",
+        "vector_sha256": "d899a076d5bedece1e26e480845af5dce91c7a0db34163aaaeea294988bde458",
+        "vector_source_revision": "a5a6af0b090150141085f8cb38db0645259114e5",
+        "reference_residual_norm": 57.238439,
         "reference_residual_norms_by_layer": {
           "4": 48.807142,
           "6": 51.816895,
@@ -96,7 +98,7 @@
           "20": 233.697477
         },
         "vector_path_pattern": "rnar-sgas/activations:h2o-danube2-1.8b-chat/diffmeans-prompts/final_steering_vector_layer{layer}.pt",
-        "selection_note": "layer, alpha, vector_path and reference_residual_norm are set by the (layer, alpha) selection. Until then they are null on purpose. reference_residual_norm must equal this cell's reference_residual_norms_by_layer entry for the chosen layer, since the scale is alpha times that norm."
+        "selection_note": "Selected from data/danube-selection/candidate_selection.csv. The reference_residual_norm equals this cell's reference_residual_norms_by_layer entry for layer 8; scale is alpha times that norm."
       },
       "none": {
         "manifest_path": "data/manifest.jsonl",
@@ -113,7 +115,7 @@
         "compute_dtype": "float32",
         "activation_cache_dtype": "float16",
         "model_revision": "6d8114cb4160755a092babed10a7d383cc10b1db",
-        "layer": null
+        "layer": 8
       }
     }
   }
