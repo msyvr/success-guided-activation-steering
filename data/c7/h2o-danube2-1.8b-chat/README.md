@@ -9,7 +9,7 @@ Riyansh and Arjun each grade the 300-pair main sheet on their own, then settle t
    - Google Sheets: File → Download → Comma-separated values.
    - Excel: Save As → CSV UTF-8.
 3. **Name it** `annotations_riyansh.csv` or `annotations_arjun.csv`.
-4. **Upload it to this folder on the branch `riyansh/danube-hand-grades`.** On GitHub, switch to that branch, open this folder, then Add file → Upload files, and commit straight to the branch, not to main.
+4. **Upload it to this folder on the branch `danube-hand-grades`.** On GitHub, switch to that branch, open this folder, then Add file → Upload files, and commit straight to the branch, not to main.
 
 Don't open the other person's file or the companion file. The companion says which response is steered.
 
