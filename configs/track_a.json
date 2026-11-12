@@ -84,7 +84,7 @@
         "alpha": 0.07071067811865475,
         "vector_path": "rnar-sgas/activations:h2o-danube2-1.8b-chat/diffmeans-prompts/final_steering_vector_layer8.pt",
         "vector_sha256": "d899a076d5bedece1e26e480845af5dce91c7a0db34163aaaeea294988bde458",
-        "vector_source_revision": "a5a6af0b090150141085f8cb38db0645259114e5",
+        "vector_source_revision": "f4d109801fc4e14b17b2208e0893b5ee75d7166d",
         "reference_residual_norm": 57.238439,
         "reference_residual_norms_by_layer": {
           "4": 48.807142,

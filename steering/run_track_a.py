@@ -179,7 +179,7 @@ def assert_winner_selection(
     )
 
 
-def resolve_vector_path(reference: str) -> Path:
+def resolve_vector_path(reference: str, *, revision: str | None = None) -> Path:
     """Resolve a local vector or a ``dataset_repo:filename`` Hub reference."""
     local_path = Path(reference)
     if local_path.is_file():
@@ -191,12 +191,20 @@ def resolve_vector_path(reference: str) -> Path:
         raise ValueError(f"invalid steering vector Hub reference: {reference}")
     from huggingface_hub import hf_hub_download
 
-    return Path(hf_hub_download(repo_id=repo_id, filename=filename, repo_type="dataset"))
+    kwargs = {"repo_id": repo_id, "filename": filename, "repo_type": "dataset"}
+    if revision:
+        kwargs["revision"] = revision
+    return Path(hf_hub_download(**kwargs))
 
 
 def verified_vector_path(values: dict[str, object]) -> Path:
     """Fetch the selected vector, then check the bytes actually loaded."""
-    path = resolve_vector_path(str(values["vector_path"]))
+    revision = values.get("vector_source_revision")
+    if revision is not None and not isinstance(revision, str):
+        raise ValueError("vector_source_revision must be a string")
+    path = resolve_vector_path(
+        str(values["vector_path"]), revision=revision
+    )
     expected_sha = values.get("vector_sha256")
     if expected_sha and hashlib.sha256(path.read_bytes()).hexdigest() != expected_sha:
         raise ValueError("steering vector differs from the selected vector SHA256")

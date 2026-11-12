@@ -149,12 +149,17 @@ def test_vector_hash_check_accepts_local_and_hub_paths(tmp_path, monkeypatch):
 
     monkeypatch.setitem(sys.modules, "huggingface_hub", SimpleNamespace(hf_hub_download=download))
     reference = "rnar-sgas/activations:h2o-danube2-1.8b-chat/diffmeans-prompts/vector.pt"
-    values = {"vector_path": reference, "vector_sha256": digest}
+    values = {
+        "vector_path": reference,
+        "vector_sha256": digest,
+        "vector_source_revision": "f4d109801fc4e14b17b2208e0893b5ee75d7166d",
+    }
     assert verified_vector_path(values) == vector
     assert calls == [{
         "repo_id": "rnar-sgas/activations",
         "filename": "h2o-danube2-1.8b-chat/diffmeans-prompts/vector.pt",
         "repo_type": "dataset",
+        "revision": "f4d109801fc4e14b17b2208e0893b5ee75d7166d",
     }]
 
     vector.write_bytes(b"changed vector")
