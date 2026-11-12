@@ -29,6 +29,7 @@ def test_pairs_nearest_the_threshold_are_picked_by_distance_then_id():
 
 import json
 from dataclasses import asdict
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -78,6 +79,44 @@ def test_the_vector_comes_from_a_named_file_while_the_cell_has_none(tmp_path):
         brf._vector(None, config, model_id=DANUBE, vector=vector)
     with pytest.raises(SystemExit, match="no selected layer"):
         brf._vector(None, config, model_id=DANUBE)
+
+
+class _FakeHub:
+    """The one HfFileSystem call _vector makes, over a dict of path -> bytes."""
+
+    def __init__(self, files):
+        self.files = files
+
+    def cat_file(self, path):
+        return self.files[path]
+
+
+def test_the_vector_comes_from_either_form_of_config_cell_and_its_hash_is_checked(tmp_path):
+    import hashlib
+    data = Path(_vector_file(tmp_path, 2560)).read_bytes()
+    sha = hashlib.sha256(data).hexdigest()
+    hub = _FakeHub({
+        "datasets/rnar-sgas/activations@abc123/gemma-2-2b-it/v10.pt": data,
+        "datasets/rnar-sgas/activations@def456/h2o-danube2-1.8b-chat/v8.pt": data,
+    })
+    gemma = {"layer": 10, "vector_path": "/root/.cache/huggingface/hub/datasets--rnar-sgas--"
+             "activations/snapshots/abc123/gemma-2-2b-it/v10.pt"}
+    danube = {"layer": 8, "vector_path": "rnar-sgas/activations:h2o-danube2-1.8b-chat/v8.pt",
+              "vector_source_revision": "def456", "vector_sha256": sha}
+
+    def read(cell):
+        config = tmp_path / "config.json"
+        config.write_text(json.dumps({"cells": {DANUBE: {"diffmeans": cell}}}))
+        return brf._vector(hub, config, model_id=DANUBE)
+
+    assert read(gemma)[:2] == (10, "datasets/rnar-sgas/activations@abc123/gemma-2-2b-it/v10.pt")
+    layer, where, v = read(danube)
+    assert (layer, where, v.shape) == (
+        8, "datasets/rnar-sgas/activations@def456/h2o-danube2-1.8b-chat/v8.pt", (2560,))
+    with pytest.raises(SystemExit, match="vector_sha256"):
+        read({**danube, "vector_sha256": "0" * 64})
+    with pytest.raises(SystemExit, match="can't read"):
+        read({**danube, "vector_path": "no-colon-and-no-snapshot.pt"})
 
 
 def test_placeholder_generated_states_are_at_the_models_shape(tmp_path, monkeypatch):

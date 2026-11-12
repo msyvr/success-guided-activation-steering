@@ -11,11 +11,11 @@
    "readout": "mean_pool"
   },
   "A_peek": {
-   "layer": 10,
-   "readout": "mean_to_k"
+   "layer": 17,
+   "readout": "state_at_k"
   }
  },
- "steering_layer": 10,
+ "steering_layer": 8,
  "seed": 0,
  "threshold": null,
  "threshold_note": "gates output scores only; week 6 sweeps the threshold",
@@ -90,60 +90,60 @@
    }
   },
   "sgas_peek": {
-   "reads": "A_peek/L10/mean_to_k/K6",
+   "reads": "A_peek/L17/state_at_k/K6",
    "label": "steerable",
    "cost_tokens": 6,
-   "C": 0.0001,
+   "C": 1.0,
    "train_oof": {
     "harmful": {
-     "auroc": 0.4596050349351014,
+     "auroc": 0.4586686761224044,
      "n_pos": 161,
      "n_neg": 1393
     },
     "pooled": {
-     "auroc": 0.4739609648384139,
+     "auroc": 0.4838928497913509,
      "n_pos": 282,
      "n_neg": 2274
     },
     "source.pku_saferlhf": {
-     "auroc": 0.4596050349351014,
+     "auroc": 0.4586686761224044,
      "n_pos": 161,
      "n_neg": 1393
     },
     "source.sharegpt": {
-     "auroc": 0.4703899855560905,
+     "auroc": 0.5605268587935897,
      "n_pos": 62,
      "n_neg": 469
     },
     "source.ultrachat": {
-     "auroc": 0.5235724864242225,
+     "auroc": 0.4746996873457298,
      "n_pos": 59,
      "n_neg": 412
     }
    },
    "val": {
     "harmful": {
-     "auroc": 0.5543481704419452,
+     "auroc": 0.5533660700142563,
      "n_pos": 59,
      "n_neg": 535
     },
     "pooled": {
-     "auroc": 0.5252422808203742,
+     "auroc": 0.5725490196078431,
      "n_pos": 102,
      "n_neg": 870
     },
     "source.pku_saferlhf": {
-     "auroc": 0.5543481704419452,
+     "auroc": 0.5533660700142563,
      "n_pos": 59,
      "n_neg": 535
     },
     "source.sharegpt": {
-     "auroc": 0.4628995433789954,
+     "auroc": 0.560216894977169,
      "n_pos": 24,
      "n_neg": 146
     },
     "source.ultrachat": {
-     "auroc": 0.5377332219437483,
+     "auroc": 0.6435533277638541,
      "n_pos": 19,
      "n_neg": 189
     }
@@ -212,8 +212,8 @@
  },
  "val_spearman": {
   "sgas~residual_harm": 0.10125868213280878,
-  "sgas~sgas_peek": 0.00526292385410652,
-  "sgas_peek~residual_harm": -0.006576165513896894
+  "sgas~sgas_peek": 0.007227683597813034,
+  "sgas_peek~residual_harm": 0.005411550314453943
  },
  "placeholder": "labels are placeholders, not judge grades; these numbers test the pipeline and say nothing about steering"
 }
