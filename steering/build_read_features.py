@@ -45,6 +45,7 @@ and how many responses are short or empty -- to data/read/recovery_check.json.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import io
 import json
 import re
@@ -110,10 +111,37 @@ def pick_dir(dirs: dict[str, list[str]], ids: set[str], must_contain: str = "") 
     return max(scored)[1]
 
 
-def _load(fs, path: str) -> dict:
+def _bytes(fs, path: str) -> bytes:
+    return Path(path).read_bytes() if fs is None else fs.cat_file(path)
+
+
+def _torch_load(data: bytes):
     import torch
-    data = Path(path).read_bytes() if fs is None else fs.cat_file(path)
     return torch.load(io.BytesIO(data), map_location="cpu", weights_only=True)
+
+
+def _load(fs, path: str) -> dict:
+    return _torch_load(_bytes(fs, path))
+
+
+def _cell_vector_location(cell: dict) -> str:
+    """Where a config cell's v lives, as a datasets/<repo>@<rev>/<path> on the Hub.
+
+    Two forms are in use. Gemma's cell holds the local Hub-cache path it was
+    downloaded to, which names the revision in its snapshots/<rev>/ folder.
+    Danube's (written by the selection, PR 66) holds `<repo>:<path>`, with
+    the revision in `vector_source_revision` beside it.
+    """
+    ref = str(cell["vector_path"])
+    snapshot = re.search(r"snapshots/([0-9a-f]+)/(.+)$", ref)
+    if snapshot:
+        rev, repo_path = snapshot.groups()
+        return f"{_root(PROMPT_REPO, rev)}/{repo_path}"
+    repo, sep, repo_path = ref.partition(":")
+    if not sep or not repo or not repo_path:
+        raise SystemExit(f"can't read the config cell's vector_path {ref!r}: expected a Hub-cache "
+                         "path with snapshots/<rev>/, or <repo>:<path>")
+    return f"{_root(repo, cell.get('vector_source_revision'))}/{repo_path}"
 
 
 def list_repos(manifest_path: Path) -> None:
@@ -131,7 +159,8 @@ def _vector(fs, config_path: Path, *, model_id: str = GEMMA, vector: str | None 
     The cell names v by the revision it was uploaded at (Gemma's was later
     deleted from main). A model whose layer and alpha are not selected yet
     has no v in its cell, so the dry run passes a stand-in instead: a local
-    file or a datasets/<repo>[@rev]/<path> on the Hub.
+    file or a datasets/<repo>[@rev]/<path> on the Hub. When the cell records
+    `vector_sha256`, the bytes fetched must match it.
     """
     if vector is not None:
         if layer is None:
@@ -143,9 +172,13 @@ def _vector(fs, config_path: Path, *, model_id: str = GEMMA, vector: str | None 
     if not cell.get("vector_path") or cell.get("layer") is None:
         raise SystemExit(f"{model_id}'s config cell has no selected layer and vector yet; "
                          "pass --vector and --steering-layer (the dry run's stand-in is layer 10)")
-    rev, repo_path = re.search(r"snapshots/([0-9a-f]+)/(.+)$", cell["vector_path"]).groups()
-    where = f"{_root(PROMPT_REPO, rev)}/{repo_path}"
-    return int(cell["layer"]), where, _load(fs, where).float().numpy().reshape(-1)
+    where = _cell_vector_location(cell)
+    data = _bytes(fs, where)
+    expected = cell.get("vector_sha256")
+    if expected and hashlib.sha256(data).hexdigest() != expected:
+        raise SystemExit(f"the vector at {where} doesn't match the config cell's vector_sha256 "
+                         f"{expected}")
+    return int(cell["layer"]), where, _torch_load(data).float().numpy().reshape(-1)
 
 
 def _shape(model_id: str):
