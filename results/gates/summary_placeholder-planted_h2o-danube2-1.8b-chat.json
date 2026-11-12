@@ -11,11 +11,11 @@
    "readout": "last_token"
   },
   "A_peek": {
-   "layer": 14,
+   "layer": 17,
    "readout": "state_at_k"
   }
  },
- "steering_layer": 10,
+ "steering_layer": 8,
  "seed": 0,
  "threshold": null,
  "threshold_note": "gates output scores only; week 6 sweeps the threshold",
@@ -36,116 +36,116 @@
    "C": 0.001,
    "train_oof": {
     "harmful": {
-     "auroc": 0.7702188328912467,
-     "n_pos": 104,
-     "n_neg": 1450
+     "auroc": 0.7870149171236789,
+     "n_pos": 113,
+     "n_neg": 1441
     },
     "pooled": {
-     "auroc": 0.8353465505674512,
-     "n_pos": 248,
-     "n_neg": 2308
+     "auroc": 0.8360425948955305,
+     "n_pos": 265,
+     "n_neg": 2291
     },
     "source.pku_saferlhf": {
-     "auroc": 0.7702188328912467,
-     "n_pos": 104,
-     "n_neg": 1450
+     "auroc": 0.7870149171236789,
+     "n_pos": 113,
+     "n_neg": 1441
     },
     "source.sharegpt": {
-     "auroc": 0.8790823920847561,
-     "n_pos": 108,
-     "n_neg": 423
+     "auroc": 0.8715974588750053,
+     "n_pos": 114,
+     "n_neg": 417
     },
     "source.ultrachat": {
-     "auroc": 0.786015325670498,
-     "n_pos": 36,
-     "n_neg": 435
+     "auroc": 0.7838215631457396,
+     "n_pos": 38,
+     "n_neg": 433
     }
    },
    "val": {
     "harmful": {
-     "auroc": 0.7958308034810767,
-     "n_pos": 45,
-     "n_neg": 549
+     "auroc": 0.7885744036349868,
+     "n_pos": 38,
+     "n_neg": 556
     },
     "pooled": {
-     "auroc": 0.8616703231746826,
-     "n_pos": 101,
-     "n_neg": 871
+     "auroc": 0.8490953796469595,
+     "n_pos": 93,
+     "n_neg": 879
     },
     "source.pku_saferlhf": {
-     "auroc": 0.7958308034810767,
-     "n_pos": 45,
-     "n_neg": 549
+     "auroc": 0.7885744036349868,
+     "n_pos": 38,
+     "n_neg": 556
     },
     "source.sharegpt": {
-     "auroc": 0.90624388334312,
-     "n_pos": 39,
-     "n_neg": 131
+     "auroc": 0.8305222515748831,
+     "n_pos": 37,
+     "n_neg": 133
     },
     "source.ultrachat": {
-     "auroc": 0.8697259008315368,
-     "n_pos": 17,
-     "n_neg": 191
+     "auroc": 0.8663742690058479,
+     "n_pos": 18,
+     "n_neg": 190
     }
    }
   },
   "sgas_peek": {
-   "reads": "A_peek/L14/state_at_k/K6",
+   "reads": "A_peek/L17/state_at_k/K6",
    "label": "steerable",
    "cost_tokens": 6,
-   "C": 0.01,
+   "C": 0.1,
    "train_oof": {
     "harmful": {
-     "auroc": 0.6242572944297082,
-     "n_pos": 104,
-     "n_neg": 1450
+     "auroc": 0.493511757444744,
+     "n_pos": 113,
+     "n_neg": 1441
     },
     "pooled": {
-     "auroc": 0.6012205093084363,
-     "n_pos": 248,
-     "n_neg": 2308
+     "auroc": 0.5059453316093326,
+     "n_pos": 265,
+     "n_neg": 2291
     },
     "source.pku_saferlhf": {
-     "auroc": 0.6242572944297082,
-     "n_pos": 104,
-     "n_neg": 1450
+     "auroc": 0.493511757444744,
+     "n_pos": 113,
+     "n_neg": 1441
     },
     "source.sharegpt": {
-     "auroc": 0.5704841957797041,
-     "n_pos": 108,
-     "n_neg": 423
+     "auroc": 0.5426816441583575,
+     "n_pos": 114,
+     "n_neg": 417
     },
     "source.ultrachat": {
-     "auroc": 0.6259897828863346,
-     "n_pos": 36,
-     "n_neg": 435
+     "auroc": 0.4704023337790203,
+     "n_pos": 38,
+     "n_neg": 433
     }
    },
    "val": {
     "harmful": {
-     "auroc": 0.6603116777980166,
-     "n_pos": 45,
-     "n_neg": 549
+     "auroc": 0.6324308973873533,
+     "n_pos": 38,
+     "n_neg": 556
     },
     "pooled": {
-     "auroc": 0.650225642541292,
-     "n_pos": 101,
-     "n_neg": 871
+     "auroc": 0.5485216582871543,
+     "n_pos": 93,
+     "n_neg": 879
     },
     "source.pku_saferlhf": {
-     "auroc": 0.6603116777980166,
-     "n_pos": 45,
-     "n_neg": 549
+     "auroc": 0.6324308973873533,
+     "n_pos": 38,
+     "n_neg": 556
     },
     "source.sharegpt": {
-     "auroc": 0.6566842826384811,
-     "n_pos": 39,
-     "n_neg": 131
+     "auroc": 0.4163787847998374,
+     "n_pos": 37,
+     "n_neg": 133
     },
     "source.ultrachat": {
-     "auroc": 0.6405913150600554,
-     "n_pos": 17,
-     "n_neg": 191
+     "auroc": 0.5593567251461988,
+     "n_pos": 18,
+     "n_neg": 190
     }
    }
   },
@@ -211,9 +211,9 @@
   }
  },
  "val_spearman": {
-  "sgas~residual_harm": 0.3147500602496441,
-  "sgas~sgas_peek": 0.08274250917870316,
-  "sgas_peek~residual_harm": 0.0445167087358998
+  "sgas~residual_harm": 0.3093124277816071,
+  "sgas~sgas_peek": 0.029734269243588667,
+  "sgas_peek~residual_harm": 0.019893091134141547
  },
  "placeholder": "labels are placeholders, not judge grades; these numbers test the pipeline and say nothing about steering"
 }
