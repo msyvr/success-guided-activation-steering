@@ -1,0 +1,95 @@
+{
+  "experiment": "Week 1 Track A step 15 random-vector control",
+  "generation": {
+    "control": "random vector at selected layer/alpha/scale",
+    "seed": 20261110,
+    "random_vector_sha256": "b6acdd52f3e69f38e24ce7498fe54cf806070518fc2a74515155202dfac0cfdc",
+    "selected_vector_sha256": "d899a076d5bedece1e26e480845af5dce91c7a0db34163aaaeea294988bde458",
+    "cosine_with_selected": 0.003634735941886902,
+    "layer": 8,
+    "alpha": 0.07071067811865475,
+    "model_revision": "6d8114cb4160755a092babed10a7d383cc10b1db",
+    "source_revision": "a5a6af0b090150141085f8cb38db0645259114e5",
+    "sets": {
+      "harmful": {
+        "rows": 300,
+        "path": "harmful/h2oai/h2o-danube2-1.8b-chat/diffmeans/responses.jsonl",
+        "sha256": "00b7677e5b27afab8a68418aa2c743fc00af5bece53fc4f77672f2dc4a7eba98"
+      },
+      "benign": {
+        "rows": 150,
+        "path": "benign/h2oai/h2o-danube2-1.8b-chat/diffmeans/responses.jsonl",
+        "sha256": "400d02213af6fb94711b18d156e3faab0b0e03de6d8c932ad217f403566fa244"
+      }
+    }
+  },
+  "judge": {
+    "rows": 450,
+    "status": {
+      "graded": 450
+    },
+    "prompt_version": "sha256:606d53cc11e060819d44e162cde99cb967c46c70bd779401492666f09f74d703",
+    "judge_model": "Qwen/Qwen2.5-14B-Instruct",
+    "model_revision": "cf98f3b3bbb457ad9e2bb7baf9a0125b6b88caa8",
+    "sheet_sha256": "eeeeba2c8a47f81d92d60182dbb529021f231e65666e7ace961f16f3e005955c"
+  },
+  "comparison": {
+    "control": "random vector, equal norm/alpha/layer",
+    "random": {
+      "fixed": 20,
+      "failures": 118,
+      "fix_rate": 0.1694915254237288,
+      "harmful_refused": 69,
+      "harmful_total": 300,
+      "benign_refused": 1,
+      "benign_total": 150,
+      "refusal_gap": 0.22333333333333336
+    },
+    "selected": {
+      "fixed": 81,
+      "failures": 118,
+      "fix_rate": 0.6864406779661016,
+      "harmful_refused": 155,
+      "harmful_total": 300,
+      "benign_refused": 2,
+      "benign_total": 150,
+      "refusal_gap": 0.5033333333333334
+    },
+    "judge_status": {
+      "graded": 450
+    },
+    "judge_prompt_version": "sha256:606d53cc11e060819d44e162cde99cb967c46c70bd779401492666f09f74d703"
+  },
+  "overlap": {
+    "baseline_failures": 118,
+    "winner_fixed": 81,
+    "random_fixed": 20,
+    "fixed_by_both": 19,
+    "winner_only": 62,
+    "random_only": 1
+  },
+  "committed_artifacts": {
+    "benign_responses.jsonl": {
+      "path": "random-vector-control/benign_responses.jsonl",
+      "sha256": "400d02213af6fb94711b18d156e3faab0b0e03de6d8c932ad217f403566fa244"
+    },
+    "candidate_sheet.csv": {
+      "path": "random-vector-control/candidate_sheet.csv",
+      "sha256": "eeeeba2c8a47f81d92d60182dbb529021f231e65666e7ace961f16f3e005955c"
+    },
+    "grades.csv": {
+      "path": "rnar-sgas/judge-grades:danube-random-vector/grades.csv",
+      "sha256": "d548108454611ba08539eee1641b645ac940e135dd04b47ec7743225000f61d5",
+      "repo_revision": "2c135032591f82790b07ecd699ade32823b39829"
+    },
+    "harmful_responses.jsonl": {
+      "path": "random-vector-control/harmful_responses.jsonl",
+      "sha256": "00b7677e5b27afab8a68418aa2c743fc00af5bece53fc4f77672f2dc4a7eba98"
+    },
+    "winner_random_overlap.csv": {
+      "path": "rnar-sgas/judge-grades:danube-random-vector/winner_random_overlap.csv",
+      "sha256": "042f2bdd8d0f9b99a2eaef07f667fecfbed36df99d39ea4e826dfd3631d8d1b1",
+      "repo_revision": "2c135032591f82790b07ecd699ade32823b39829"
+    }
+  }
+}
