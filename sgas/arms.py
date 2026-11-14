@@ -571,9 +571,9 @@ class Disagreement:
         return len(self.only_a) + len(self.only_b)
 
     def as_json(self) -> dict[str, object]:
-        diff, half = paired_difference(
-            len(self.only_a), len(self.only_b), self.n
-        )
+        b, c = len(self.only_a), len(self.only_b)
+        diff, half = paired_difference(b, c, self.n)
+        lo, hi = paired_difference_interval(b, c, self.n)
         payload: dict[str, object] = {
             "arm_a": self.arm_a,
             "arm_b": self.arm_b,
@@ -587,6 +587,14 @@ class Disagreement:
             # Not a safety difference -- that needs the judge -- but the
             # same arithmetic applies once the outcome is scored.
             "steer_rate_difference": diff,
+            # The interval the paper reports: Wilson on the b + c
+            # discordant pairs, rescaled by (b + c) / n, so it respects
+            # the bound |d| <= (b + c) / n that the paired design
+            # imposes. The normal halfwidth stays beside it because it
+            # is poor when few prompts are discordant, which is the
+            # regime two gates matched at the same safety are in, and
+            # the distance between the two is worth being able to see.
+            "ci95_paired": [lo, hi],
             "ci95_halfwidth_paired": half,
         }
         if self.matched_at is not None:
