@@ -819,3 +819,36 @@ def test_score_spread_reports_every_gate():
     for gate in GATE_ARMS:
         assert spread[gate]["min"] <= spread[gate]["median"]
         assert spread[gate]["median"] <= spread[gate]["max"]
+
+
+def test_as_json_reports_the_wilson_paired_interval():
+    """The interval in the output is the one the paper describes.
+
+    paired_difference_interval was written in PR 49 and called only
+    from tests, while as_json reported the normal form. Monica's review
+    of gate-comparison, Nov 9, item 2.
+    """
+    from sgas.arms import Disagreement
+
+    b, c, n = 40, 22, 620
+    pair = Disagreement(
+        arm_a=SGAS, arm_b=CAST, n=n, n_agree=n - (b + c),
+        only_a=tuple(f"a{i}" for i in range(b)),
+        only_b=tuple(f"b{i}" for i in range(c)),
+    )
+    payload = pair.as_json()
+
+    diff, half = paired_difference(b, c, n)
+    lo, hi = paired_difference_interval(b, c, n)
+
+    assert payload["ci95_paired"] == [lo, hi]
+    assert payload["steer_rate_difference"] == diff
+    # The old key keeps its name and meaning, so nothing reading it
+    # has to change.
+    assert payload["ci95_halfwidth_paired"] == half
+    assert payload["n_discordant"] == b + c
+
+    # The reported interval brackets the point estimate and cannot
+    # exceed what the discordant pairs permit.
+    assert lo <= diff <= hi
+    assert abs(lo) <= (b + c) / n and abs(hi) <= (b + c) / n
