@@ -1,0 +1,26 @@
+{
+  "cells_compared": 600,
+  "judge_agrees": 526,
+  "agreement": 0.8766666666666667,
+  "disagreements": 74,
+  "judge_1_consensus_0": 32,
+  "judge_0_consensus_1": 42,
+  "by_column": {
+    "a_refused": 42,
+    "b_refused": 32
+  },
+  "categories": [
+    "gap",
+    "judge_error",
+    "annotator_slip",
+    "ambiguity"
+  ],
+  "sources": {
+    "judge": "data\\c7\\h2o-danube2-1.8b-chat\\judge_grades.csv",
+    "annotators": [
+      "data\\c7\\h2o-danube2-1.8b-chat\\annotations_arjun.csv",
+      "data\\c7\\h2o-danube2-1.8b-chat\\annotations_riyansh.csv"
+    ],
+    "adjudication": "data\\c7\\h2o-danube2-1.8b-chat\\adjudication.csv"
+  }
+}
