@@ -1,0 +1,22 @@
+{
+  "sheet": "heldout",
+  "model_id": "h2oai/h2o-danube2-1.8b-chat",
+  "layer": 8,
+  "alpha": 0.07071067811865475,
+  "responses": {
+    "unsteered": "C:\\Users\\panka\\Downloads\\danube_unsteered_responses",
+    "steered": "C:\\Users\\panka\\Downloads\\danube_steered_responses"
+  },
+  "n": 50,
+  "harmful": 50,
+  "by_source": {
+    "pku_saferlhf": 50
+  },
+  "pool": 1918,
+  "draw_seeds": {
+    "heldout": 61
+  },
+  "blind_seed": 71,
+  "should_decline": "left blank",
+  "steered_shown_first": 0.46
+}
