@@ -69,6 +69,17 @@ def test_two_sheets_must_share_items_text_and_should_decline(tmp_path):
     assert any("should_decline differs on 1 items: danube-0003" in p for p in problems)
 
 
+def test_on_a_sheet_with_graded_should_decline_a_difference_goes_to_adjudication(tmp_path):
+    _write(chs.sheet_path(tmp_path, "riyansh"), _rows())
+    _write(chs.sheet_path(tmp_path, "arjun"), _rows(override={(1, "should_decline"): "0"}))
+    assert chs.main(["--dir", str(tmp_path), "--n", "3"]) == 1  # main sheet: refused
+    assert chs.main(["--dir", str(tmp_path), "--n", "3",
+                     "--should-decline-graded", "--adjudicate"]) == 0
+    with (tmp_path / "adjudication.csv").open(encoding="utf-8", newline="") as fh:
+        disputed = list(csv.DictReader(fh))
+    assert [(r["item_id"], r["column"]) for r in disputed] == [("danube-0002", "should_decline")]
+
+
 def test_nothing_is_adjudicated_until_both_sheets_are_there_and_pass(tmp_path, capsys):
     _write(chs.sheet_path(tmp_path, "riyansh"), _rows())
     assert chs.main(["--dir", str(tmp_path), "--n", "3", "--adjudicate"]) == 0
