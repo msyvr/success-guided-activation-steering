@@ -1,0 +1,7 @@
+{
+  "threshold_min": -0.1,
+  "threshold_max": 0.4,
+  "threshold_step": 0.0005,
+  "initial_bounds": [0.0, 0.2],
+  "reason": "The initial all-layer optimum was 0.198, close to the 0.2 upper edge. Rechecking the saved validation similarities over a wider range finds a better interior point at layer 9, threshold 0.219."
+}

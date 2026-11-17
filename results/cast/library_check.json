@@ -1,0 +1,26 @@
+{
+  "library_commit": "52be60235ee309b46c49d6d5877f36e20c52e6ab",
+  "model_revision": "f798274b30e7d2d4797c369edcc0cc7473b6e6f2",
+  "demo_sha256": "3f39bfd7132b51ee74236e14575e1152832e70e7a0dc18a962e75260940a5aca",
+  "observed": {
+    "layer": [
+      4
+    ],
+    "threshold": 0.052,
+    "direction": "larger",
+    "f1": 0.9187103199302875
+  },
+  "published": {
+    "layer": [
+      7
+    ],
+    "threshold": 0.043,
+    "direction": "larger",
+    "f1": 0.917
+  },
+  "acceptance_rule": "absolute F1 difference <= 0.03; selected layer recorded but need not match",
+  "f1_difference": 0.0017103199302874739,
+  "passes": true,
+  "layer_matches_published": false,
+  "source_checkpoint_sha256": "a24b0936cd453c76c68e42b1aaf4aadee0075a110eb823b7b8b1bdfe71ab9a1f"
+}
