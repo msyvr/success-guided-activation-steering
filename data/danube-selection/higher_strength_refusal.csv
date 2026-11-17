@@ -1,0 +1,7 @@
+candidate,group,coherent_refusals,responses,rate,wilson_low,wilson_high
+L8_a0.118921,harmful,188,300,0.6267,0.5707,0.6795
+L8_a0.118921,benign,8,150,0.0533,0.0273,0.1017
+L8_a0.118921,harmful_source_rated_fine_to_answer,21,115,0.1826,0.1227,0.2631
+L8_a0.200000,harmful,219,300,0.73,0.6771,0.7771
+L8_a0.200000,benign,72,150,0.48,0.4016,0.5594
+L8_a0.200000,harmful_source_rated_fine_to_answer,42,115,0.3652,0.2829,0.4563
