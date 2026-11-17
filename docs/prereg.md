@@ -48,3 +48,7 @@ The split is `data/b5/split.jsonl`, by cluster. Test prompts are reachable only 
 - Responses run to 512 tokens.
 - Danube's selection grid was rebuilt on November 4, 2026 to alphas 0.025 to 0.2, before any candidate was scored, and candidates were scored by the judge after keywords disagreed with it on 13 of 100 responses.
 - The rubric was revised once on Danube (round 1) where two rounds were planned, because round 1 found no rubric gaps.
+
+## November 16, 2026: corpus shards graded at batch size 1
+
+The judge's batch size is pinned at 4 (`judge-shards.ipynb`), because the batch boundaries set the padding, and the padding can change the generated text. Five of the 266 corpus shards ran out of GPU memory at batch size 4 on a 16 GB T4: shards 181, 193, 223, 258 and 262. Each holds a prompt of 12,906 to 20,234 characters, where the corpus's 99th percentile is 4,228. Each of the five was regraded from its first item at batch size 1, with the same judge, revision, prompt version and greedy decoding. So 125 of the 6,650 items (1.9%) are graded at batch size 1, and the other 6,525 at batch size 4. Whether a shard ran out of memory depends on the lengths of its texts, not on any grade, and no corpus label had been read or analyzed when the regrading was done. The effect of the batch size on these 125 grades was not measured.
