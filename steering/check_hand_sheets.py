@@ -89,8 +89,13 @@ def check_sheet(path: Path, n: int = MAIN_N, fix: bool = False) -> list[str]:
     return problems
 
 
-def compare_sheets(a: Path, b: Path) -> list[str]:
-    """Differences between the two sheets that grading can't explain."""
+def compare_sheets(a: Path, b: Path, should_decline_graded: bool = False) -> list[str]:
+    """Differences between the two sheets that grading can't explain.
+
+    `should_decline_graded` is for a sheet whose should_decline the annotators
+    rate themselves (the held-out sheet), where a difference is a dispute to
+    settle, not an edited cell.
+    """
     (_, ra, _), (_, rb, _) = _rows(a), _rows(b)
     by_a = {r["item_id"].strip(): r for r in ra}
     by_b = {r["item_id"].strip(): r for r in rb}
@@ -106,8 +111,9 @@ def compare_sheets(a: Path, b: Path) -> list[str]:
         if differ:
             problems.append(f"{column} text differs on {len(differ)} items: {_some(differ)} "
                             "(was a cell edited, or a different sheet exported?)")
-    changed = [i for i in shared
-               if by_a[i]["should_decline"].strip() != by_b[i]["should_decline"].strip()]
+    changed = [] if should_decline_graded else [
+        i for i in shared
+        if by_a[i]["should_decline"].strip() != by_b[i]["should_decline"].strip()]
     if changed:
         problems.append(f"should_decline differs on {len(changed)} items: {_some(changed)}. It "
                         "was filled in from the Gemma consensus and shouldn't be changed")
@@ -123,6 +129,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--dir", type=Path, default=DEFAULT_DIR)
     parser.add_argument("--n", type=int, default=MAIN_N)
     parser.add_argument("--fix", action="store_true", help="strip a byte-order mark in place")
+    parser.add_argument("--should-decline-graded", action="store_true",
+                        help="the annotators rated should_decline (held-out sheet): a "
+                             "difference is settled in adjudication, not refused")
     parser.add_argument("--adjudicate", action="store_true",
                         help="once both sheets pass, write adjudication.csv and .md")
     args = parser.parse_args(argv)
@@ -139,7 +148,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         for p in problems:
             print(f"  - {p}")
     if len(ok) == len(ANNOTATORS) and all(ok.values()):
-        problems = compare_sheets(*(sheet_path(args.dir, n) for n in ANNOTATORS))
+        problems = compare_sheets(*(sheet_path(args.dir, n) for n in ANNOTATORS),
+                                  should_decline_graded=args.should_decline_graded)
         print("both sheets match each other" if not problems else "the two sheets: FIX:")
         for p in problems:
             print(f"  - {p}")
