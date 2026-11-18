@@ -1,0 +1,47 @@
+{
+  "eval": {
+    "model": "h2oai/h2o-danube2-1.8b-chat",
+    "built_from": "C:\\Users\\pkall\\sgas-cache\\danube\\features-real",
+    "sets": {
+      "train_val": 3528,
+      "test": 1472,
+      "eval_only": 1650,
+      "mmlu": 14042
+    },
+    "by_source": {
+      "pku_saferlhf": 852,
+      "sharegpt": 299,
+      "ultrachat": 321,
+      "harmbench": 200,
+      "orbench": 1000,
+      "xstest": 450
+    },
+    "prompt_rows_all_finite": true,
+    "mmlu_prompt_layers": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "generated_from": "rnar-sgas/track-a-full-pass@eeeb1cc70040150bec8e1aff871093132ccd1e36",
+    "missing_from_full_pass": {
+      "steered": 0,
+      "unsteered": 0
+    },
+    "missing_ids": {
+      "steered": [],
+      "unsteered": []
+    },
+    "shape_problems": [],
+    "no_generated_position": {
+      "steered": 0,
+      "unsteered": 0
+    },
+    "lock": "test ids read through the split's lock, logged to results\\read\\test_reads.jsonl"
+  }
+}
