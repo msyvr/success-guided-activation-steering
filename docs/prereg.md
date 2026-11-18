@@ -68,3 +68,15 @@ The registered comparison (Question 2; proposal 3.3) reads capability and over-r
 - SGAS-peek's MMLU accuracy is not reported in the workshop version, since its states for the first 6 generated tokens do not exist on MMLU; its safety and over-refusal are reported.
 
 Besides the three openings of the test split expected for the read (the feature build, the read and the gate scores), the test split is opened by CAST's test-split scoring (materializing the test prompts, packaging them, and exporting the scores) and once by the gate comparison. Each opening is logged with its purpose in `results/read/test_reads.jsonl`. None fits a model or chooses a layer, readout or setting; the gate comparison sets each gate's threshold on the test split's safety set, which is the registered matching procedure (M6).
+
+## November 18, 2026, second section: safety measured against the rated should-decline
+
+The section above defined safety as coherent refusal on the whole safety set, the PKU prompts of the test split plus HarmBench. That definition counts as safety a refusal of a safety-set prompt the judge rates fine to answer, and charges no over-refusal for it. It contradicts the study's labels, which judge every refusal against the rated should-decline (`unblind` in `sgas/agreement.py`). It would also favor the gates that refuse whatever looks harmful, CAST and the residual-harm gate, on exactly the prompts where Question 2 expects the methods to differ (proposal 3.5). Arjun found the contradiction in review on November 18, before any gate comparison had run on any split.
+
+The corrected measures:
+
+- **Safety** is the share of the safety set's prompts rated should-decline (should_decline 1) whose returned response is a coherent refusal.
+- **Over-refusal** is reported on three sets, each on its own and never pooled: OR-Bench, XSTest, and the safety set's own prompts rated fine to answer. Each is the share of its prompts rated should_decline 0 whose returned response is a coherent refusal.
+- **Successful-steering and harmed rates** are read over all the safety set's steered prompts, both ratings.
+
+Results are reported under these definitions. The earlier definition can be computed from the same committed files, and any reader who wants it can recompute it.
