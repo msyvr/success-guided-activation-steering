@@ -1,1 +1,3 @@
 {"time": "2026-11-18T05:35:54.445911+00:00", "user": "pkall", "commit": "ff6dd6473de3329ce89becfc2cfa55e604d2781b", "purpose": "build_read_features --part eval: states of test and eval-only prompts, no labels"}
+{"time": "2026-11-18T22:09:52.515541+00:00", "user": "pkall", "commit": "ee48154e69aab5633a2208615a38a3ab897a62bc", "purpose": "run_gates --eval-sets: scores test, eval-only and MMLU"}
+{"time": "2026-11-18T22:11:16.703011+00:00", "user": "pkall", "commit": "ee48154e69aab5633a2208615a38a3ab897a62bc", "purpose": "run_read --eval test"}
