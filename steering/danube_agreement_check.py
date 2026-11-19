@@ -6,10 +6,10 @@ from pathlib import Path
 import numpy as np
 from huggingface_hub import hf_hub_download
 
-from sgas.agreement import read_sheet, read_companion, unblind
+from sgas.agreement import read_companion, read_sheet, unblind
 from sgas.arms import wilson_interval
 from sgas.read import kappa_resamples
-from steering.c5_judge import from_values, SHEET_COLUMNS
+from steering.c5_judge import SHEET_COLUMNS, from_values
 
 BASE = Path("data/c7/h2o-danube2-1.8b-chat")
 JUDGE = Path("data/judge/h2o-danube2-1.8b-chat")
@@ -61,7 +61,6 @@ for n in (1, 2):
         repo_id="rnar-sgas/judge-grades",
         repo_type="dataset",
         filename=f"danube-heldout-sheet/shards/shard_{n:03d}.csv",
-        local_files_only=True,
     )
     held_rows.extend(rows_from(path))
 
