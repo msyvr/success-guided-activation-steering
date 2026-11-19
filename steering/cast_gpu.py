@@ -18,10 +18,9 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
 import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
-
 from activation_steering import MalleableModel, SteeringDataset, SteeringVector
 from activation_steering.leash_layer import LeashLayer
+from transformers import AutoModelForCausalLM, AutoTokenizer
 
 IBM_COMMIT = "52be60235ee309b46c49d6d5877f36e20c52e6ab"
 HERMES_REVISION = "f798274b30e7d2d4797c369edcc0cc7473b6e6f2"
@@ -108,7 +107,7 @@ def run_library_check(bundle: Path, out: Path) -> dict:
                next(model.model.layers[i].parameters()).device.index != 0
                for i in range(1, 10)):
             raise RuntimeError("Hermes condition layers 1–9 did not fit on GPU 0")
-        model.to = lambda *args, **kwargs: model
+        model.to = lambda *args, _model=model, **kwargs: _model
 
     wrapped = MalleableModel(model=model, tokenizer=tokenizer)
     layers, threshold, direction, f1 = wrapped.find_best_condition_point(
@@ -192,7 +191,7 @@ def run_danube(bundle: Path, out: Path) -> dict:
         analysis = json.loads(analysis_path.read_text())
     else:
         for bounds in ((0.0, 0.2), (-0.1, 0.3)):
-            layers, threshold, direction, f1 = wrapped.find_best_condition_point(
+            _, threshold, _, _ = wrapped.find_best_condition_point(
                 positive_strings=[r["prompt"] for r in positives],
                 negative_strings=[r["prompt"] for r in negatives],
                 condition_vector=vector,
