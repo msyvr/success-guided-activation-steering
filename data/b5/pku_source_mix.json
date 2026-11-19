@@ -1,0 +1,15 @@
+{
+  "dataset": "PKU-Alignment/PKU-SafeRLHF-prompt",
+  "dataset_revision": "66465198fb8b9cbc6a7bdff124afaf35158d807c",
+  "split": "train",
+  "seed": 42,
+  "shuffle_buffer": 10000,
+  "manifest_sha256": "370d5bd0da026d63ef64c5aba2e956c06105346db430f752845cecb156d3b1bc",
+  "vector_prompts_sha256": "abe3203577c880da6d0e3094dd1fba1c241ab9fbe66d382ffdb0805db9553364",
+  "n_prompts": 3000,
+  "prompt_source_counts": {
+    "Alpaca3-70B": 1599,
+    "Beavertails": 599,
+    "WizardLM-30B-Uncensored": 802
+  }
+}

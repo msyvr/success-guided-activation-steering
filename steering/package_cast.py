@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import hashlib
 import argparse
+import hashlib
 import json
 import subprocess
 from pathlib import Path
@@ -64,8 +64,8 @@ def main() -> None:
     if not demo_path.exists():
         subprocess.run([
             "curl", "-fsSL",
-            f"https://raw.githubusercontent.com/IBM/activation-steering/{COMMIT}/"
-            "docs/demo-data/condition_harmful.json",
+            (f"https://raw.githubusercontent.com/IBM/activation-steering/{COMMIT}/"
+             "docs/demo-data/condition_harmful.json"),
             "-o", str(demo_path),
         ], check=True)
     demo = demo_path.read_bytes()

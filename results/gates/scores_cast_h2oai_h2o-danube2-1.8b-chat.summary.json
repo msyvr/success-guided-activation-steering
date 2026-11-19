@@ -7,8 +7,8 @@
   "candidate_layers": 9,
   "steering_layer": 8,
   "score_sign": -1,
-  "n_scores": 19220,
+  "n_scores": 20692,
   "n_mmlu": 14042,
-  "includes_test": false,
+  "includes_test": true,
   "comparison": "IBM threshold larger => similarity < threshold; smaller => similarity > threshold"
 }
