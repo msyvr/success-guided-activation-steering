@@ -42,9 +42,10 @@ def main(argv=None):
         ax.text(cx, Y0 + H - 0.2, title, ha="center", va="top", fontsize=6.2, color=INK)
         ax.text(cx, Y0 + 0.62, name, ha="center", va="center", fontsize=7.5, color=COLORS[key])
         ax.text(cx, Y0 + 0.15, cost, ha="center", va="bottom", fontsize=5.6, color=MUTED, style="italic")
-    for (a, _, _, _, _), (b, _, _, _, _) in zip(BOXES, BOXES[1:]):
-        ax.annotate("", xy=(b, Y0 + H / 2), xytext=(a + W, Y0 + H / 2),
-                    arrowprops=dict(arrowstyle="-|>", color=MUTED, lw=0.8, mutation_scale=6))
+    # Only the first arrow: the steered tokens are an alternative continuation of the prompt,
+    # not a step after the unsteered ones, so the row is ordered by cost from there on.
+    ax.annotate("", xy=(BOXES[1][0], Y0 + H / 2), xytext=(BOXES[0][0] + W, Y0 + H / 2),
+                arrowprops=dict(arrowstyle="-|>", color=MUTED, lw=0.8, mutation_scale=6))
 
     bracket(ax, centers[0], centers[1], Y0 + H + 0.45, True,
             r"what deciding before generation costs: $A_{\mathrm{peek}} - A_{\mathrm{prompt}}$")
