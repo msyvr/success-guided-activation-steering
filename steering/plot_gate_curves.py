@@ -8,6 +8,15 @@ the left to steering everything on the right, and marks the three fixed arms.
         --summary results/gates/gate_comparison_h2o-danube2-1.8b-chat.json \
         --out figures/gate_curves.pdf
 
+With --layout column the two panels are stacked (MMLU on top) at one column's
+width, for the DAI version of the paper, where a full-width figure does not
+fit in seven pages:
+
+    python -m steering.plot_gate_curves --layout column \
+        --curves results/gates/gate_comparison_h2o-danube2-1.8b-chat_curves.jsonl \
+        --summary results/gates/gate_comparison_h2o-danube2-1.8b-chat.json \
+        --out figures/gate_curves_column.pdf
+
 The fixed arms come from the summary file rather than being typed in, so the
 figure cannot drift from the run it describes. SGAS-peek has no MMLU accuracy
 (its first-six-token states were not computed on MMLU), so it is absent from
@@ -87,12 +96,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--summary", type=Path, required=True,
                         help="the run's summary json, for the fixed arms")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--layout", choices=("row", "column"), default="row",
+                        help="row: panels side by side, full page width (default); "
+                             "column: panels stacked at one column's width")
     args = parser.parse_args(argv)
 
     curves = read_curves(args.curves)
     fixed = json.loads(args.summary.read_text(encoding="utf-8"))["fixed_arms"]
 
-    fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.6))
+    if args.layout == "column":
+        fig, axes = plt.subplots(2, 1, figsize=(3.3, 4.0), sharex=True)
+        legend_size = 6.0
+    else:
+        fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.6))
+        legend_size = 6.5
 
     for gate, (label, colour, style) in STYLE.items():
         if gate not in curves:
@@ -112,7 +129,8 @@ def main(argv: list[str] | None = None) -> int:
             ax.plot([fixed[arm]["safety"]["rate"] * 100.0], [value["rate"] * 100.0],
                     marker=marker, color="black", markersize=size,
                     linestyle="none", zorder=5)
-        ax.set_xlabel("Safety (%)")
+        if args.layout == "row" or ax is axes[-1]:
+            ax.set_xlabel("Safety (%)")
         ax.set_ylabel(ylabel)
         ax.set_ylim(*ylim)
         ax.set_xlim(33, 76)
@@ -123,7 +141,7 @@ def main(argv: list[str] | None = None) -> int:
     handles += [Line2D([], [], color="black", marker=marker, linestyle="none",
                        markersize=size - 1, label=label)
                 for _, label, marker, size in FIXED]
-    axes[1].legend(handles=handles, fontsize=6.5, loc="upper left", frameon=False, ncol=2)
+    axes[1].legend(handles=handles, fontsize=legend_size, loc="upper left", frameon=False, ncol=2)
 
     fig.tight_layout(pad=0.4)
     args.out.parent.mkdir(parents=True, exist_ok=True)
