@@ -9,9 +9,9 @@ from matplotlib.patches import FancyBboxPatch
 INK, MUTED, SHADE = "#222222", "#666666", "#f2f0ec"
 COLORS = {"prompt": "#2f6db5", "peek": "#e07b39", "steer": "#3a8a5c"}
 BOXES = [  # x0, title, read point, cost, color key
-    (0.1, "Prompt pass\n(layers 0 to 8)", r"$A_{\mathrm{prompt}}$", "no extra cost", "prompt"),
-    (3.55, "First 6 tokens,\nunsteered", r"$A_{\mathrm{peek}}$", "costs 6 tokens", "peek"),
-    (7.0, "Same 6 tokens,\nsteered at layer 8", r"$A_{\mathrm{steer}}$", "costs a steered pass", "steer"),
+    (0.1, "Prompt pass\n(layers 0 to 8)", r"$A_{\mathrm{p}}$", "no extra cost", "prompt"),
+    (3.55, "First 6 tokens,\nunsteered", r"$A_{\mathrm{pk}}$", "costs 6 tokens", "peek"),
+    (7.0, "Same 6 tokens,\nsteered at layer 8", r"$A_{\mathrm{st}}$", "costs a steered pass", "steer"),
 ]
 W, Y0, H = 2.9, 2.5, 2.3
 
@@ -48,9 +48,9 @@ def main(argv=None):
                 arrowprops=dict(arrowstyle="-|>", color=MUTED, lw=0.8, mutation_scale=6))
 
     bracket(ax, centers[0], centers[1], Y0 + H + 0.45, True,
-            r"what deciding before generation costs: $A_{\mathrm{peek}} - A_{\mathrm{prompt}}$")
+            r"what deciding before generation costs: $A_{\mathrm{pk}} - A_{\mathrm{p}}$")
     bracket(ax, centers[1], centers[2], Y0 - 0.45, False,
-            r"what steering adds: $A_{\mathrm{steer}} - A_{\mathrm{peek}}$")
+            r"what steering adds: $A_{\mathrm{st}} - A_{\mathrm{pk}}$")
     ax.text(centers[0], 0.2, "SGAS decides here,\nbefore any generation", ha="center", va="bottom",
             fontsize=5.8, color=COLORS["prompt"])
     ax.annotate("", xy=(centers[0], Y0 - 0.05), xytext=(centers[0], 1.25),
