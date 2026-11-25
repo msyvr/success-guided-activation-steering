@@ -7,6 +7,9 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch
 
+# TrueType fonts in PDF output: AAAI and arXiv reject Type 3 fonts.
+plt.rcParams["pdf.fonttype"] = 42
+
 INK, MUTED = "#222222", "#666666"
 RIGHT, WRONG, BLUE = "#3a8a5c", "#c0392b", "#2f6db5"
 FILL = {RIGHT: "#e6f2ea", WRONG: "#f8e3e0", None: "#f2f0ec"}

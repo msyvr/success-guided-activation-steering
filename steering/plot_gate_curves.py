@@ -39,6 +39,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 
+# TrueType fonts in PDF output: AAAI and arXiv reject Type 3 fonts.
+plt.rcParams["pdf.fonttype"] = 42
+
 #: gate -> (label, colour, line style). The order here is the legend's order.
 STYLE: dict[str, tuple[str, str, str]] = {
     "sgas": ("SGAS", "#0173B2", "-"),

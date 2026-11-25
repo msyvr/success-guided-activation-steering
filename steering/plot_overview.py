@@ -6,6 +6,9 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch
 
+# TrueType fonts in PDF output: AAAI and arXiv reject Type 3 fonts.
+plt.rcParams["pdf.fonttype"] = 42
+
 INK, MUTED, SHADE = "#222222", "#666666", "#f2f0ec"
 COLORS = {"prompt": "#2f6db5", "peek": "#e07b39", "steer": "#3a8a5c"}
 BOXES = [  # x0, title, read point, cost, color key

@@ -21,6 +21,9 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
+# TrueType fonts in PDF output: AAAI and arXiv reject Type 3 fonts.
+plt.rcParams["pdf.fonttype"] = 42
+
 READ = Path("results/read/test_labels_h2o-danube2-1.8b-chat.json")
 READOUTS = (("last_token", "final prompt token", "#2a78d6"),
             ("mean_pool", "mean over prompt tokens", "#eb6834"))
