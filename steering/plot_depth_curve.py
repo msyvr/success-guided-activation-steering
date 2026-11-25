@@ -19,7 +19,10 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.pyplot as plt
+
+# TrueType fonts in PDF output: AAAI and arXiv reject Type 3 fonts.
+plt.rcParams["pdf.fonttype"] = 42
 
 READ = Path("results/read/test_labels_h2o-danube2-1.8b-chat.json")
 READOUTS = (("last_token", "final prompt token", "#2a78d6"),
@@ -63,8 +66,8 @@ def main(argv=None) -> None:
     ax.set_xlim(-0.5, max(layers) + 2.6)
     ax.set_ylim(0.5, 0.75)
     ax.set_xticks(range(0, max(layers) + 1, 4))
-    ax.set_xlabel("Layer of the prompt pass")
-    ax.set_ylabel(r"$A_{\mathrm{prompt}}$ (AUROC)")
+    ax.set_xlabel("Layer the probe reads")
+    ax.set_ylabel("Prediction of steering success\nfrom the prompt (AUROC)")
     ax.grid(axis="y", color=GRID, lw=0.5, zorder=0)
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
