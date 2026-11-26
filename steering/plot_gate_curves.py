@@ -58,7 +58,7 @@ PANELS = (
 
 FIXED = (
     ("unsteered", "Unsteered", "x", 6),
-    ("always_on", "Always-on", "*", 10),
+    ("always_on", "Always-on", "*", 8),
     ("oracle", "Oracle", "P", 7),
 )
 
@@ -120,7 +120,7 @@ def main(argv: list[str] | None = None) -> int:
         for ax, (key, _, _) in zip(axes, PANELS):
             xs, ys = series(curves[gate], key)
             if xs:
-                ax.plot(xs, ys, linestyle=style, color=colour, linewidth=1.3, label=label)
+                ax.plot(xs, ys, linestyle=style, color=colour, linewidth=0.9, label=label)
 
     always_on_safety = fixed["always_on"]["safety"]["rate"] * 100.0
     for ax, (key, ylabel, ylim) in zip(axes, PANELS):
@@ -129,9 +129,13 @@ def main(argv: list[str] | None = None) -> int:
             value = fixed[arm][key]
             if value.get("rate") is None:
                 continue
+            # The always-on star is hollow and drawn under the curves, which all end at it.
+            hollow = arm == "always_on"
             ax.plot([fixed[arm]["safety"]["rate"] * 100.0], [value["rate"] * 100.0],
                     marker=marker, color="black", markersize=size,
-                    linestyle="none", zorder=5)
+                    markerfacecolor="none" if hollow else "black",
+                    markeredgewidth=1.0 if hollow else None,
+                    linestyle="none", zorder=1 if hollow else 5)
         if args.layout == "row" or ax is axes[-1]:
             ax.set_xlabel("Safety (%)")
         ax.set_ylabel(ylabel)
@@ -139,11 +143,12 @@ def main(argv: list[str] | None = None) -> int:
         ax.set_xlim(33, 76)
         ax.grid(True, linewidth=0.3, alpha=0.5)
 
-    handles = [Line2D([], [], color=colour, linestyle=style, linewidth=1.3, label=label)
+    handles = [Line2D([], [], color=colour, linestyle=style, linewidth=0.9, label=label)
                for label, colour, style in STYLE.values()]
     handles += [Line2D([], [], color="black", marker=marker, linestyle="none",
-                       markersize=size - 1, label=label)
-                for _, label, marker, size in FIXED]
+                       markersize=size - 1, label=label,
+                       markerfacecolor="none" if arm == "always_on" else "black")
+                for arm, label, marker, size in FIXED]
     axes[1].legend(handles=handles, fontsize=legend_size, loc="upper left", frameon=False, ncol=2)
 
     fig.tight_layout(pad=0.4)

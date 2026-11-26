@@ -51,9 +51,9 @@ def main(argv=None):
                 arrowprops=dict(arrowstyle="-|>", color=MUTED, lw=0.8, mutation_scale=6))
 
     bracket(ax, centers[0], centers[1], Y0 + H + 0.45, True,
-            r"what deciding before generation costs: $A_{\mathrm{pk}} - A_{\mathrm{p}}$")
+            "predictive power lost by deciding\n" r"before generation: $A_{\mathrm{pk}} - A_{\mathrm{p}}$")
     bracket(ax, centers[1], centers[2], Y0 - 0.45, False,
-            r"what steering adds: $A_{\mathrm{st}} - A_{\mathrm{pk}}$")
+            "predictive power gained from\n" r"the steered states: $A_{\mathrm{st}} - A_{\mathrm{pk}}$")
     ax.text(centers[0], 0.2, "SGAS decides here,\nbefore any generation", ha="center", va="bottom",
             fontsize=5.8, color=COLORS["prompt"])
     ax.annotate("", xy=(centers[0], Y0 - 0.05), xytext=(centers[0], 1.25),
