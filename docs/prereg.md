@@ -102,3 +102,21 @@ Common to every analysis on the test split: the population is the read's primary
 ## November 27, 2026, second section: parts computed before registration
 
 The section above says each analysis is fixed before it runs. Parts of two were computed earlier on November 27, before that section was registered on OSF (https://osf.io/nx2av): Tango's interval for every paired difference between gates in the committed result file, which changes no difference's exclusion or inclusion of zero, and the band values at 50%, 75% and 100% under the registered interval (both part of analysis 9; the band values are in the paper's Appendix E); and the random-gate and oracle reference values at 50% and 75% (part of analysis 7, in Appendix E). Analyses 1 to 6 and 8, the band under Tango's interval, and the rest of analysis 7 have not been run.
+
+## November 28, 2026: analysis 4's reading fixed in full, and analysis 10, before either runs
+
+Analysis 4 (November 27 section) has not run. Its reading is fixed here in full, and one analysis is added. Both are registered on OSF the same day, before any result of either exists.
+
+**Analysis 4, fixed in full.** The restricted set is the primary population's prompts whose unsteered response is wrong under the label's definition.
+
+- **Primary:** the existing $A_{\text{p}}$ probe, fit for the read with no refit, evaluated within the restricted set. It asks whether the gate as fit ranks the prompts steering fixes above those it does not. $A_{\text{pk}}$ and $A_{\text{st}}$ are reported the same way.
+- **Secondary:** an $A_{\text{p}}$ probe refit with the read's recipe, layer and readout on the training prompts whose unsteered response is wrong, evaluated on the restricted test set. It asks whether fixability is predictable from the prompt pass at all.
+- **Floor:** the shuffled-label floor recomputed within the restricted set: the read's 20 permuted-label fits evaluated there for the primary, and 20 permuted refits on the restricted training set for the secondary.
+- **Reading,** on the primary's 95% interval for $A_{\text{p}}$ within the restricted set, with the wording the paper's abstract takes:
+  1. The interval lies above 0.5: the abstract keeps "predicts which harmful prompts steering fixes" and adds the restricted-set AUROC.
+  2. The interval includes 0.5 and its upper end is below 0.55: the abstract states that the prompt pass predicts the steerable label mainly by predicting where the unsteered model fails, with both AUROCs.
+  3. The interval includes 0.5 and extends to 0.55 or above: the abstract states that among the prompts the model fails unsteered, the data do not determine whether the prompt pass ranks fixable prompts above the rest, with the interval.
+
+  No principle fixes 0.55. It is 0.5 plus the interval half-width expected at the restricted set's estimated size (about 474 prompts, half-width about 0.05), taken as the line between near chance and unresolved. It is fixed here and not moved after the count is known.
+
+**Analysis 10: the combined read.** One linear probe on the concatenation of the $A_{\text{pk}}$ and $A_{\text{st}}$ feature vectors for each prompt (layer 13, mean over the first six generated tokens, unsteered and steered), fit with the read's recipe on the training split, evaluated on the primary population. Report its AUROC and its difference from $A_{\text{st}}$ from the read's shared resamples. The steerable label depends on both responses, and $A_{\text{st}}$ reads only one; this read is the reference closest to the features that compare states before and after steering (Fan et al.). It reads states that exist only after both passes, so it bears on no gate that decides before steering. One opening, which may run with analyses 4 and 8.
