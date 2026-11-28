@@ -6,3 +6,4 @@
 {"time": "2026-11-18T23:36:59.433344+00:00", "user": "nirvaank", "commit": "e906b063e475d064e7d31aa26d22b2e71a9511b3", "purpose": "CAST Kaggle input after predictor test read"}
 {"time": "2026-11-18T23:49:55.026216+00:00", "user": "nirvaank", "commit": "e906b063e475d064e7d31aa26d22b2e71a9511b3", "purpose": "CAST score export after predictor test read"}
 {"time": "2026-11-19T01:17:10.857209+00:00", "user": "arjunmonie", "commit": "47b19eb8a3f6800e225bf9b522fb87a64581d705", "purpose": "gate comparison at matched safety"}
+{"time": "2026-11-28T17:11:16.371739+00:00", "user": "pkall", "commit": "1c66eafdeec06aaf4ecdf8893ebafb154e80e58c", "purpose": "run_followup_read --eval test: analyses 4, 8 and 10 (prereg, November 27 and 28)"}
