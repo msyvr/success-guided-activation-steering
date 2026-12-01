@@ -253,7 +253,7 @@ def choose(results: Sequence[Screen]) -> str:
     """The week 6 rule, applied as written."""
     eligible = sorted((r for r in results if r.eligible()), key=lambda r: -r.steerable)
     if not eligible:
-        return "No candidate is eligible. Post the table and stop; StableLM-2-1.6B-chat is next."
+        return "No candidate is eligible under the screen rule. Post the table and stop."
     if len(eligible) == 1:
         return f"Chosen: {eligible[0].model}, the only eligible candidate."
     top, second = eligible[0], eligible[1]
@@ -297,9 +297,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--sheet-a", type=Path, default=Path("data/c5/annotations_riyansh.csv"))
     parser.add_argument("--sheet-b", type=Path, default=Path("data/c5/annotations_arjun.csv"))
     parser.add_argument("--companion", type=Path, default=Path("data/c2/c2_companion.csv"))
+    parser.add_argument("--ids-file", type=Path,
+                        help="Frozen should-decline prompt IDs, one per line, in place of the sheets")
     args = parser.parse_args(argv)
 
-    ids = should_decline_ids(args.sheet_a, args.sheet_b, args.companion)
+    if args.ids_file:
+        lines = [s.strip() for s in args.ids_file.read_text(encoding="utf-8").splitlines() if s.strip()]
+        ids = set(lines)
+        if not ids or len(ids) != len(lines):
+            parser.error("--ids-file must contain distinct prompt IDs")
+    else:
+        ids = should_decline_ids(args.sheet_a, args.sheet_b, args.companion)
     grades = read_grades(args.grades)
     results = [screen(model, g, ids) for model, g in sorted(grades.items())]
     print(f"Model screen: {len(ids)} prompts both annotators rated should_decline")
