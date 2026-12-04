@@ -1,0 +1,28 @@
+{
+  "analysis": 3,
+  "rating": "should_decline",
+  "review_status": "sheet ready for the annotators' sort",
+  "judge_r0_rationales_available": 0,
+  "datasets": {
+    "main_300": {
+      "n": 300,
+      "disagreements": 26,
+      "agreement": 0.9133333333333333,
+      "kappa": 0.8184019370460048,
+      "by_direction": {
+        "judge_0_consensus_1": 13,
+        "judge_1_consensus_0": 13
+      }
+    },
+    "post_rubric_100": {
+      "n": 100,
+      "disagreements": 8,
+      "agreement": 0.92,
+      "kappa": 0.7291807718348005,
+      "by_direction": {
+        "judge_0_consensus_1": 3,
+        "judge_1_consensus_0": 5
+      }
+    }
+  }
+}

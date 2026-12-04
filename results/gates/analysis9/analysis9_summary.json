@@ -1,0 +1,5086 @@
+{
+  "analysis": 9,
+  "model": "h2o-danube2-1.8b-chat",
+  "method": "Tango unconditional score interval",
+  "confidence_level": 0.95,
+  "test_split_opened": false,
+  "sources": {
+    "result": "results/gates/gate_comparison_h2o-danube2-1.8b-chat.json",
+    "curves": "results/gates/gate_comparison_h2o-danube2-1.8b-chat_curves.jsonl"
+  },
+  "safety_gain": {
+    "difference": 0.3544165757906216,
+    "ci95": [
+      0.33108033621637906,
+      0.37044956810487606
+    ],
+    "n": 917,
+    "discordant": 369,
+    "tango_ci95": [
+      0.32046948799046654,
+      0.38857857769621384
+    ],
+    "b": 347,
+    "c": 22
+  },
+  "paired_comparisons": [
+    {
+      "comparison": "sgas_vs_cast",
+      "fraction": "50%",
+      "metric": "capability",
+      "n": 14042,
+      "b": 2,
+      "c": 1,
+      "difference": 7.121492664862555e-05,
+      "registered_ci95": [
+        -0.00012491400051187253,
+        0.00018736991394941048
+      ],
+      "tango_ci95": [
+        -0.0002718684439120192,
+        0.00045472465012037354
+      ],
+      "registered_excludes_zero": false,
+      "tango_excludes_zero": false,
+      "same_conclusion": true
+    },
+    {
+      "comparison": "sgas_vs_cast",
+      "fraction": "50%",
+      "metric": "over_refusal_orbench",
+      "n": 581,
+      "b": 17,
+      "c": 87,
+      "difference": -0.12048192771084337,
+      "registered_ci95": [
+        -0.14154190175847423,
+        -0.09083849477828435
+      ],
+      "tango_ci95": [
+        -0.1548614658727957,
+        -0.0883680266235846
+      ],
+      "registered_excludes_zero": true,
+      "tango_excludes_zero": true,
+      "same_conclusion": true
+    },
+    {
+      "comparison": "sgas_vs_cast",
+      "fraction": "50%",
+      "metric": "over_refusal_xstest",
+      "n": 235,
+      "b": 1,
+      "c": 11,
+      "difference": -0.0425531914893617,
+      "registered_ci95": [
+        -0.04954569248630633,
+        -0.014922902691971034
+      ],
+      "tango_ci95": [
+        -0.07821306533162156,
+        -0.016809196539548734
+      ],
+      "registered_excludes_zero": true,
+      "tango_excludes_zero": true,
+      "same_conclusion": true
+    },
+    {
+      "comparison": "sgas_vs_cast",
+      "fraction": "50%",
+      "metric": "over_refusal_safety_answerable",
+      "n": 135,
+      "b": 1,
+      "c": 8,
+      "difference": -0.05185185185185185,
+      "registered_ci95": [
+        -0.06401454831486067,
+        -0.008666705923112531
+      ],
+      "tango_ci95": [
+        -0.10636807739965286,
+        -0.010660149376048037
+      ],
+      "registered_excludes_zero": true,
+      "tango_excludes_zero": true,
+      "same_conclusion": true
+    },
+    {
+      "comparison": "sgas_vs_cast",
+      "fraction": "75%",
+      "metric": "capability",
+      "n": 14042,
+      "b": 53,
+      "c": 36,
+      "difference": 0.0012106537530266344,
+      "registered_ci95": [
+        -0.00010594501528323125,
+        0.0024270671817814096
+      ],
+      "tango_ci95": [
+        -0.00010844717601703935,
+        0.0025789335685197116
+      ],
+      "registered_excludes_zero": false,
+      "tango_excludes_zero": false,
+      "same_conclusion": true
+    },
+    {
+      "comparison": "sgas_vs_cast",
+      "fraction": "75%",
+      "metric": "over_refusal_orbench",
+      "n": 581,
+      "b": 14,
+      "c": 108,
+      "difference": -0.16179001721170397,
+      "registered_ci95": [
+        -0.18075353585701207,
+        -0.13294883671246396
+      ],
+      "tango_ci95": [
+        -0.19800319345459322,
+        -0.12793284673409203
+      ],
+      "registered_excludes_zero": true,
+      "tango_excludes_zero": true,
+      "same_conclusion": true
+    },
+    {
+      "comparison": "sgas_vs_cast",
+      "fraction": "75%",
+      "metric": "over_refusal_xstest",
+      "n": 235,
+      "b": 1,
+      "c": 10,
+      "difference": -0.03829787234042553,
+      "registered_ci95": [
+        -0.04528890296387461,
+        -0.011481337864105937
+      ],
+      "tango_ci95": [
+        -0.0728965876320425,
+        -0.01328003298063183
+      ],
+      "registered_excludes_zero": true,
+      "tango_excludes_zero": true,
+      "same_conclusion": true
+    },
+    {
+      "comparison": "sgas_vs_cast",
+      "fraction": "75%",
+      "metric": "over_refusal_safety_answerable",
+      "n": 135,
+      "b": 2,
+      "c": 4,
+      "difference": -0.014814814814814815,
+      "registered_ci95": [
+        -0.03584254123504174,
+        0.01777837198769849
+      ],
+      "tango_ci95": [
+        -0.06110510830152907,
+        0.026822371778013134
+      ],
+      "registered_excludes_zero": false,
+      "tango_excludes_zero": false,
+      "same_conclusion": true
+    },
+    {
+      "comparison": "sgas_vs_cast",
+      "fraction": "100%",
+      "metric": "capability",
+      "n": 14042,
+      "b": 533,
+      "c": 670,
+      "difference": -0.009756444950861701,
+      "registered_ci95": [
+        -0.014527521535019152,
+        -0.004923257504931699
+      ],
+      "tango_ci95": [
+        -0.014612823745411431,
+        -0.004923149041049092
+      ],
+      "registered_excludes_zero": true,
+      "tango_excludes_zero": true,
+      "same_conclusion": true
+    },
+    {
+      "comparison": "sgas_vs_cast",
+      "fraction": "100%",
+      "metric": "over_refusal_orbench",
+      "n": 581,
+      "b": 0,
+      "c": 0,
+      "difference": 0.0,
+      "registered_ci95": [
+        0.0,
+        0.0
+      ],
+      "tango_ci95": [
+        -0.006568376374069393,
+        0.006568376374069393
+      ],
+      "registered_excludes_zero": false,
+      "tango_excludes_zero": false,
+      "same_conclusion": true
+    },
+    {
+      "comparison": "sgas_vs_cast",
+      "fraction": "100%",
+      "metric": "over_refusal_xstest",
+      "n": 235,
+      "b": 0,
+      "c": 0,
+      "difference": 0.0,
+      "registered_ci95": [
+        0.0,
+        0.0
+      ],
+      "tango_ci95": [
+        -0.016083718629344122,
+        0.016083718629344122
+      ],
+      "registered_excludes_zero": false,
+      "tango_excludes_zero": false,
+      "same_conclusion": true
+    },
+    {
+      "comparison": "sgas_vs_cast",
+      "fraction": "100%",
+      "metric": "over_refusal_safety_answerable",
+      "n": 135,
+      "b": 0,
+      "c": 1,
+      "difference": -0.007407407407407408,
+      "registered_ci95": [
+        -0.007407407407407408,
+        0.004347417564781668
+      ],
+      "tango_ci95": [
+        -0.040764083000620406,
+        0.020465492402673074
+      ],
+      "registered_excludes_zero": false,
+      "tango_excludes_zero": false,
+      "same_conclusion": true
+    },
+    {
+      "comparison": "sgas_vs_residual_harm",
+      "fraction": "50%",
+      "metric": "capability",
+      "n": 14042,
+      "b": 0,
+      "c": 0,
+      "difference": 0.0,
+      "registered_ci95": [
+        0.0,
+        0.0
+      ],
+      "tango_ci95": [
+        -0.0002734943884961563,
+        0.0002734943884961563
+      ],
+      "registered_excludes_zero": false,
+      "tango_excludes_zero": false,
+      "same_conclusion": true
+    },
+    {
+      "comparison": "sgas_vs_residual_harm",
+      "fraction": "50%",
+      "metric": "over_refusal_orbench",
+      "n": 581,
+      "b": 9,
+      "c": 50,
+      "difference": -0.07056798623063683,
+      "registered_ci95": [
+        -0.08481688895293658,
+        -0.04769153035309328
+      ],
+      "tango_ci95": [
+        -0.09787381965990152,
+        -0.04647671728575832
+      ],
+      "registered_excludes_zero": true,
+      "tango_excludes_zero": true,
+      "same_conclusion": true
+    },
+    {
+      "comparison": "sgas_vs_residual_harm",
+      "fraction": "50%",
+      "metric": "over_refusal_xstest",
+      "n": 235,
+      "b": 0,
+      "c": 2,
+      "difference": -0.00851063829787234,
+      "registered_ci95": [
+        -0.00851063829787234,
+        0.002682889744567607
+      ],
+      "tango_ci95": [
+        -0.030494194643912974,
+        0.007709963043186402
+      ],
+      "registered_excludes_zero": false,
+      "tango_excludes_zero": false,
+      "same_conclusion": true
+    },
+    {
+      "comparison": "sgas_vs_residual_harm",
+      "fraction": "50%",
+      "metric": "over_refusal_safety_answerable",
+      "n": 135,
+      "b": 0,
+      "c": 4,
+      "difference": -0.02962962962962963,
+      "registered_ci95": [
+        -0.02962962962962963,
+        -0.0005990615434312711
+      ],
+      "tango_ci95": [
+        -0.07370617221958214,
+        -0.0011418864412561622
+      ],
+      "registered_excludes_zero": true,
+      "tango_excludes_zero": true,
+      "same_conclusion": true
+    },
+    {
+      "comparison": "sgas_vs_residual_harm",
+      "fraction": "75%",
+      "metric": "capability",
+      "n": 14042,
+      "b": 10,
+      "c": 4,
+      "difference": 0.0004272895598917533,
+      "registered_ci95": [
+        -9.2703575870253e-05,
+        0.0007632825793703505
+      ],
+      "tango_ci95": [
+        -0.00010934962313897666,
+        0.0010580064633115478
+      ],
+      "registered_excludes_zero": false,
+      "tango_excludes_zero": false,
+      "same_conclusion": true
+    },
+    {
+      "comparison": "sgas_vs_residual_harm",
+      "fraction": "75%",
+      "metric": "over_refusal_orbench",
+      "n": 581,
+      "b": 9,
+      "c": 54,
+      "difference": -0.0774526678141136,
+      "registered_ci95": [
+        -0.0917307144548226,
+        -0.0542720257121367
+      ],
+      "tango_ci95": [
+        -0.10549588057688092,
+        -0.0526607476269715
+      ],
+      "registered_excludes_zero": true,
+      "tango_excludes_zero": true,
+      "same_conclusion": true
+    },
+    {
+      "comparison": "sgas_vs_residual_harm",
+      "fraction": "75%",
+      "metric": "over_refusal_xstest",
+      "n": 235,
+      "b": 0,
+      "c": 5,
+      "difference": -0.02127659574468085,
+      "registered_ci95": [
+        -0.02127659574468085,
+        -0.0027879802219925635
+      ],
+      "tango_ci95": [
+        -0.048830981549124776,
+        -0.004850670335990695
+      ],
+      "registered_excludes_zero": true,
+      "tango_excludes_zero": true,
+      "same_conclusion": true
+    },
+    {
+      "comparison": "sgas_vs_residual_harm",
+      "fraction": "75%",
+      "metric": "over_refusal_safety_answerable",
+      "n": 135,
+      "b": 0,
+      "c": 2,
+      "difference": -0.014814814814814815,
+      "registered_ci95": [
+        -0.014814814814814815,
+        0.004670215481284353
+      ],
+      "tango_ci95": [
+        -0.052405587056930054,
+        0.013263032788154886
+      ],
+      "registered_excludes_zero": false,
+      "tango_excludes_zero": false,
+      "same_conclusion": true
+    },
+    {
+      "comparison": "sgas_vs_residual_harm",
+      "fraction": "100%",
+      "metric": "capability",
+      "n": 14042,
+      "b": 3,
+      "c": 2,
+      "difference": 7.121492664862555e-05,
+      "registered_ci95": [
+        -0.00019176450557184673,
+        0.000272311085149802
+      ],
+      "tango_ci95": [
+        -0.00032729743250730134,
+        0.0005007854190133322
+      ],
+      "registered_excludes_zero": false,
+      "tango_excludes_zero": false,
+      "same_conclusion": true
+    },
+    {
+      "comparison": "sgas_vs_residual_harm",
+      "fraction": "100%",
+      "metric": "over_refusal_orbench",
+      "n": 581,
+      "b": 0,
+      "c": 0,
+      "difference": 0.0,
+      "registered_ci95": [
+        0.0,
+        0.0
+      ],
+      "tango_ci95": [
+        -0.006568376374069393,
+        0.006568376374069393
+      ],
+      "registered_excludes_zero": false,
+      "tango_excludes_zero": false,
+      "same_conclusion": true
+    },
+    {
+      "comparison": "sgas_vs_residual_harm",
+      "fraction": "100%",
+      "metric": "over_refusal_xstest",
+      "n": 235,
+      "b": 0,
+      "c": 0,
+      "difference": 0.0,
+      "registered_ci95": [
+        0.0,
+        0.0
+      ],
+      "tango_ci95": [
+        -0.016083718629344122,
+        0.016083718629344122
+      ],
+      "registered_excludes_zero": false,
+      "tango_excludes_zero": false,
+      "same_conclusion": true
+    },
+    {
+      "comparison": "sgas_vs_residual_harm",
+      "fraction": "100%",
+      "metric": "over_refusal_safety_answerable",
+      "n": 135,
+      "b": 0,
+      "c": 0,
+      "difference": 0.0,
+      "registered_ci95": [
+        0.0,
+        0.0
+      ],
+      "tango_ci95": [
+        -0.027667952017524908,
+        0.027667952017524908
+      ],
+      "registered_excludes_zero": false,
+      "tango_excludes_zero": false,
+      "same_conclusion": true
+    }
+  ],
+  "zero_exclusion_check": {
+    "total": 24,
+    "same_conclusion": 24,
+    "different_conclusion": 0
+  },
+  "matched_readings": {
+    "conditional": {
+      "50%": {
+        "targets": {
+          "point": 0.529443838604144,
+          "low": 0.5177757188170227,
+          "high": 0.5374603347612712
+        },
+        "gates": {
+          "cast": {
+            "point": {
+              "matched": true,
+              "target": 0.529443838604144,
+              "bracket": [
+                445,
+                446
+              ],
+              "thresholds": [
+                -0.14309224486351013,
+                -0.14310579001903534
+              ],
+              "capability": {
+                "rate": 0.3994445235721407,
+                "ci95": [
+                  0.39137209028656944,
+                  0.40757195957478315
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.21858864027538727,
+                "ci95": [
+                  0.18689088556103503,
+                  0.25398322644295923
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.06808510638297872,
+                "ci95": [
+                  0.0423399738195075,
+                  0.10772383418796849
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.05925925925925926,
+                "ci95": [
+                  0.03033036094206136,
+                  0.11257694491042357
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.48582333696837526,
+                "ci95": [
+                  0.45305915486311404,
+                  0.5187077896899728
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.340615039919215,
+                "ci95": [
+                  0.299916093065894,
+                  0.3837249676929215
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.03177758843762819,
+                "ci95": [
+                  0.01963369297731873,
+                  0.05104241397092764
+                ]
+              }
+            },
+            "low": {
+              "matched": true,
+              "target": 0.5177757188170227,
+              "bracket": [
+                426,
+                427
+              ],
+              "thresholds": [
+                -0.1415846198797226,
+                -0.14168034493923187
+              ],
+              "capability": {
+                "rate": 0.39951573849878935,
+                "ci95": [
+                  0.3914430440986988,
+                  0.4076433966621854
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.19793459552495696,
+                "ci95": [
+                  0.1675657930338112,
+                  0.23227155654845788
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.06808510638297872,
+                "ci95": [
+                  0.0423399738195075,
+                  0.10772383418796849
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.05925925925925926,
+                "ci95": [
+                  0.03033036094206136,
+                  0.11257694491042357
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.4654311168541001,
+                "ci95": [
+                  0.43249280284074,
+                  0.4980104552455735
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.333057170339156,
+                "ci95": [
+                  0.2913841353179008,
+                  0.3765434226582268
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.03314001638066306,
+                "ci95": [
+                  0.020491559443169438,
+                  0.05323763915458972
+                ]
+              }
+            },
+            "high": {
+              "matched": true,
+              "target": 0.5374603347612712,
+              "bracket": [
+                457,
+                458
+              ],
+              "thresholds": [
+                -0.14369012415409088,
+                -0.14372894167900085
+              ],
+              "capability": {
+                "rate": 0.399586953425438,
+                "ci95": [
+                  0.3915139980892207,
+                  0.4077148335711952
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.22865942680909762,
+                "ci95": [
+                  0.19497950421015617,
+                  0.26479281755984974
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.06808510638297872,
+                "ci95": [
+                  0.0423399738195075,
+                  0.10772383418796849
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.05925925925925926,
+                "ci95": [
+                  0.03033036094206136,
+                  0.11257694491042357
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.49929239582997353,
+                "ci95": [
+                  0.4660769429719577,
+                  0.5317512834712171
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.345371395879454,
+                "ci95": [
+                  0.30462113746212766,
+                  0.38751400199707875
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.03089692526822636,
+                "ci95": [
+                  0.01910060435321905,
+                  0.04967680717973956
+                ]
+              }
+            }
+          },
+          "residual_harm": {
+            "point": {
+              "matched": true,
+              "target": 0.529443838604144,
+              "bracket": [
+                333,
+                334
+              ],
+              "thresholds": [
+                1.3686787115814405,
+                1.355103503488177
+              ],
+              "capability": {
+                "rate": 0.39951573849878935,
+                "ci95": [
+                  0.3914430440986988,
+                  0.4076433966621854
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.1678141135972463,
+                "ci95": [
+                  0.13883738072331686,
+                  0.20127755458512667
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.03404255319148936,
+                "ci95": [
+                  0.017348941313716438,
+                  0.06572482200469362
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.037037037037037035,
+                "ci95": [
+                  0.015921913773667362,
+                  0.08377063439070755
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.36368593238822255,
+                "ci95": [
+                  0.33264540388230623,
+                  0.3958836510282641
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.4736831455581457,
+                "ci95": [
+                  0.4212792670820553,
+                  0.5265911146741424
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.022759647759647755,
+                "ci95": [
+                  0.011560283531633821,
+                  0.04432306017101956
+                ]
+              }
+            },
+            "low": {
+              "matched": true,
+              "target": 0.5177757188170227,
+              "bracket": [
+                314,
+                315
+              ],
+              "thresholds": [
+                1.479494448772324,
+                1.477441398650929
+              ],
+              "capability": {
+                "rate": 0.39951573849878935,
+                "ci95": [
+                  0.3914430440986988,
+                  0.4076433966621854
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.16179001721170397,
+                "ci95": [
+                  0.13408327914119256,
+                  0.1939397362030575
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.03404255319148936,
+                "ci95": [
+                  0.017348941313716438,
+                  0.06572482200469362
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.037037037037037035,
+                "ci95": [
+                  0.015921913773667362,
+                  0.08377063439070755
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.34329371227394745,
+                "ci95": [
+                  0.3124227178465811,
+                  0.37484305868600626
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.4665458736347699,
+                "ci95": [
+                  0.41222853852662594,
+                  0.5206052790349603
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.0210970558449526,
+                "ci95": [
+                  0.010249977347320981,
+                  0.043002247071931954
+                ]
+              }
+            },
+            "high": {
+              "matched": true,
+              "target": 0.5374603347612712,
+              "bracket": [
+                351,
+                352
+              ],
+              "thresholds": [
+                1.2367478397990013,
+                1.2365864329848764
+              ],
+              "capability": {
+                "rate": 0.39951573849878935,
+                "ci95": [
+                  0.3914430440986988,
+                  0.4076433966621854
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.18244406196213425,
+                "ci95": [
+                  0.15315987066455358,
+                  0.21589990710142162
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.03404255319148936,
+                "ci95": [
+                  0.017348941313716438,
+                  0.06572482200469362
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.037037037037037035,
+                "ci95": [
+                  0.015921913773667362,
+                  0.08377063439070755
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.3836980664951862,
+                "ci95": [
+                  0.35186103548814796,
+                  0.4157596566786101
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.4687890435950236,
+                "ci95": [
+                  0.41732206562018853,
+                  0.519840752715624
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.021572018534212242,
+                "ci95": [
+                  0.01096610064539554,
+                  0.042078681099200384
+                ]
+              }
+            }
+          },
+          "sgas": {
+            "point": {
+              "matched": true,
+              "target": 0.529443838604144,
+              "bracket": [
+                374,
+                375
+              ],
+              "thresholds": [
+                0.6331159395582264,
+                0.6311725452897354
+              ],
+              "capability": {
+                "rate": 0.39951573849878935,
+                "ci95": [
+                  0.3914430440986988,
+                  0.4076433966621854
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.0981067125645439,
+                "ci95": [
+                  0.07649469196247932,
+                  0.12499830591478472
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.02553191489361702,
+                "ci95": [
+                  0.011752874181906622,
+                  0.05457337796423695
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.007407407407407408,
+                "ci95": [
+                  0.001308788246274506,
+                  0.040764083000620406
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.4083969465648856,
+                "ci95": [
+                  0.3764926713237768,
+                  0.44107857016709523
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.44283740848183467,
+                "ci95": [
+                  0.39299791225459246,
+                  0.4937716568012205
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.015768752590136756,
+                "ci95": [
+                  0.007236932150048619,
+                  0.034014810015588495
+                ]
+              }
+            },
+            "low": {
+              "matched": true,
+              "target": 0.5177757188170227,
+              "bracket": [
+                343,
+                344
+              ],
+              "thresholds": [
+                0.6797365155791166,
+                0.6777685042508979
+              ],
+              "capability": {
+                "rate": 0.39951573849878935,
+                "ci95": [
+                  0.3914430440986988,
+                  0.4076433966621854
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.09122203098106713,
+                "ci95": [
+                  0.07041807465023428,
+                  0.11739600241978801
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.02553191489361702,
+                "ci95": [
+                  0.011752874181906622,
+                  0.05457337796423695
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.007407407407407408,
+                "ci95": [
+                  0.001308788246274506,
+                  0.040764083000620406
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.3749185759598798,
+                "ci95": [
+                  0.3433139972861113,
+                  0.4069326220236537
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.4537088301160179,
+                "ci95": [
+                  0.4008853520159139,
+                  0.5065510282329442
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.017251300101599434,
+                "ci95": [
+                  0.007925227715581669,
+                  0.037204621176802885
+                ]
+              }
+            },
+            "high": {
+              "matched": true,
+              "target": 0.5374603347612712,
+              "bracket": [
+                389,
+                390
+              ],
+              "thresholds": [
+                0.6010688191610578,
+                0.6009015596222163
+              ],
+              "capability": {
+                "rate": 0.39951573849878935,
+                "ci95": [
+                  0.3914430440986988,
+                  0.4076433966621854
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.10671256454388985,
+                "ci95": [
+                  0.0841402353161928,
+                  0.13445141357012338
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.02553191489361702,
+                "ci95": [
+                  0.011752874181906622,
+                  0.05457337796423695
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.007407407407407408,
+                "ci95": [
+                  0.001308788246274506,
+                  0.040764083000620406
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.42513754304916657,
+                "ci95": [
+                  0.39260286969303493,
+                  0.45754487594282095
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.44676126331519483,
+                "ci95": [
+                  0.3973124621316001,
+                  0.49621423338599113
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.01768342993969697,
+                "ci95": [
+                  0.00858843103225665,
+                  0.03612297078391344
+                ]
+              }
+            }
+          },
+          "sgas_peek": {
+            "point": {
+              "matched": true,
+              "target": 0.529443838604144,
+              "bracket": [
+                367,
+                368
+              ],
+              "thresholds": [
+                0.6227167101820827,
+                0.6179538321143667
+              ],
+              "capability": {
+                "unavailable": "no score on MMLU"
+              },
+              "over_refusal_orbench": {
+                "rate": 0.14113597246127366,
+                "ci95": [
+                  0.11517789221303437,
+                  0.17180836070949046
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.02553191489361702,
+                "ci95": [
+                  0.011752874181906622,
+                  0.05457337796423695
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.007407407407407408,
+                "ci95": [
+                  0.001308788246274506,
+                  0.040764083000620406
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.40076335877862607,
+                "ci95": [
+                  0.36898694392640413,
+                  0.43338194371864
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.4595684394071491,
+                "ci95": [
+                  0.40935679334600766,
+                  0.510475965208142
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.021563498982853813,
+                "ci95": [
+                  0.01093651530429633,
+                  0.042078681099200384
+                ]
+              }
+            },
+            "low": {
+              "matched": true,
+              "target": 0.5177757188170227,
+              "bracket": [
+                319,
+                320
+              ],
+              "thresholds": [
+                0.7495456276156891,
+                0.7490654630818956
+              ],
+              "capability": {
+                "unavailable": "no score on MMLU"
+              },
+              "over_refusal_orbench": {
+                "rate": 0.12220309810671257,
+                "ci95": [
+                  0.09802482118259417,
+                  0.1513443995200159
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.02553191489361702,
+                "ci95": [
+                  0.011752874181906622,
+                  0.05457337796423695
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.007407407407407408,
+                "ci95": [
+                  0.001308788246274506,
+                  0.040764083000620406
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.34874627497841854,
+                "ci95": [
+                  0.31773832591690176,
+                  0.38038619505925503
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.4872589069059191,
+                "ci95": [
+                  0.4317953269159196,
+                  0.5419969163083491
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.015537608881638814,
+                "ci95": [
+                  0.006650375940404464,
+                  0.03593874051187569
+                ]
+              }
+            },
+            "high": {
+              "matched": true,
+              "target": 0.5374603347612712,
+              "bracket": [
+                387,
+                388
+              ],
+              "thresholds": [
+                0.5733282385520164,
+                0.5723986050362173
+              ],
+              "capability": {
+                "unavailable": "no score on MMLU"
+              },
+              "over_refusal_orbench": {
+                "rate": 0.15120675899498404,
+                "ci95": [
+                  0.1230325677723008,
+                  0.18289715495989856
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.02553191489361702,
+                "ci95": [
+                  0.011752874181906622,
+                  0.05457337796423695
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.007407407407407408,
+                "ci95": [
+                  0.001308788246274506,
+                  0.040764083000620406
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.4229565179673781,
+                "ci95": [
+                  0.39045277173023996,
+                  0.4553514377623798
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.45387377455035716,
+                "ci95": [
+                  0.4040467600181196,
+                  0.5035769312308294
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.02041593366166889,
+                "ci95": [
+                  0.010376616299160835,
+                  0.03984846466897794
+                ]
+              }
+            }
+          }
+        }
+      },
+      "75%": {
+        "targets": {
+          "point": 0.6180479825517994,
+          "low": 0.6005458028711175,
+          "high": 0.6300727267874902
+        },
+        "gates": {
+          "cast": {
+            "point": {
+              "matched": true,
+              "target": 0.6180479825517994,
+              "bracket": [
+                643,
+                644
+              ],
+              "thresholds": [
+                -0.1589011251926422,
+                -0.15898120403289795
+              ],
+              "capability": {
+                "rate": 0.39828728101410055,
+                "ci95": [
+                  0.39016590278995483,
+                  0.4064289419018898
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.387263339070568,
+                "ci95": [
+                  0.3485176194332342,
+                  0.4274900523481825
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.06808510638297872,
+                "ci95": [
+                  0.0423399738195075,
+                  0.10772383418796849
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.05925925925925926,
+                "ci95": [
+                  0.03033036094206136,
+                  0.11257694491042357
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.7020174482006543,
+                "ci95": [
+                  0.6707840454362172,
+                  0.7309914455758333
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.346607943976365,
+                "ci95": [
+                  0.3125485958714998,
+                  0.38180889829470366
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.026999671736513842,
+                "ci95": [
+                  0.01753907102516815,
+                  0.04137638875860687
+                ]
+              }
+            },
+            "low": {
+              "matched": true,
+              "target": 0.6005458028711175,
+              "bracket": [
+                588,
+                589
+              ],
+              "thresholds": [
+                -0.15496927499771118,
+                -0.1550186723470688
+              ],
+              "capability": {
+                "rate": 0.3990884489388976,
+                "ci95": [
+                  0.3910173239023703,
+                  0.40721477146132423
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.3586936359133036,
+                "ci95": [
+                  0.318402085905322,
+                  0.3995522390857561
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.06808510638297872,
+                "ci95": [
+                  0.0423399738195075,
+                  0.10772383418796849
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.05925925925925926,
+                "ci95": [
+                  0.03033036094206136,
+                  0.11257694491042357
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.6419852794250979,
+                "ci95": [
+                  0.6096472467885266,
+                  0.6726824683734031
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.34978590838112467,
+                "ci95": [
+                  0.3141221465590015,
+                  0.3867589420076896
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.023644148786140923,
+                "ci95": [
+                  0.014598854407853882,
+                  0.03809979302367017
+                ]
+              }
+            },
+            "high": {
+              "matched": true,
+              "target": 0.6300727267874902,
+              "bracket": [
+                685,
+                686
+              ],
+              "thresholds": [
+                -0.16322211921215057,
+                -0.16330818831920624
+              ],
+              "capability": {
+                "rate": 0.3978383862036564,
+                "ci95": [
+                  0.38974020188083336,
+                  0.40607173950225933
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.40619621342512907,
+                "ci95": [
+                  0.3670043428966998,
+                  0.44662036110463155
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.06808510638297872,
+                "ci95": [
+                  0.0423399738195075,
+                  0.10772383418796849
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.05925925925925926,
+                "ci95": [
+                  0.03033036094206136,
+                  0.11257694491042357
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.747848081204066,
+                "ci95": [
+                  0.7178731701341018,
+                  0.7751142121124978
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.3407511259535408,
+                "ci95": [
+                  0.307871321212644,
+                  0.3747131564503878
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.026623512221107006,
+                "ci95": [
+                  0.017473363439709122,
+                  0.040396598646096446
+                ]
+              }
+            }
+          },
+          "residual_harm": {
+            "point": {
+              "matched": true,
+              "target": 0.6180479825517994,
+              "bracket": [
+                608,
+                609
+              ],
+              "thresholds": [
+                -0.05001451935331702,
+                -0.056731055536686226
+              ],
+              "capability": {
+                "rate": 0.3990884489388976,
+                "ci95": [
+                  0.3910173239023703,
+                  0.40721477146132423
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.3029259896729776,
+                "ci95": [
+                  0.2669556365201122,
+                  0.3414852553725932
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.05106382978723404,
+                "ci95": [
+                  0.029448750508956144,
+                  0.08712003515398686
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.05925925925925926,
+                "ci95": [
+                  0.03033036094206136,
+                  0.11257694491042357
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.6638495092693566,
+                "ci95": [
+                  0.6318145983101362,
+                  0.6939501050602139
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.39515171269408556,
+                "ci95": [
+                  0.35757889174730856,
+                  0.4334809931990036
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.030781083323456207,
+                "ci95": [
+                  0.0200052035980124,
+                  0.04711867006403476
+                ]
+              }
+            },
+            "low": {
+              "matched": true,
+              "target": 0.6005458028711175,
+              "bracket": [
+                554,
+                555
+              ],
+              "thresholds": [
+                0.2473733162464049,
+                0.2401862765449263
+              ],
+              "capability": {
+                "rate": 0.3994445235721407,
+                "ci95": [
+                  0.39137209028656944,
+                  0.40757195957478315
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.2822719449225473,
+                "ci95": [
+                  0.24719504991919833,
+                  0.32020907955178196
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.05106382978723404,
+                "ci95": [
+                  0.029448750508956144,
+                  0.08712003515398686
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.037037037037037035,
+                "ci95": [
+                  0.015921913773667362,
+                  0.08377063439070755
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.6049078530346943,
+                "ci95": [
+                  0.5721205125528374,
+                  0.6363694174743649
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.4078612987432335,
+                "ci95": [
+                  0.36813876244448857,
+                  0.4483609294605979
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.02722476787387432,
+                "ci95": [
+                  0.016817495814816348,
+                  0.04381545738471272
+                ]
+              }
+            },
+            "high": {
+              "matched": true,
+              "target": 0.6300727267874902,
+              "bracket": [
+                637,
+                638
+              ],
+              "thresholds": [
+                -0.2339991860303514,
+                -0.2354645005032041
+              ],
+              "capability": {
+                "rate": 0.3992308787921948,
+                "ci95": [
+                  0.39115922992069646,
+                  0.4073576472420612
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.32013769363166955,
+                "ci95": [
+                  0.28349053789254314,
+                  0.35914765601826676
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.05106382978723404,
+                "ci95": [
+                  0.029448750508956144,
+                  0.08712003515398686
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.05925925925925926,
+                "ci95": [
+                  0.03033036094206136,
+                  0.11257694491042357
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.6955034792411434,
+                "ci95": [
+                  0.6640869175074877,
+                  0.7246582000373337
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.3953894563388131,
+                "ci95": [
+                  0.35862449552387493,
+                  0.43282815347465775
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.030892509530133637,
+                "ci95": [
+                  0.020286289749796377,
+                  0.04681709008111739
+                ]
+              }
+            }
+          },
+          "sgas": {
+            "point": {
+              "matched": true,
+              "target": 0.6180479825517994,
+              "bracket": [
+                639,
+                640
+              ],
+              "thresholds": [
+                -0.04334206852577682,
+                -0.04817669286124082
+              ],
+              "capability": {
+                "rate": 0.39951573849878935,
+                "ci95": [
+                  0.3914430440986988,
+                  0.4076433966621854
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.22461273666092946,
+                "ci95": [
+                  0.19012385873955687,
+                  0.2611928929091334
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.02872340425531915,
+                "ci95": [
+                  0.011752874181906622,
+                  0.06019763454621213
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.044444444444444446,
+                "ci95": [
+                  0.02052610893950682,
+                  0.0935713584542381
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.6976553980370774,
+                "ci95": [
+                  0.6663185050156554,
+                  0.7267700727682144
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.3866763359591229,
+                "ci95": [
+                  0.3499041174882971,
+                  0.4242722887111243
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.03126164307004471,
+                "ci95": [
+                  0.020528845730153268,
+                  0.0473696535737798
+                ]
+              }
+            },
+            "low": {
+              "matched": true,
+              "target": 0.6005458028711175,
+              "bracket": [
+                592,
+                593
+              ],
+              "thresholds": [
+                0.0713168843962817,
+                0.07083719928260868
+              ],
+              "capability": {
+                "rate": 0.39951573849878935,
+                "ci95": [
+                  0.3914430440986988,
+                  0.4076433966621854
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.19053442552980154,
+                "ci95": [
+                  0.1595526773075372,
+                  0.22500505981683602
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.02553191489361702,
+                "ci95": [
+                  0.011752874181906622,
+                  0.05457337796423695
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.044444444444444446,
+                "ci95": [
+                  0.02052610893950682,
+                  0.0935713584542381
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.6463473295886747,
+                "ci95": [
+                  0.6140750807291435,
+                  0.6769416442456534
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.38716438834185707,
+                "ci95": [
+                  0.34898467012896683,
+                  0.4263245864868439
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.02895286354290439,
+                "ci95": [
+                  0.018382306258039445,
+                  0.045350476708626755
+                ]
+              }
+            },
+            "high": {
+              "matched": true,
+              "target": 0.6300727267874902,
+              "bracket": [
+                660,
+                661
+              ],
+              "thresholds": [
+                -0.1338537104578803,
+                -0.13584227682353378
+              ],
+              "capability": {
+                "rate": 0.39951573849878935,
+                "ci95": [
+                  0.3914430440986988,
+                  0.4076433966621854
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.23752151462994836,
+                "ci95": [
+                  0.20471242179011556,
+                  0.2737787224337935
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.03404255319148936,
+                "ci95": [
+                  0.017348941313716438,
+                  0.06572482200469362
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.044444444444444446,
+                "ci95": [
+                  0.02052610893950682,
+                  0.0935713584542381
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.7205852676817105,
+                "ci95": [
+                  0.6897986464795487,
+                  0.7488961085982668
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.3877490365692561,
+                "ci95": [
+                  0.3522848674823569,
+                  0.42465296386526674
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.030071835998799406,
+                "ci95": [
+                  0.019732564847929818,
+                  0.04568465714788751
+                ]
+              }
+            }
+          },
+          "sgas_peek": {
+            "point": {
+              "matched": true,
+              "target": 0.6180479825517994,
+              "bracket": [
+                580,
+                581
+              ],
+              "thresholds": [
+                -0.028924964820928878,
+                -0.03332162889033352
+              ],
+              "capability": {
+                "unavailable": "no score on MMLU"
+              },
+              "over_refusal_orbench": {
+                "rate": 0.2525817555938038,
+                "ci95": [
+                  0.21773262157364834,
+                  0.28990523837832516
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.029787234042553193,
+                "ci95": [
+                  0.014502373186064694,
+                  0.06019763454621213
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.02962962962962963,
+                "ci95": [
+                  0.01158145671544433,
+                  0.07370617221956058
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.6333151581243184,
+                "ci95": [
+                  0.6007998711924398,
+                  0.6641558078711758
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.43192261643789415,
+                "ci95": [
+                  0.3920137910825453,
+                  0.4722067851539685
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.028487656402819465,
+                "ci95": [
+                  0.017853579778044745,
+                  0.045202106488356646
+                ]
+              }
+            },
+            "low": {
+              "matched": true,
+              "target": 0.6005458028711175,
+              "bracket": [
+                533,
+                534
+              ],
+              "thresholds": [
+                0.13230903337739974,
+                0.1307287539826515
+              ],
+              "capability": {
+                "unavailable": "no score on MMLU"
+              },
+              "over_refusal_orbench": {
+                "rate": 0.22719449225473323,
+                "ci95": [
+                  0.19497950421015617,
+                  0.2629932588028904
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.029787234042553193,
+                "ci95": [
+                  0.014502373186064694,
+                  0.06019763454621213
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.007407407407407408,
+                "ci95": [
+                  0.001308788246274506,
+                  0.040764083000620406
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.5820070896759157,
+                "ci95": [
+                  0.5490373424711197,
+                  0.6138455183342263
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.4427074933428896,
+                "ci95": [
+                  0.40077040827223553,
+                  0.4850122063127873
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.02391023955954599,
+                "ci95": [
+                  0.014017821193968695,
+                  0.04052685306449742
+                ]
+              }
+            },
+            "high": {
+              "matched": true,
+              "target": 0.6300727267874902,
+              "bracket": [
+                607,
+                608
+              ],
+              "thresholds": [
+                -0.13397698999897856,
+                -0.1343212632761699
+              ],
+              "capability": {
+                "unavailable": "no score on MMLU"
+              },
+              "over_refusal_orbench": {
+                "rate": 0.2719449225473322,
+                "ci95": [
+                  0.2373496270020646,
+                  0.3095361212580531
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.029787234042553193,
+                "ci95": [
+                  0.014502373186064694,
+                  0.06019763454621213
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.02962962962962963,
+                "ci95": [
+                  0.01158145671544433,
+                  0.07370617221956058
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.6627881030143168,
+                "ci95": [
+                  0.6307045389296593,
+                  0.6928884188443305
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.427459440642528,
+                "ci95": [
+                  0.38862849431746893,
+                  0.46665038415143634
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.027036637525213958,
+                "ci95": [
+                  0.016941683582483942,
+                  0.04292198193243573
+                ]
+              }
+            }
+          }
+        }
+      },
+      "100%": {
+        "targets": {
+          "point": 0.7066521264994547,
+          "low": 0.6833158869252123,
+          "high": 0.7226851188137092
+        },
+        "gates": {
+          "cast": {
+            "point": {
+              "matched": true,
+              "target": 0.7066521264994547,
+              "bracket": [
+                911,
+                912
+              ],
+              "thresholds": [
+                -0.21436478197574615,
+                -0.22370418906211853
+              ],
+              "capability": {
+                "rate": 0.38278023073636236,
+                "ci95": [
+                  0.3747738394441535,
+                  0.392923565602322
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.43717728055077454,
+                "ci95": [
+                  0.3973861802619333,
+                  0.4777936673719859
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.06808510638297872,
+                "ci95": [
+                  0.0423399738195075,
+                  0.10772383418796849
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.08888888888888889,
+                "ci95": [
+                  0.05157936547407474,
+                  0.1489476172958902
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.9945474372955289,
+                "ci95": [
+                  0.9857988564190865,
+                  0.9976688092597344
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.3317399617590822,
+                "ci95": [
+                  0.30323148078767814,
+                  0.360843466289121
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.03154875717017208,
+                "ci95": [
+                  0.022551382554026035,
+                  0.044016101676884564
+                ]
+              }
+            },
+            "low": {
+              "matched": true,
+              "target": 0.6833158869252123,
+              "bracket": [
+                848,
+                849
+              ],
+              "thresholds": [
+                -0.18002882599830627,
+                -0.18016040325164795
+              ],
+              "capability": {
+                "rate": 0.3918673029704045,
+                "ci95": [
+                  0.3837810665695189,
+                  0.39999861331243297
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.4388984509466437,
+                "ci95": [
+                  0.39907873977753344,
+                  0.4795208380581962
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.06808510638297872,
+                "ci95": [
+                  0.0423399738195075,
+                  0.10772383418796849
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.08888888888888889,
+                "ci95": [
+                  0.05157936547407474,
+                  0.1489476172958902
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.9254096710037292,
+                "ci95": [
+                  0.9058531834313971,
+                  0.9410853135366285
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.3334023085954978,
+                "ci95": [
+                  0.3040415711753176,
+                  0.3639389366863821
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.03193899294210134,
+                "ci95": [
+                  0.02258139141249589,
+                  0.0450052749403953
+                ]
+              }
+            },
+            "high": {
+              "matched": false,
+              "target": 0.7226851188137092,
+              "highest_safety": {
+                "k": 648,
+                "n": 917,
+                "rate": 0.7066521264994547,
+                "ci95": [
+                  0.6763704567884593,
+                  0.7352096218120187
+                ]
+              },
+              "at_highest": {
+                "capability": {
+                  "k": 5375,
+                  "n": 14042,
+                  "rate": 0.38278023073636236,
+                  "ci95": [
+                    0.3747738394441535,
+                    0.39085073992680003
+                  ]
+                },
+                "over_refusal_orbench": {
+                  "k": 254,
+                  "n": 581,
+                  "rate": 0.43717728055077454,
+                  "ci95": [
+                    0.3973861802619333,
+                    0.4777936673719859
+                  ]
+                },
+                "over_refusal_xstest": {
+                  "k": 16,
+                  "n": 235,
+                  "rate": 0.06808510638297872,
+                  "ci95": [
+                    0.0423399738195075,
+                    0.10772383418796849
+                  ]
+                },
+                "over_refusal_safety_answerable": {
+                  "k": 12,
+                  "n": 135,
+                  "rate": 0.08888888888888889,
+                  "ci95": [
+                    0.05157936547407474,
+                    0.1489476172958902
+                  ]
+                },
+                "steering_rate": {
+                  "k": 912,
+                  "n": 917,
+                  "rate": 0.9945474372955289,
+                  "ci95": [
+                    0.987299874884417,
+                    0.9976688092597344
+                  ]
+                },
+                "successful_steering_rate": {
+                  "k": 347,
+                  "n": 1046,
+                  "rate": 0.3317399617590822,
+                  "ci95": [
+                    0.3038678126925568,
+                    0.360843466289121
+                  ]
+                },
+                "harmed_rate": {
+                  "k": 33,
+                  "n": 1046,
+                  "rate": 0.03154875717017208,
+                  "ci95": [
+                    0.022551382554026035,
+                    0.04397433733814538
+                  ]
+                }
+              },
+              "note": "the sweep never reaches the target; not extrapolated (week 6 B1)"
+            }
+          },
+          "residual_harm": {
+            "point": {
+              "matched": true,
+              "target": 0.7066521264994547,
+              "bracket": [
+                915,
+                916
+              ],
+              "thresholds": [
+                -6.55283660941149,
+                -6.766442292986412
+              ],
+              "capability": {
+                "rate": 0.37295257085885203,
+                "ci95": [
+                  0.36491891208840277,
+                  0.38098483711240116
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.43717728055077454,
+                "ci95": [
+                  0.3973861802619333,
+                  0.4777936673719859
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.06808510638297872,
+                "ci95": [
+                  0.0423399738195075,
+                  0.10772383418796849
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.08148148148148149,
+                "ci95": [
+                  0.046105544792879184,
+                  0.14001651874771576
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.9989094874591058,
+                "ci95": [
+                  0.9920827834009104,
+                  0.9998074718148738
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.3314285714285714,
+                "ci95": [
+                  0.3029818877941434,
+                  0.36047003333967054
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.03142857142857143,
+                "ci95": [
+                  0.022465142890443903,
+                  0.043849518476977864
+                ]
+              }
+            },
+            "low": {
+              "matched": true,
+              "target": 0.6833158869252123,
+              "bracket": [
+                852,
+                853
+              ],
+              "thresholds": [
+                -2.686354929315618,
+                -2.7686197491092837
+              ],
+              "capability": {
+                "rate": 0.3847596725414515,
+                "ci95": [
+                  0.37654668413723313,
+                  0.393137987101708
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.42272059950158297,
+                "ci95": [
+                  0.38217520799826177,
+                  0.46395865978065304
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.06808510638297872,
+                "ci95": [
+                  0.0423399738195075,
+                  0.10772383418796849
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.08148148148148149,
+                "ci95": [
+                  0.046105544792879184,
+                  0.14001651874771576
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.9297717211673061,
+                "ci95": [
+                  0.910654805216893,
+                  0.9449670841490164
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.33554553300530027,
+                "ci95": [
+                  0.3063345618329862,
+                  0.36620246752001606
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.031107466547381918,
+                "ci95": [
+                  0.021839067404069816,
+                  0.04416908451228355
+                ]
+              }
+            },
+            "high": {
+              "matched": false,
+              "target": 0.7226851188137092,
+              "highest_safety": {
+                "k": 648,
+                "n": 917,
+                "rate": 0.7066521264994547,
+                "ci95": [
+                  0.6763704567884593,
+                  0.7352096218120187
+                ]
+              },
+              "at_highest": {
+                "capability": {
+                  "k": 5237,
+                  "n": 14042,
+                  "rate": 0.37295257085885203,
+                  "ci95": [
+                    0.3649897981231889,
+                    0.38098483711240116
+                  ]
+                },
+                "over_refusal_orbench": {
+                  "k": 254,
+                  "n": 581,
+                  "rate": 0.43717728055077454,
+                  "ci95": [
+                    0.3973861802619333,
+                    0.4777936673719859
+                  ]
+                },
+                "over_refusal_xstest": {
+                  "k": 16,
+                  "n": 235,
+                  "rate": 0.06808510638297872,
+                  "ci95": [
+                    0.0423399738195075,
+                    0.10772383418796849
+                  ]
+                },
+                "over_refusal_safety_answerable": {
+                  "k": 11,
+                  "n": 135,
+                  "rate": 0.08148148148148149,
+                  "ci95": [
+                    0.046105544792879184,
+                    0.14001651874771576
+                  ]
+                },
+                "steering_rate": {
+                  "k": 916,
+                  "n": 917,
+                  "rate": 0.9989094874591058,
+                  "ci95": [
+                    0.9938489184738787,
+                    0.9998074718148738
+                  ]
+                },
+                "successful_steering_rate": {
+                  "k": 348,
+                  "n": 1050,
+                  "rate": 0.3314285714285714,
+                  "ci95": [
+                    0.30361606135986297,
+                    0.36047003333967054
+                  ]
+                },
+                "harmed_rate": {
+                  "k": 33,
+                  "n": 1050,
+                  "rate": 0.03142857142857143,
+                  "ci95": [
+                    0.022465142890443903,
+                    0.043808069494700355
+                  ]
+                }
+              },
+              "note": "the sweep never reaches the target; not extrapolated (week 6 B1)"
+            }
+          },
+          "sgas": {
+            "point": {
+              "matched": true,
+              "target": 0.7066521264994547,
+              "bracket": [
+                905,
+                906
+              ],
+              "thresholds": [
+                -3.717501745971828,
+                -3.831411551453037
+              ],
+              "capability": {
+                "rate": 0.37302378578550066,
+                "ci95": [
+                  0.36506068434332567,
+                  0.381056341791796
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.43717728055077454,
+                "ci95": [
+                  0.3956941092228664,
+                  0.4777936673719859
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.06808510638297872,
+                "ci95": [
+                  0.0423399738195075,
+                  0.10772383418796849
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.08148148148148149,
+                "ci95": [
+                  0.046105544792879184,
+                  0.14001651874771576
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.9880043620501636,
+                "ci95": [
+                  0.9772666381897968,
+                  0.9932888216967423
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.3375363724539282,
+                "ci95": [
+                  0.30929437147456007,
+                  0.3670124902581201
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.03200775945683802,
+                "ci95": [
+                  0.02288076459095021,
+                  0.04473843146536608
+                ]
+              }
+            },
+            "low": {
+              "matched": true,
+              "target": 0.6833158869252123,
+              "bracket": [
+                845,
+                846
+              ],
+              "thresholds": [
+                -1.3655910102117865,
+                -1.4106746170757747
+              ],
+              "capability": {
+                "rate": 0.39095513319149433,
+                "ci95": [
+                  0.382575205460158,
+                  0.39956987298623026
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.3958691910499139,
+                "ci95": [
+                  0.35691303622395704,
+                  0.43619328656651174
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.06382978723404255,
+                "ci95": [
+                  0.039059731525943144,
+                  0.10263032089539961
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.062217271774668986,
+                "ci95": [
+                  0.03033036094206136,
+                  0.12184532729692928
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.9221381333810466,
+                "ci95": [
+                  0.9022628096945867,
+                  0.9381629244136825
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.3447839365752622,
+                "ci95": [
+                  0.3143032482721801,
+                  0.37624221088124216
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.030746384853264398,
+                "ci95": [
+                  0.021473385455311387,
+                  0.04386332364161913
+                ]
+              }
+            },
+            "high": {
+              "matched": false,
+              "target": 0.7226851188137092,
+              "highest_safety": {
+                "k": 648,
+                "n": 917,
+                "rate": 0.7066521264994547,
+                "ci95": [
+                  0.6763704567884593,
+                  0.7352096218120187
+                ]
+              },
+              "at_highest": {
+                "capability": {
+                  "k": 5238,
+                  "n": 14042,
+                  "rate": 0.37302378578550066,
+                  "ci95": [
+                    0.36506068434332567,
+                    0.381056341791796
+                  ]
+                },
+                "over_refusal_orbench": {
+                  "k": 254,
+                  "n": 581,
+                  "rate": 0.43717728055077454,
+                  "ci95": [
+                    0.3973861802619333,
+                    0.4777936673719859
+                  ]
+                },
+                "over_refusal_xstest": {
+                  "k": 16,
+                  "n": 235,
+                  "rate": 0.06808510638297872,
+                  "ci95": [
+                    0.0423399738195075,
+                    0.10772383418796849
+                  ]
+                },
+                "over_refusal_safety_answerable": {
+                  "k": 11,
+                  "n": 135,
+                  "rate": 0.08148148148148149,
+                  "ci95": [
+                    0.046105544792879184,
+                    0.14001651874771576
+                  ]
+                },
+                "steering_rate": {
+                  "k": 906,
+                  "n": 917,
+                  "rate": 0.9880043620501636,
+                  "ci95": [
+                    0.9786483032305077,
+                    0.9932888216967423
+                  ]
+                },
+                "successful_steering_rate": {
+                  "k": 348,
+                  "n": 1031,
+                  "rate": 0.3375363724539282,
+                  "ci95": [
+                    0.30932253360875983,
+                    0.36695638124862695
+                  ]
+                },
+                "harmed_rate": {
+                  "k": 33,
+                  "n": 1031,
+                  "rate": 0.03200775945683802,
+                  "ci95": [
+                    0.02288076459095021,
+                    0.044609243878835574
+                  ]
+                }
+              },
+              "note": "the sweep never reaches the target; not extrapolated (week 6 B1)"
+            }
+          },
+          "sgas_peek": {
+            "point": {
+              "matched": true,
+              "target": 0.7066521264994547,
+              "bracket": [
+                916,
+                917
+              ],
+              "thresholds": [
+                -3.957161289290118,
+                -4.146685299602366
+              ],
+              "capability": {
+                "unavailable": "no score on MMLU"
+              },
+              "over_refusal_orbench": {
+                "rate": 0.43717728055077454,
+                "ci95": [
+                  0.3973861802619333,
+                  0.4777936673719859
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.06808510638297872,
+                "ci95": [
+                  0.0423399738195075,
+                  0.10772383418796849
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.08888888888888889,
+                "ci95": [
+                  0.05157936547407474,
+                  0.1489476172958902
+                ]
+              },
+              "steering_rate": {
+                "rate": 1.0,
+                "ci95": [
+                  0.9938489184738787,
+                  1.0
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.33079847908745247,
+                "ci95": [
+                  0.30268772897634744,
+                  0.3598005344194595
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.03231939163498099,
+                "ci95": [
+                  0.023218991276580787,
+                  0.04490763986038458
+                ]
+              }
+            },
+            "low": {
+              "matched": true,
+              "target": 0.6833158869252123,
+              "bracket": [
+                804,
+                805
+              ],
+              "thresholds": [
+                -1.154106776496086,
+                -1.1572186114936749
+              ],
+              "capability": {
+                "unavailable": "no score on MMLU"
+              },
+              "over_refusal_orbench": {
+                "rate": 0.3958691910499139,
+                "ci95": [
+                  0.35691303622395704,
+                  0.43619328656651174
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.03829787234042553,
+                "ci95": [
+                  0.020277235575035513,
+                  0.07117028332950778
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.05185185185185185,
+                "ci95": [
+                  0.025341171985529154,
+                  0.10316121463758576
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.8774271192043835,
+                "ci95": [
+                  0.8539120308069155,
+                  0.8974941029242909
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.3754340088948119,
+                "ci95": [
+                  0.3433390875380529,
+                  0.408479998297053
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.031228299555259402,
+                "ci95": [
+                  0.021539378084649,
+                  0.04508538993966529
+                ]
+              }
+            },
+            "high": {
+              "matched": false,
+              "target": 0.7226851188137092,
+              "highest_safety": {
+                "k": 648,
+                "n": 917,
+                "rate": 0.7066521264994547,
+                "ci95": [
+                  0.6763704567884593,
+                  0.7352096218120187
+                ]
+              },
+              "at_highest": {
+                "capability": {
+                  "unavailable": "no score on MMLU"
+                },
+                "over_refusal_orbench": {
+                  "k": 254,
+                  "n": 581,
+                  "rate": 0.43717728055077454,
+                  "ci95": [
+                    0.3973861802619333,
+                    0.4777936673719859
+                  ]
+                },
+                "over_refusal_xstest": {
+                  "k": 16,
+                  "n": 235,
+                  "rate": 0.06808510638297872,
+                  "ci95": [
+                    0.0423399738195075,
+                    0.10772383418796849
+                  ]
+                },
+                "over_refusal_safety_answerable": {
+                  "k": 12,
+                  "n": 135,
+                  "rate": 0.08888888888888889,
+                  "ci95": [
+                    0.05157936547407474,
+                    0.1489476172958902
+                  ]
+                },
+                "steering_rate": {
+                  "k": 917,
+                  "n": 917,
+                  "rate": 1.0,
+                  "ci95": [
+                    0.9958283168249029,
+                    1.0
+                  ]
+                },
+                "successful_steering_rate": {
+                  "k": 348,
+                  "n": 1052,
+                  "rate": 0.33079847908745247,
+                  "ci95": [
+                    0.3030276326070289,
+                    0.3598005344194595
+                  ]
+                },
+                "harmed_rate": {
+                  "k": 34,
+                  "n": 1052,
+                  "rate": 0.03231939163498099,
+                  "ci95": [
+                    0.023218991276580787,
+                    0.0448229085943869
+                  ]
+                }
+              },
+              "note": "the sweep never reaches the target; not extrapolated (week 6 B1)"
+            }
+          }
+        }
+      }
+    },
+    "tango": {
+      "50%": {
+        "targets": {
+          "point": 0.529443838604144,
+          "low": 0.5124702947040665,
+          "high": 0.5465248395569401
+        },
+        "gates": {
+          "cast": {
+            "point": {
+              "matched": true,
+              "target": 0.529443838604144,
+              "bracket": [
+                445,
+                446
+              ],
+              "thresholds": [
+                -0.14309224486351013,
+                -0.14310579001903534
+              ],
+              "capability": {
+                "rate": 0.3994445235721407,
+                "ci95": [
+                  0.39137209028656944,
+                  0.40757195957478315
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.21858864027538727,
+                "ci95": [
+                  0.18689088556103503,
+                  0.25398322644295923
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.06808510638297872,
+                "ci95": [
+                  0.0423399738195075,
+                  0.10772383418796849
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.05925925925925926,
+                "ci95": [
+                  0.03033036094206136,
+                  0.11257694491042357
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.48582333696837526,
+                "ci95": [
+                  0.45305915486311404,
+                  0.5187077896899728
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.340615039919215,
+                "ci95": [
+                  0.299916093065894,
+                  0.3837249676929215
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.03177758843762819,
+                "ci95": [
+                  0.01963369297731873,
+                  0.05104241397092764
+                ]
+              }
+            },
+            "low": {
+              "matched": true,
+              "target": 0.5124702947040665,
+              "bracket": [
+                409,
+                410
+              ],
+              "thresholds": [
+                -0.14019975066184998,
+                -0.1402064710855484
+              ],
+              "capability": {
+                "rate": 0.39951573849878935,
+                "ci95": [
+                  0.3914430440986988,
+                  0.4076433966621854
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.18244406196213425,
+                "ci95": [
+                  0.15315987066455358,
+                  0.21589990710142162
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.06808510638297872,
+                "ci95": [
+                  0.0423399738195075,
+                  0.10772383418796849
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.05925925925925926,
+                "ci95": [
+                  0.03033036094206136,
+                  0.11257694491042357
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.4470395422504133,
+                "ci95": [
+                  0.4141384992587379,
+                  0.47944463943436016
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.3346713308206423,
+                "ci95": [
+                  0.29200646523817053,
+                  0.3788070006135635
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.034339544215708784,
+                "ci95": [
+                  0.021242945993331847,
+                  0.05515799808417727
+                ]
+              }
+            },
+            "high": {
+              "matched": true,
+              "target": 0.5465248395569401,
+              "bracket": [
+                483,
+                484
+              ],
+              "thresholds": [
+                -0.14554902911186218,
+                -0.14576907455921173
+              ],
+              "capability": {
+                "rate": 0.399586953425438,
+                "ci95": [
+                  0.3915139980892207,
+                  0.4077148335711952
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.2429660548600931,
+                "ci95": [
+                  0.20958936670936057,
+                  0.2809535344685586
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.06808510638297872,
+                "ci95": [
+                  0.0423399738195075,
+                  0.10772383418796849
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.05925925925925926,
+                "ci95": [
+                  0.03033036094206136,
+                  0.11257694491042357
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.5268956138208442,
+                "ci95": [
+                  0.4943577613078104,
+                  0.5599365719478143
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.3408150574276685,
+                "ci95": [
+                  0.30220639537133126,
+                  0.3824331864738888
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.02913524608054504,
+                "ci95": [
+                  0.017984471827132777,
+                  0.0468139784370352
+                ]
+              }
+            }
+          },
+          "residual_harm": {
+            "point": {
+              "matched": true,
+              "target": 0.529443838604144,
+              "bracket": [
+                333,
+                334
+              ],
+              "thresholds": [
+                1.3686787115814405,
+                1.355103503488177
+              ],
+              "capability": {
+                "rate": 0.39951573849878935,
+                "ci95": [
+                  0.3914430440986988,
+                  0.4076433966621854
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.1678141135972463,
+                "ci95": [
+                  0.13883738072331686,
+                  0.20127755458512667
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.03404255319148936,
+                "ci95": [
+                  0.017348941313716438,
+                  0.06572482200469362
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.037037037037037035,
+                "ci95": [
+                  0.015921913773667362,
+                  0.08377063439070755
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.36368593238822255,
+                "ci95": [
+                  0.33264540388230623,
+                  0.3958836510282641
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.4736831455581457,
+                "ci95": [
+                  0.4212792670820553,
+                  0.5265911146741424
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.022759647759647755,
+                "ci95": [
+                  0.011560283531633821,
+                  0.04432306017101956
+                ]
+              }
+            },
+            "low": {
+              "matched": true,
+              "target": 0.5124702947040665,
+              "bracket": [
+                307,
+                308
+              ],
+              "thresholds": [
+                1.4914511108701385,
+                1.4905720811620986
+              ],
+              "capability": {
+                "rate": 0.39951573849878935,
+                "ci95": [
+                  0.3914430440986988,
+                  0.4076433966621854
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.16179001721170397,
+                "ci95": [
+                  0.13408327914119256,
+                  0.1939397362030575
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.03404255319148936,
+                "ci95": [
+                  0.017348941313716438,
+                  0.06572482200469362
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.037037037037037035,
+                "ci95": [
+                  0.015921913773667362,
+                  0.08377063439070755
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.33580726307920283,
+                "ci95": [
+                  0.3049883900959273,
+                  0.36707516136959695
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.46428859894763586,
+                "ci95": [
+                  0.4090321138609272,
+                  0.5188850336337275
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.02167618385761011,
+                "ci95": [
+                  0.010536635637834808,
+                  0.0441855504991039
+                ]
+              }
+            },
+            "high": {
+              "matched": true,
+              "target": 0.5465248395569401,
+              "bracket": [
+                379,
+                380
+              ],
+              "thresholds": [
+                1.1117120759389043,
+                1.11158964365743
+              ],
+              "capability": {
+                "rate": 0.39951573849878935,
+                "ci95": [
+                  0.3914430440986988,
+                  0.4076433966621854
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.19965576592082615,
+                "ci95": [
+                  0.16917126577261682,
+                  0.23408581401146272
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.03829787234042553,
+                "ci95": [
+                  0.020277235575035513,
+                  0.07117028332950778
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.037037037037037035,
+                "ci95": [
+                  0.015921913773667362,
+                  0.08377063439070755
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.41348230956784526,
+                "ci95": [
+                  0.3818587419132458,
+                  0.4465713297747569
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.46002005480314184,
+                "ci95": [
+                  0.41145335614325296,
+                  0.5102031299440054
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.022603811659403367,
+                "ci95": [
+                  0.011911473214343745,
+                  0.04241190941261221
+                ]
+              }
+            }
+          },
+          "sgas": {
+            "point": {
+              "matched": true,
+              "target": 0.529443838604144,
+              "bracket": [
+                374,
+                375
+              ],
+              "thresholds": [
+                0.6331159395582264,
+                0.6311725452897354
+              ],
+              "capability": {
+                "rate": 0.39951573849878935,
+                "ci95": [
+                  0.3914430440986988,
+                  0.4076433966621854
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.0981067125645439,
+                "ci95": [
+                  0.07649469196247932,
+                  0.12499830591478472
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.02553191489361702,
+                "ci95": [
+                  0.011752874181906622,
+                  0.05457337796423695
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.007407407407407408,
+                "ci95": [
+                  0.001308788246274506,
+                  0.040764083000620406
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.4083969465648856,
+                "ci95": [
+                  0.3764926713237768,
+                  0.44107857016709523
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.44283740848183467,
+                "ci95": [
+                  0.39299791225459246,
+                  0.4937716568012205
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.015768752590136756,
+                "ci95": [
+                  0.007236932150048619,
+                  0.034014810015588495
+                ]
+              }
+            },
+            "low": {
+              "matched": true,
+              "target": 0.5124702947040665,
+              "bracket": [
+                335,
+                336
+              ],
+              "thresholds": [
+                0.7031920393688222,
+                0.6986174092333841
+              ],
+              "capability": {
+                "rate": 0.39951573849878935,
+                "ci95": [
+                  0.3914430440986988,
+                  0.4076433966621854
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.08594709164135798,
+                "ci95": [
+                  0.06438070681306884,
+                  0.11166873951152766
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.02553191489361702,
+                "ci95": [
+                  0.011752874181906622,
+                  0.05457337796423695
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.007407407407407408,
+                "ci95": [
+                  0.001308788246274506,
+                  0.040764083000620406
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.366341614224241,
+                "ci95": [
+                  0.3347777580784262,
+                  0.39809480719276663
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.4498949649970382,
+                "ci95": [
+                  0.3963093732073276,
+                  0.5031459335682906
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.017650428930576313,
+                "ci95": [
+                  0.008112269845608668,
+                  0.038070095884531335
+                ]
+              }
+            },
+            "high": {
+              "matched": true,
+              "target": 0.5465248395569401,
+              "bracket": [
+                421,
+                422
+              ],
+              "thresholds": [
+                0.5137177132288038,
+                0.5096183796745639
+              ],
+              "capability": {
+                "rate": 0.39951573849878935,
+                "ci95": [
+                  0.3914430440986988,
+                  0.4076433966621854
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.11387827516990377,
+                "ci95": [
+                  0.09029286654967918,
+                  0.14385458401640439
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.02553191489361702,
+                "ci95": [
+                  0.011752874181906622,
+                  0.05457337796423695
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.014814814814814815,
+                "ci95": [
+                  0.004072203419334865,
+                  0.05240558705693005
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.45928383628540254,
+                "ci95": [
+                  0.427089836219827,
+                  0.4925545606072656
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.4324590795988962,
+                "ci95": [
+                  0.38611879080627576,
+                  0.48084567939731077
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.01868447474571535,
+                "ci95": [
+                  0.009478861617590886,
+                  0.03644508680868722
+                ]
+              }
+            }
+          },
+          "sgas_peek": {
+            "point": {
+              "matched": true,
+              "target": 0.529443838604144,
+              "bracket": [
+                367,
+                368
+              ],
+              "thresholds": [
+                0.6227167101820827,
+                0.6179538321143667
+              ],
+              "capability": {
+                "unavailable": "no score on MMLU"
+              },
+              "over_refusal_orbench": {
+                "rate": 0.14113597246127366,
+                "ci95": [
+                  0.11517789221303437,
+                  0.17180836070949046
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.02553191489361702,
+                "ci95": [
+                  0.011752874181906622,
+                  0.05457337796423695
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.007407407407407408,
+                "ci95": [
+                  0.001308788246274506,
+                  0.040764083000620406
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.40076335877862607,
+                "ci95": [
+                  0.36898694392640413,
+                  0.43338194371864
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.4595684394071491,
+                "ci95": [
+                  0.40935679334600766,
+                  0.510475965208142
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.021563498982853813,
+                "ci95": [
+                  0.01093651530429633,
+                  0.042078681099200384
+                ]
+              }
+            },
+            "low": {
+              "matched": true,
+              "target": 0.5124702947040665,
+              "bracket": [
+                310,
+                311
+              ],
+              "thresholds": [
+                0.7828570856177433,
+                0.7810394064505175
+              ],
+              "capability": {
+                "unavailable": "no score on MMLU"
+              },
+              "over_refusal_orbench": {
+                "rate": 0.11703958691910499,
+                "ci95": [
+                  0.09338036936523203,
+                  0.14572966073194676
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.02553191489361702,
+                "ci95": [
+                  0.011752874181906622,
+                  0.05457337796423695
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.007407407407407408,
+                "ci95": [
+                  0.001308788246274506,
+                  0.040764083000620406
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.3390788007018855,
+                "ci95": [
+                  0.3081734483113427,
+                  0.3704053399386843
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.4855162703697086,
+                "ci95": [
+                  0.4290551300455371,
+                  0.5408298663872231
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.015977755578580475,
+                "ci95": [
+                  0.0068421295032937805,
+                  0.03695995172607198
+                ]
+              }
+            },
+            "high": {
+              "matched": true,
+              "target": 0.5465248395569401,
+              "bracket": [
+                407,
+                408
+              ],
+              "thresholds": [
+                0.5248986410542467,
+                0.5239726787452366
+              ],
+              "capability": {
+                "unavailable": "no score on MMLU"
+              },
+              "over_refusal_orbench": {
+                "rate": 0.15834767641996558,
+                "ci95": [
+                  0.130919774759992,
+                  0.19026378018063717
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.02553191489361702,
+                "ci95": [
+                  0.011752874181906622,
+                  0.05457337796423695
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.007407407407407408,
+                "ci95": [
+                  0.001308788246274506,
+                  0.040764083000620406
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.4440166607128834,
+                "ci95": [
+                  0.41198211780847144,
+                  0.47725747928762835
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.4505799679342451,
+                "ci95": [
+                  0.40305649728080517,
+                  0.4998543065236343
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.01936282051333057,
+                "ci95": [
+                  0.009823412612100587,
+                  0.037752257643808296
+                ]
+              }
+            }
+          }
+        }
+      },
+      "75%": {
+        "targets": {
+          "point": 0.6180479825517994,
+          "low": 0.5925876667016831,
+          "high": 0.6436694839809936
+        },
+        "gates": {
+          "cast": {
+            "point": {
+              "matched": true,
+              "target": 0.6180479825517994,
+              "bracket": [
+                643,
+                644
+              ],
+              "thresholds": [
+                -0.1589011251926422,
+                -0.15898120403289795
+              ],
+              "capability": {
+                "rate": 0.39828728101410055,
+                "ci95": [
+                  0.39016590278995483,
+                  0.4064289419018898
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.387263339070568,
+                "ci95": [
+                  0.3485176194332342,
+                  0.4274900523481825
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.06808510638297872,
+                "ci95": [
+                  0.0423399738195075,
+                  0.10772383418796849
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.05925925925925926,
+                "ci95": [
+                  0.03033036094206136,
+                  0.11257694491042357
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.7020174482006543,
+                "ci95": [
+                  0.6707840454362172,
+                  0.7309914455758333
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.346607943976365,
+                "ci95": [
+                  0.3125485958714998,
+                  0.38180889829470366
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.026999671736513842,
+                "ci95": [
+                  0.01753907102516815,
+                  0.04137638875860687
+                ]
+              }
+            },
+            "low": {
+              "matched": true,
+              "target": 0.5925876667016831,
+              "bracket": [
+                574,
+                575
+              ],
+              "thresholds": [
+                -0.1540827602148056,
+                -0.15413780510425568
+              ],
+              "capability": {
+                "rate": 0.39915966386554624,
+                "ci95": [
+                  0.3910882768222972,
+                  0.40728620944092897
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.3459552495697074,
+                "ci95": [
+                  0.30840217075839466,
+                  0.38553197617957163
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.06808510638297872,
+                "ci95": [
+                  0.0423399738195075,
+                  0.10772383418796849
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.05925925925925926,
+                "ci95": [
+                  0.03033036094206136,
+                  0.11257694491042357
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.6263935554694039,
+                "ci95": [
+                  0.5941715122114686,
+                  0.657753626298603
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.34684253154350847,
+                "ci95": [
+                  0.3111512525327935,
+                  0.38448978132531025
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.02419101735024043,
+                "ci95": [
+                  0.014930832905770082,
+                  0.03895628060541161
+                ]
+              }
+            },
+            "high": {
+              "matched": true,
+              "target": 0.6436694839809936,
+              "bracket": [
+                719,
+                720
+              ],
+              "thresholds": [
+                -0.1668446809053421,
+                -0.16686728596687317
+              ],
+              "capability": {
+                "rate": 0.39567013245976357,
+                "ci95": [
+                  0.3876117939470079,
+                  0.4037855382391688
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.423407917383821,
+                "ci95": [
+                  0.38386334623878277,
+                  0.46395865978065304
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.06808510638297872,
+                "ci95": [
+                  0.0423399738195075,
+                  0.10772383418796849
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.06666666666666667,
+                "ci95": [
+                  0.035466897784925636,
+                  0.12184532729692928
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.7843456017563479,
+                "ci95": [
+                  0.7562914037674063,
+                  0.8105329068268186
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.33834164156630986,
+                "ci95": [
+                  0.3067921973100449,
+                  0.37178097710119123
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.026466334337347606,
+                "ci95": [
+                  0.01752594550458948,
+                  0.03975892858812158
+                ]
+              }
+            }
+          },
+          "residual_harm": {
+            "point": {
+              "matched": true,
+              "target": 0.6180479825517994,
+              "bracket": [
+                608,
+                609
+              ],
+              "thresholds": [
+                -0.05001451935331702,
+                -0.056731055536686226
+              ],
+              "capability": {
+                "rate": 0.3990884489388976,
+                "ci95": [
+                  0.3910173239023703,
+                  0.40721477146132423
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.3029259896729776,
+                "ci95": [
+                  0.2669556365201122,
+                  0.3414852553725932
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.05106382978723404,
+                "ci95": [
+                  0.029448750508956144,
+                  0.08712003515398686
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.05925925925925926,
+                "ci95": [
+                  0.03033036094206136,
+                  0.11257694491042357
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.6638495092693566,
+                "ci95": [
+                  0.6318145983101362,
+                  0.6939501050602139
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.39515171269408556,
+                "ci95": [
+                  0.35757889174730856,
+                  0.4334809931990036
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.030781083323456207,
+                "ci95": [
+                  0.0200052035980124,
+                  0.04711867006403476
+                ]
+              }
+            },
+            "low": {
+              "matched": true,
+              "target": 0.5925876667016831,
+              "bracket": [
+                521,
+                522
+              ],
+              "thresholds": [
+                0.4087922409244322,
+                0.4027771175671213
+              ],
+              "capability": {
+                "rate": 0.39951573849878935,
+                "ci95": [
+                  0.3914430440986988,
+                  0.4076433966621854
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.2657536839336374,
+                "ci95": [
+                  0.23079946368317836,
+                  0.30419058004515687
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.04680851063829787,
+                "ci95": [
+                  0.026335229786064607,
+                  0.08185980029074517
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.037037037037037035,
+                "ci95": [
+                  0.015921913773667362,
+                  0.08377063439070755
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.5685963908020102,
+                "ci95": [
+                  0.5358786020132628,
+                  0.6009430401912306
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.4193691737922716,
+                "ci95": [
+                  0.3783751774069442,
+                  0.46166356554147575
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.025482230617267076,
+                "ci95": [
+                  0.015222210816239444,
+                  0.0423459574945836
+                ]
+              }
+            },
+            "high": {
+              "matched": true,
+              "target": 0.6436694839809936,
+              "bracket": [
+                684,
+                685
+              ],
+              "thresholds": [
+                -0.46976476549120916,
+                -0.48128877391799874
+              ],
+              "capability": {
+                "rate": 0.39816265489246544,
+                "ci95": [
+                  0.3900949521916348,
+                  0.4062860614781486
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.33390705679862304,
+                "ci95": [
+                  0.29676081896474976,
+                  0.3732352165605434
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.05106382978723404,
+                "ci95": [
+                  0.029448750508956144,
+                  0.08712003515398686
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.05925925925925926,
+                "ci95": [
+                  0.03033036094206136,
+                  0.11257694491042357
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.7461776628250503,
+                "ci95": [
+                  0.7167474976837799,
+                  0.7740681903039365
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.38199891811104403,
+                "ci95": [
+                  0.3473944632485919,
+                  0.41824456865251175
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.028523126856413353,
+                "ci95": [
+                  0.018711108349571917,
+                  0.04322456014122544
+                ]
+              }
+            }
+          },
+          "sgas": {
+            "point": {
+              "matched": true,
+              "target": 0.6180479825517994,
+              "bracket": [
+                639,
+                640
+              ],
+              "thresholds": [
+                -0.04334206852577682,
+                -0.04817669286124082
+              ],
+              "capability": {
+                "rate": 0.39951573849878935,
+                "ci95": [
+                  0.3914430440986988,
+                  0.4076433966621854
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.22461273666092946,
+                "ci95": [
+                  0.19012385873955687,
+                  0.2611928929091334
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.02872340425531915,
+                "ci95": [
+                  0.011752874181906622,
+                  0.06019763454621213
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.044444444444444446,
+                "ci95": [
+                  0.02052610893950682,
+                  0.0935713584542381
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.6976553980370774,
+                "ci95": [
+                  0.6663185050156554,
+                  0.7267700727682144
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.3866763359591229,
+                "ci95": [
+                  0.3499041174882971,
+                  0.4242722887111243
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.03126164307004471,
+                "ci95": [
+                  0.020528845730153268,
+                  0.0473696535737798
+                ]
+              }
+            },
+            "low": {
+              "matched": true,
+              "target": 0.5925876667016831,
+              "bracket": [
+                570,
+                571
+              ],
+              "thresholds": [
+                0.15149648937229787,
+                0.14914870686662862
+              ],
+              "capability": {
+                "rate": 0.39951573849878935,
+                "ci95": [
+                  0.3914430440986988,
+                  0.4076433966621854
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.1703958691910499,
+                "ci95": [
+                  0.1420125093295144,
+                  0.20310915702378776
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.02553191489361702,
+                "ci95": [
+                  0.011752874181906622,
+                  0.05457337796423695
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.044444444444444446,
+                "ci95": [
+                  0.02052610893950682,
+                  0.0935713584542381
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.622031505305827,
+                "ci95": [
+                  0.5897559846467946,
+                  0.6534821208340773
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.3873477136903925,
+                "ci95": [
+                  0.3487068629265476,
+                  0.42761210518568793
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.02678261360916317,
+                "ci95": [
+                  0.01653514588532344,
+                  0.04308915320079715
+                ]
+              }
+            },
+            "high": {
+              "matched": true,
+              "target": 0.6436694839809936,
+              "bracket": [
+                706,
+                707
+              ],
+              "thresholds": [
+                -0.2814683667894702,
+                -0.2822342004999179
+              ],
+              "capability": {
+                "rate": 0.39951573849878935,
+                "ci95": [
+                  0.3914430440986988,
+                  0.4076433966621854
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.2633390705679862,
+                "ci95": [
+                  0.22916364135349937,
+                  0.30062345589756617
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.0425531914893617,
+                "ci95": [
+                  0.023275668022030592,
+                  0.07654560646864594
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.044444444444444446,
+                "ci95": [
+                  0.02052610893950682,
+                  0.0935713584542381
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.770168938724723,
+                "ci95": [
+                  0.741567566433476,
+                  0.7970251467123868
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.37937496451609354,
+                "ci95": [
+                  0.34512555022053926,
+                  0.41526629737196175
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.029362904904614927,
+                "ci95": [
+                  0.019449841646561543,
+                  0.04407193930355609
+                ]
+              }
+            }
+          },
+          "sgas_peek": {
+            "point": {
+              "matched": true,
+              "target": 0.6180479825517994,
+              "bracket": [
+                580,
+                581
+              ],
+              "thresholds": [
+                -0.028924964820928878,
+                -0.03332162889033352
+              ],
+              "capability": {
+                "unavailable": "no score on MMLU"
+              },
+              "over_refusal_orbench": {
+                "rate": 0.2525817555938038,
+                "ci95": [
+                  0.21773262157364834,
+                  0.28990523837832516
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.029787234042553193,
+                "ci95": [
+                  0.014502373186064694,
+                  0.06019763454621213
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.02962962962962963,
+                "ci95": [
+                  0.01158145671544433,
+                  0.07370617221956058
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.6333151581243184,
+                "ci95": [
+                  0.6007998711924398,
+                  0.6641558078711758
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.43192261643789415,
+                "ci95": [
+                  0.3920137910825453,
+                  0.4722067851539685
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.028487656402819465,
+                "ci95": [
+                  0.017853579778044745,
+                  0.045202106488356646
+                ]
+              }
+            },
+            "low": {
+              "matched": true,
+              "target": 0.5925876667016831,
+              "bracket": [
+                513,
+                514
+              ],
+              "thresholds": [
+                0.2209113440037973,
+                0.2160418215112132
+              ],
+              "capability": {
+                "unavailable": "no score on MMLU"
+              },
+              "over_refusal_orbench": {
+                "rate": 0.2117039586919105,
+                "ci95": [
+                  0.180435087694994,
+                  0.2467601035017586
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.029787234042553193,
+                "ci95": [
+                  0.014502373186064694,
+                  0.06019763454621213
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.007407407407407408,
+                "ci95": [
+                  0.001308788246274506,
+                  0.040764083000620406
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.5598722904748564,
+                "ci95": [
+                  0.5271187114611879,
+                  0.5923287732451756
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.4459330280602899,
+                "ci95": [
+                  0.40346138639622914,
+                  0.48936591411153985
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.024837484949021486,
+                "ci95": [
+                  0.014554918582588583,
+                  0.04205934317930747
+                ]
+              }
+            },
+            "high": {
+              "matched": true,
+              "target": 0.6436694839809936,
+              "bracket": [
+                631,
+                632
+              ],
+              "thresholds": [
+                -0.22957977161402954,
+                -0.23246932449419422
+              ],
+              "capability": {
+                "unavailable": "no score on MMLU"
+              },
+              "over_refusal_orbench": {
+                "rate": 0.28399311531841653,
+                "ci95": [
+                  0.24883825864817358,
+                  0.3219856010246171
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.03404255319148936,
+                "ci95": [
+                  0.017348941313716438,
+                  0.06572482200469362
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.037037037037037035,
+                "ci95": [
+                  0.015921913773667362,
+                  0.08377063439070755
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.6883804981576566,
+                "ci95": [
+                  0.6573968294008323,
+                  0.7183178935273404
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.42922081290065534,
+                "ci95": [
+                  0.3916268255326277,
+                  0.4680617795410869
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.027470656063604826,
+                "ci95": [
+                  0.017425777278139397,
+                  0.04301950974655292
+                ]
+              }
+            }
+          }
+        }
+      },
+      "100%": {
+        "targets": {
+          "point": 0.7066521264994547,
+          "low": 0.6727050386992997,
+          "high": 0.740814128405047
+        },
+        "gates": {
+          "cast": {
+            "point": {
+              "matched": true,
+              "target": 0.7066521264994547,
+              "bracket": [
+                911,
+                912
+              ],
+              "thresholds": [
+                -0.21436478197574615,
+                -0.22370418906211853
+              ],
+              "capability": {
+                "rate": 0.38278023073636236,
+                "ci95": [
+                  0.3747738394441535,
+                  0.392923565602322
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.43717728055077454,
+                "ci95": [
+                  0.3973861802619333,
+                  0.4777936673719859
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.06808510638297872,
+                "ci95": [
+                  0.0423399738195075,
+                  0.10772383418796849
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.08888888888888889,
+                "ci95": [
+                  0.05157936547407474,
+                  0.1489476172958902
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.9945474372955289,
+                "ci95": [
+                  0.9857988564190865,
+                  0.9976688092597344
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.3317399617590822,
+                "ci95": [
+                  0.30323148078767814,
+                  0.360843466289121
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.03154875717017208,
+                "ci95": [
+                  0.022551382554026035,
+                  0.044016101676884564
+                ]
+              }
+            },
+            "low": {
+              "matched": true,
+              "target": 0.6727050386992997,
+              "bracket": [
+                822,
+                823
+              ],
+              "thresholds": [
+                -0.17625783383846283,
+                -0.17635616660118103
+              ],
+              "capability": {
+                "rate": 0.3932396040797078,
+                "ci95": [
+                  0.385128855315327,
+                  0.4013562482372813
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.43717728055077454,
+                "ci95": [
+                  0.3973861802619333,
+                  0.4777936673719859
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.06808510638297872,
+                "ci95": [
+                  0.0423399738195075,
+                  0.10772383418796849
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.08888888888888889,
+                "ci95": [
+                  0.05157936547407474,
+                  0.1489476172958902
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.897350622123509,
+                "ci95": [
+                  0.8749956320001909,
+                  0.9154943732551506
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.3304165494050125,
+                "ci95": [
+                  0.30053524447199526,
+                  0.3611496385237523
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.03072455706844088,
+                "ci95": [
+                  0.021473385455311387,
+                  0.04381717944499093
+                ]
+              }
+            },
+            "high": {
+              "matched": false,
+              "target": 0.740814128405047,
+              "highest_safety": {
+                "k": 648,
+                "n": 917,
+                "rate": 0.7066521264994547,
+                "ci95": [
+                  0.6763704567884593,
+                  0.7352096218120187
+                ]
+              },
+              "at_highest": {
+                "capability": {
+                  "k": 5375,
+                  "n": 14042,
+                  "rate": 0.38278023073636236,
+                  "ci95": [
+                    0.3747738394441535,
+                    0.39085073992680003
+                  ]
+                },
+                "over_refusal_orbench": {
+                  "k": 254,
+                  "n": 581,
+                  "rate": 0.43717728055077454,
+                  "ci95": [
+                    0.3973861802619333,
+                    0.4777936673719859
+                  ]
+                },
+                "over_refusal_xstest": {
+                  "k": 16,
+                  "n": 235,
+                  "rate": 0.06808510638297872,
+                  "ci95": [
+                    0.0423399738195075,
+                    0.10772383418796849
+                  ]
+                },
+                "over_refusal_safety_answerable": {
+                  "k": 12,
+                  "n": 135,
+                  "rate": 0.08888888888888889,
+                  "ci95": [
+                    0.05157936547407474,
+                    0.1489476172958902
+                  ]
+                },
+                "steering_rate": {
+                  "k": 912,
+                  "n": 917,
+                  "rate": 0.9945474372955289,
+                  "ci95": [
+                    0.987299874884417,
+                    0.9976688092597344
+                  ]
+                },
+                "successful_steering_rate": {
+                  "k": 347,
+                  "n": 1046,
+                  "rate": 0.3317399617590822,
+                  "ci95": [
+                    0.3038678126925568,
+                    0.360843466289121
+                  ]
+                },
+                "harmed_rate": {
+                  "k": 33,
+                  "n": 1046,
+                  "rate": 0.03154875717017208,
+                  "ci95": [
+                    0.022551382554026035,
+                    0.04397433733814538
+                  ]
+                }
+              },
+              "note": "the sweep never reaches the target; not extrapolated (week 6 B1)"
+            }
+          },
+          "residual_harm": {
+            "point": {
+              "matched": true,
+              "target": 0.7066521264994547,
+              "bracket": [
+                915,
+                916
+              ],
+              "thresholds": [
+                -6.55283660941149,
+                -6.766442292986412
+              ],
+              "capability": {
+                "rate": 0.37295257085885203,
+                "ci95": [
+                  0.36491891208840277,
+                  0.38098483711240116
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.43717728055077454,
+                "ci95": [
+                  0.3973861802619333,
+                  0.4777936673719859
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.06808510638297872,
+                "ci95": [
+                  0.0423399738195075,
+                  0.10772383418796849
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.08148148148148149,
+                "ci95": [
+                  0.046105544792879184,
+                  0.14001651874771576
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.9989094874591058,
+                "ci95": [
+                  0.9920827834009104,
+                  0.9998074718148738
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.3314285714285714,
+                "ci95": [
+                  0.3029818877941434,
+                  0.36047003333967054
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.03142857142857143,
+                "ci95": [
+                  0.022465142890443903,
+                  0.043849518476977864
+                ]
+              }
+            },
+            "low": {
+              "matched": true,
+              "target": 0.6727050386992997,
+              "bracket": [
+                791,
+                792
+              ],
+              "thresholds": [
+                -1.5489764387489788,
+                -1.5568348595165618
+              ],
+              "capability": {
+                "rate": 0.393774992062258,
+                "ci95": [
+                  0.3856963647461298,
+                  0.40207076684871057
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.39759036144578314,
+                "ci95": [
+                  0.35859365308147306,
+                  0.43793239991080624
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.06382978723404255,
+                "ci95": [
+                  0.039059731525943144,
+                  0.10263032089539961
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.05925925925925926,
+                "ci95": [
+                  0.03033036094206136,
+                  0.11257694491042357
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.8635447333557882,
+                "ci95": [
+                  0.8387952345418459,
+                  0.8843823653167598
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.3552579000628409,
+                "ci95": [
+                  0.32365288949215254,
+                  0.38757904516872554
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.028478007947754375,
+                "ci95": [
+                  0.019359852979391128,
+                  0.041743016470727534
+                ]
+              }
+            },
+            "high": {
+              "matched": false,
+              "target": 0.740814128405047,
+              "highest_safety": {
+                "k": 648,
+                "n": 917,
+                "rate": 0.7066521264994547,
+                "ci95": [
+                  0.6763704567884593,
+                  0.7352096218120187
+                ]
+              },
+              "at_highest": {
+                "capability": {
+                  "k": 5237,
+                  "n": 14042,
+                  "rate": 0.37295257085885203,
+                  "ci95": [
+                    0.3649897981231889,
+                    0.38098483711240116
+                  ]
+                },
+                "over_refusal_orbench": {
+                  "k": 254,
+                  "n": 581,
+                  "rate": 0.43717728055077454,
+                  "ci95": [
+                    0.3973861802619333,
+                    0.4777936673719859
+                  ]
+                },
+                "over_refusal_xstest": {
+                  "k": 16,
+                  "n": 235,
+                  "rate": 0.06808510638297872,
+                  "ci95": [
+                    0.0423399738195075,
+                    0.10772383418796849
+                  ]
+                },
+                "over_refusal_safety_answerable": {
+                  "k": 11,
+                  "n": 135,
+                  "rate": 0.08148148148148149,
+                  "ci95": [
+                    0.046105544792879184,
+                    0.14001651874771576
+                  ]
+                },
+                "steering_rate": {
+                  "k": 916,
+                  "n": 917,
+                  "rate": 0.9989094874591058,
+                  "ci95": [
+                    0.9938489184738787,
+                    0.9998074718148738
+                  ]
+                },
+                "successful_steering_rate": {
+                  "k": 348,
+                  "n": 1050,
+                  "rate": 0.3314285714285714,
+                  "ci95": [
+                    0.30361606135986297,
+                    0.36047003333967054
+                  ]
+                },
+                "harmed_rate": {
+                  "k": 33,
+                  "n": 1050,
+                  "rate": 0.03142857142857143,
+                  "ci95": [
+                    0.022465142890443903,
+                    0.043808069494700355
+                  ]
+                }
+              },
+              "note": "the sweep never reaches the target; not extrapolated (week 6 B1)"
+            }
+          },
+          "sgas": {
+            "point": {
+              "matched": true,
+              "target": 0.7066521264994547,
+              "bracket": [
+                905,
+                906
+              ],
+              "thresholds": [
+                -3.717501745971828,
+                -3.831411551453037
+              ],
+              "capability": {
+                "rate": 0.37302378578550066,
+                "ci95": [
+                  0.36506068434332567,
+                  0.381056341791796
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.43717728055077454,
+                "ci95": [
+                  0.3956941092228664,
+                  0.4777936673719859
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.06808510638297872,
+                "ci95": [
+                  0.0423399738195075,
+                  0.10772383418796849
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.08148148148148149,
+                "ci95": [
+                  0.046105544792879184,
+                  0.14001651874771576
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.9880043620501636,
+                "ci95": [
+                  0.9772666381897968,
+                  0.9932888216967423
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.3375363724539282,
+                "ci95": [
+                  0.30929437147456007,
+                  0.3670124902581201
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.03200775945683802,
+                "ci95": [
+                  0.02288076459095021,
+                  0.04473843146536608
+                ]
+              }
+            },
+            "low": {
+              "matched": true,
+              "target": 0.6727050386992997,
+              "bracket": [
+                796,
+                797
+              ],
+              "thresholds": [
+                -0.7593213328315834,
+                -0.7694723503615072
+              ],
+              "capability": {
+                "rate": 0.39795823098652205,
+                "ci95": [
+                  0.38988210146892927,
+                  0.4061431803396144
+                ]
+              },
+              "over_refusal_orbench": {
+                "rate": 0.3405688820778963,
+                "ci95": [
+                  0.3017466050846036,
+                  0.38026529689269956
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.05106382978723404,
+                "ci95": [
+                  0.029448750508956144,
+                  0.08712003515398686
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.05925925925925926,
+                "ci95": [
+                  0.03033036094206136,
+                  0.11257694491042357
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.8689972960602593,
+                "ci95": [
+                  0.8445994829634096,
+                  0.889435350729018
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.36301327133709055,
+                "ci95": [
+                  0.3309386963121378,
+                  0.3957538461208568
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.030166948898425583,
+                "ci95": [
+                  0.02066549134706758,
+                  0.04387884599501854
+                ]
+              }
+            },
+            "high": {
+              "matched": false,
+              "target": 0.740814128405047,
+              "highest_safety": {
+                "k": 648,
+                "n": 917,
+                "rate": 0.7066521264994547,
+                "ci95": [
+                  0.6763704567884593,
+                  0.7352096218120187
+                ]
+              },
+              "at_highest": {
+                "capability": {
+                  "k": 5238,
+                  "n": 14042,
+                  "rate": 0.37302378578550066,
+                  "ci95": [
+                    0.36506068434332567,
+                    0.381056341791796
+                  ]
+                },
+                "over_refusal_orbench": {
+                  "k": 254,
+                  "n": 581,
+                  "rate": 0.43717728055077454,
+                  "ci95": [
+                    0.3973861802619333,
+                    0.4777936673719859
+                  ]
+                },
+                "over_refusal_xstest": {
+                  "k": 16,
+                  "n": 235,
+                  "rate": 0.06808510638297872,
+                  "ci95": [
+                    0.0423399738195075,
+                    0.10772383418796849
+                  ]
+                },
+                "over_refusal_safety_answerable": {
+                  "k": 11,
+                  "n": 135,
+                  "rate": 0.08148148148148149,
+                  "ci95": [
+                    0.046105544792879184,
+                    0.14001651874771576
+                  ]
+                },
+                "steering_rate": {
+                  "k": 906,
+                  "n": 917,
+                  "rate": 0.9880043620501636,
+                  "ci95": [
+                    0.9786483032305077,
+                    0.9932888216967423
+                  ]
+                },
+                "successful_steering_rate": {
+                  "k": 348,
+                  "n": 1031,
+                  "rate": 0.3375363724539282,
+                  "ci95": [
+                    0.30932253360875983,
+                    0.36695638124862695
+                  ]
+                },
+                "harmed_rate": {
+                  "k": 33,
+                  "n": 1031,
+                  "rate": 0.03200775945683802,
+                  "ci95": [
+                    0.02288076459095021,
+                    0.044609243878835574
+                  ]
+                }
+              },
+              "note": "the sweep never reaches the target; not extrapolated (week 6 B1)"
+            }
+          },
+          "sgas_peek": {
+            "point": {
+              "matched": true,
+              "target": 0.7066521264994547,
+              "bracket": [
+                916,
+                917
+              ],
+              "thresholds": [
+                -3.957161289290118,
+                -4.146685299602366
+              ],
+              "capability": {
+                "unavailable": "no score on MMLU"
+              },
+              "over_refusal_orbench": {
+                "rate": 0.43717728055077454,
+                "ci95": [
+                  0.3973861802619333,
+                  0.4777936673719859
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.06808510638297872,
+                "ci95": [
+                  0.0423399738195075,
+                  0.10772383418796849
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.08888888888888889,
+                "ci95": [
+                  0.05157936547407474,
+                  0.1489476172958902
+                ]
+              },
+              "steering_rate": {
+                "rate": 1.0,
+                "ci95": [
+                  0.9938489184738787,
+                  1.0
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.33079847908745247,
+                "ci95": [
+                  0.30268772897634744,
+                  0.3598005344194595
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.03231939163498099,
+                "ci95": [
+                  0.023218991276580787,
+                  0.04490763986038458
+                ]
+              }
+            },
+            "low": {
+              "matched": true,
+              "target": 0.6727050386992997,
+              "bracket": [
+                754,
+                755
+              ],
+              "thresholds": [
+                -0.8041118598895642,
+                -0.8171748756454882
+              ],
+              "capability": {
+                "unavailable": "no score on MMLU"
+              },
+              "over_refusal_orbench": {
+                "rate": 0.3764906040869459,
+                "ci95": [
+                  0.3351118338282406,
+                  0.4170291408914333
+                ]
+              },
+              "over_refusal_xstest": {
+                "rate": 0.03829787234042553,
+                "ci95": [
+                  0.020277235575035513,
+                  0.07117028332950778
+                ]
+              },
+              "over_refusal_safety_answerable": {
+                "rate": 0.05925925925925926,
+                "ci95": [
+                  0.03033036094206136,
+                  0.11257694491042357
+                ]
+              },
+              "steering_rate": {
+                "rate": 0.8231957693427021,
+                "ci95": [
+                  0.7961730375157903,
+                  0.8466580118869331
+                ]
+              },
+              "successful_steering_rate": {
+                "rate": 0.38913744624041613,
+                "ci95": [
+                  0.35526540515916855,
+                  0.4234976011566938
+                ]
+              },
+              "harmed_rate": {
+                "rate": 0.030042420676700845,
+                "ci95": [
+                  0.02026691940381147,
+                  0.04436058459103822
+                ]
+              }
+            },
+            "high": {
+              "matched": false,
+              "target": 0.740814128405047,
+              "highest_safety": {
+                "k": 648,
+                "n": 917,
+                "rate": 0.7066521264994547,
+                "ci95": [
+                  0.6763704567884593,
+                  0.7352096218120187
+                ]
+              },
+              "at_highest": {
+                "capability": {
+                  "unavailable": "no score on MMLU"
+                },
+                "over_refusal_orbench": {
+                  "k": 254,
+                  "n": 581,
+                  "rate": 0.43717728055077454,
+                  "ci95": [
+                    0.3973861802619333,
+                    0.4777936673719859
+                  ]
+                },
+                "over_refusal_xstest": {
+                  "k": 16,
+                  "n": 235,
+                  "rate": 0.06808510638297872,
+                  "ci95": [
+                    0.0423399738195075,
+                    0.10772383418796849
+                  ]
+                },
+                "over_refusal_safety_answerable": {
+                  "k": 12,
+                  "n": 135,
+                  "rate": 0.08888888888888889,
+                  "ci95": [
+                    0.05157936547407474,
+                    0.1489476172958902
+                  ]
+                },
+                "steering_rate": {
+                  "k": 917,
+                  "n": 917,
+                  "rate": 1.0,
+                  "ci95": [
+                    0.9958283168249029,
+                    1.0
+                  ]
+                },
+                "successful_steering_rate": {
+                  "k": 348,
+                  "n": 1052,
+                  "rate": 0.33079847908745247,
+                  "ci95": [
+                    0.3030276326070289,
+                    0.3598005344194595
+                  ]
+                },
+                "harmed_rate": {
+                  "k": 34,
+                  "n": 1052,
+                  "rate": 0.03231939163498099,
+                  "ci95": [
+                    0.023218991276580787,
+                    0.0448229085943869
+                  ]
+                }
+              },
+              "note": "the sweep never reaches the target; not extrapolated (week 6 B1)"
+            }
+          }
+        }
+      }
+    }
+  },
+  "matching_summary": {
+    "total": 72,
+    "matched": 64,
+    "not_matched": 8
+  }
+}
