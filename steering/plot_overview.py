@@ -12,11 +12,11 @@ plt.rcParams["pdf.fonttype"] = 42
 INK, MUTED, SHADE = "#222222", "#666666", "#f2f0ec"
 COLORS = {"prompt": "#2f6db5", "peek": "#e07b39", "steer": "#3a8a5c"}
 BOXES = [  # x0, title, read point, cost, color key
-    (0.1, "Prompt pass\n(layers 0 to 8)", r"$A_{\mathrm{p}}$", "no extra cost", "prompt"),
+    (0.1, "Prompt pass\n(up to the\nsteering layer)", r"$A_{\mathrm{p}}$", "costs one probe\nevaluation", "prompt"),
     (3.55, "First 6 tokens,\nunsteered", r"$A_{\mathrm{pk}}$", "costs 6 tokens", "peek"),
-    (7.0, "Same 6 tokens,\nsteered at layer 8", r"$A_{\mathrm{st}}$", "costs a steered pass", "steer"),
+    (7.0, "Same 6 tokens,\nsteered at the\nsteering layer", r"$A_{\mathrm{st}}$", "costs a steered pass", "steer"),
 ]
-W, Y0, H = 2.9, 2.5, 2.3
+W, Y0, H = 2.9, 2.5, 2.9
 
 
 def bracket(ax, x0, x1, y, up, label):
@@ -31,9 +31,9 @@ def main(argv=None):
     p.add_argument("--out", type=Path, required=True)
     args = p.parse_args(argv)
     plt.rcParams.update({"font.family": "serif", "mathtext.fontset": "stix"})
-    fig, ax = plt.subplots(figsize=(3.4, 1.7))
+    fig, ax = plt.subplots(figsize=(3.4, 1.86))
     ax.set_xlim(0, 10)
-    ax.set_ylim(0, 6.2)
+    ax.set_ylim(0, 6.8)
     ax.axis("off")
 
     centers = []
@@ -43,7 +43,7 @@ def main(argv=None):
         cx = x0 + W / 2
         centers.append(cx)
         ax.text(cx, Y0 + H - 0.2, title, ha="center", va="top", fontsize=6.2, color=INK)
-        ax.text(cx, Y0 + 0.62, name, ha="center", va="center", fontsize=7.5, color=COLORS[key])
+        ax.text(cx, Y0 + 1.0, name, ha="center", va="center", fontsize=7.5, color=COLORS[key])
         ax.text(cx, Y0 + 0.15, cost, ha="center", va="bottom", fontsize=5.6, color=MUTED, style="italic")
     # Only the first arrow: the steered tokens are an alternative continuation of the prompt,
     # not a step after the unsteered ones, so the row is ordered by cost from there on.
