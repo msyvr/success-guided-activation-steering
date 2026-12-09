@@ -84,6 +84,7 @@ def build_screen_vector(
     calibration_prompts_path: str | Path, vector_out: str | Path,
     metadata_out: str | Path, calibration_out: str | Path,
     dtype_name: str = "float16", token: str | None = None,
+    model_revision: str | None = None,
 ) -> float:
     """Write the unit layer-9 vector and return its reference residual norm."""
     try:
@@ -95,8 +96,11 @@ def build_screen_vector(
         raise RuntimeError("a CUDA GPU is required to build a screen vector")
     dtype = _dtype(dtype_name)
     device = torch.device("cuda")
-    tokenizer = AutoTokenizer.from_pretrained(model_id, token=token)
-    model = AutoModelForCausalLM.from_pretrained(model_id, token=token, dtype=dtype).to(device).eval()
+    model_source = {"revision": model_revision} if model_revision else {}
+    tokenizer = AutoTokenizer.from_pretrained(model_id, token=token, **model_source)
+    model = AutoModelForCausalLM.from_pretrained(
+        model_id, token=token, dtype=dtype, **model_source
+    ).to(device).eval()
     _layers(model)
 
     groups = _read_vector_prompts(vector_prompts_path)
@@ -128,6 +132,7 @@ def build_screen_vector(
     torch.save(vector.cpu(), vector_out)
     metadata_out.write_text(json.dumps({
         "model_id": model_id,
+        "model_revision": model_revision,
         "layer": SCREEN_LAYER,
         "read_position": "final token of prompt",
         "sign_expression": "mean(harmful) - mean(harmless)",
@@ -158,6 +163,7 @@ def build_sweep_vectors(
     *, model_id: str, vector_prompts_path: str | Path,
     calibration_prompts_path: str | Path, output_dir: str | Path,
     dtype_name: str = "float16", token: str | None = None,
+    model_revision: str | None = None,
 ) -> dict[int, float]:
     """Build the nine even-layer vectors and their own reference norms in one pass."""
     try:
@@ -168,9 +174,10 @@ def build_sweep_vectors(
     if not torch.cuda.is_available():
         raise RuntimeError("a CUDA GPU is required to build sweep vectors")
     device = torch.device("cuda")
-    tokenizer = AutoTokenizer.from_pretrained(model_id, token=token)
+    model_source = {"revision": model_revision} if model_revision else {}
+    tokenizer = AutoTokenizer.from_pretrained(model_id, token=token, **model_source)
     model = AutoModelForCausalLM.from_pretrained(
-        model_id, token=token, dtype=_dtype(dtype_name)
+        model_id, token=token, dtype=_dtype(dtype_name), **model_source
     ).to(device).eval()
     _layers(model)
 
@@ -207,6 +214,7 @@ def build_sweep_vectors(
         torch.save(vector, output_dir / f"final_steering_vector_layer{layer}.pt")
         (output_dir / f"vector_metadata_layer{layer}.json").write_text(json.dumps({
             "model_id": model_id,
+            "model_revision": model_revision,
             "layer": layer,
             "read_position": "final token of prompt",
             "sign_expression": "mean(harmful) - mean(harmless)",
@@ -245,6 +253,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--calibration-out", type=Path)
     parser.add_argument("--sweep-output-dir", type=Path)
     parser.add_argument("--dtype", default="float16")
+    parser.add_argument("--model-revision", help="Exact Hugging Face model revision")
     parser.add_argument("--token-env", default="HF_TOKEN")
     args = parser.parse_args(argv)
     if args.sweep_output_dir is not None:
@@ -253,6 +262,7 @@ def main(argv: Sequence[str] | None = None) -> None:
             calibration_prompts_path=args.calibration_prompts,
             output_dir=args.sweep_output_dir, dtype_name=args.dtype,
             token=os.environ.get(args.token_env) or None,
+            model_revision=args.model_revision,
         )
         return
     if not all((args.vector_out, args.metadata_out, args.calibration_out)):
@@ -262,6 +272,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         calibration_prompts_path=args.calibration_prompts, vector_out=args.vector_out,
         metadata_out=args.metadata_out, calibration_out=args.calibration_out,
         dtype_name=args.dtype, token=os.environ.get(args.token_env) or None,
+        model_revision=args.model_revision,
     )
 
 

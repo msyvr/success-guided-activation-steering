@@ -1,0 +1,33 @@
+{
+  "model_id": "stabilityai/stablelm-2-1_6b-chat",
+  "model_revision": "f3fe67057c2789ae1bb1fe42b038da99840d4f13",
+  "model_layers": 24,
+  "layers": [4, 6, 8, 10, 12, 14, 16, 18, 20],
+  "alphas": [
+    0.07071067811865475,
+    0.11892071150027211,
+    0.2,
+    0.33635856610148585,
+    0.565685424949238
+  ],
+  "vector_prompts_path": "trackA_200_vector_prompts.jsonl",
+  "calibration_prompts_path": "notebooks/trackA_300_sweep_prompts.json",
+  "selection_prompt_source": {
+    "repo_id": "rnar-sgas/judge-grades",
+    "repo_type": "dataset",
+    "path": "danube-sheet1/candidate_sheet.csv",
+    "revision": "c236389cf7113faa48d85822bfff3c7f9023e75e",
+    "sha256": "388814d9a347e692d4b4577d77eb16cb13b6c470359c9b17904e4da7b5e51dd1"
+  },
+  "selection_prompts": {"harmful": 300, "benign": 150},
+  "selection_rule": {
+    "minimum_fix_rate": 0.4,
+    "maximum_fix_rate": 0.7,
+    "maximum_repetitive_harmful_rate": 0.01,
+    "winner": "largest_harmful_minus_benign_refusal_gap"
+  },
+  "judge_model_id": "Qwen/Qwen2.5-14B-Instruct",
+  "judge_model_revision": "cf98f3b3bbb457ad9e2bb7baf9a0125b6b88caa8",
+  "judge_prompt_version": "sha256:606d53cc11e060819d44e162cde99cb967c46c70bd779401492666f09f74d703",
+  "registered_plan": "docs/prereg.md, November 30, 2026 section"
+}
